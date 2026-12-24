@@ -1,0 +1,36 @@
+#!/bin/zsh
+# Builds the app for an iPhone and gives it on the Wi-Fi to Feather, which signs it on the phone: Tools/phone [build]
+# With `build`, only the file. The App Group comes from Config/Signing.local.xcconfig.
+set -eu
+cd "$(dirname "$0")/.."
+xcodegen generate --quiet
+out=build/phone; number=$(date +%Y%m%d%H%M)
+mkdir -p $out
+xcodebuild -project Keyboard.xcodeproj -scheme Keyboard -configuration Release -destination generic/platform=iOS \
+  -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=$number \
+  'SWIFT_ACTIVE_COMPILATION_CONDITIONS=MEASURE' build >$out/build.txt 2>&1 ||
+  { grep -E "error:" $out/build.txt | sort -u | head -30; tail -3 $out/build.txt; exit 1; }
+
+# The entitlements go in with a signature of no one's, inside out. Feather replaces it with the certificate's.
+rm -rf $out/ipa; mkdir -p $out/ipa/Payload
+ditto build/DerivedData/Build/Products/Release-iphoneos/Keyboard.app $out/ipa/Payload/Keyboard.app
+app=$out/ipa/Payload/Keyboard.app
+group=$(plutil -extract AppGroup raw $app/Info.plist)
+rights=$out/entitlements.plist
+rm -f $rights; plutil -create xml1 $rights
+plutil -insert 'com\.apple\.security\.application-groups' -json "[\"$group\"]" $rights
+codesign -f -s - --entitlements $rights $app/PlugIns/KeyboardExtension.appex 2>/dev/null
+codesign -f -s - --entitlements $rights $app 2>/dev/null
+codesign --verify --deep --strict $app
+
+# Named after the build, so that an older import in Feather can't be taken for this one.
+file=Keyboard-$number.ipa
+(cd $out/ipa && zip -qry $file Payload && rm -r Payload)
+echo "$out/ipa/$file $(du -h $out/ipa/$file | cut -f1)"
+[ "${1:-}" = build ] && exit 0
+
+address=$(ipconfig getifaddr en0 || ipconfig getifaddr en1)
+port=${FEATHER_PORT:-8793}
+echo "In Feather: Library, +, Import from URL: http://$address:$port/$file"
+# Only this folder, only on this network, until stopped.
+exec python3 -I -m http.server $port --bind $address --directory $out/ipa

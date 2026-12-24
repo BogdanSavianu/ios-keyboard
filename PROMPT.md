@@ -29,8 +29,12 @@ video and a picture, look at them frame by frame before building the lighting. T
    open and turned. The app shows a heat map of my taps and the keys I miss most.
 6. **It feels like a normal keyboard:** numbers and symbols, emoji, shift and caps lock, delete that repeats, double space for a period, the
    space bar as a cursor, the right return key for each field, light and dark. On the open Duo it has a layout for two thumbs.
-7. **Private.** No networking code in the keyboard. What I type never leaves the phone and is never logged. It works without Full Access;
-   haptics may need it, and the app says so in one sentence.
+7. **Private.** No networking code in the keyboard. What I type never leaves the phone and is never logged, apart from number 8. It works
+   without Full Access; haptics may need it, and the app says so in one sentence.
+8. **A correction log**, to make it better from what really happened (asked for later). Off until I switch it on. For each word that was
+   corrected, taken back, picked from the bar or fixed by hand: the taps, what was typed, what came out, what it became, and the word
+   before. Beside that only counts. Never whole sentences, nothing from private fields. I can read and delete it in the app, and only I
+   send it anywhere.
 
 Not now: swiping over letters, dictation, GIFs, clipboard history, other languages, iPad, the App Store.
 
@@ -58,7 +62,7 @@ switch the keyboard on, a field to try it, the light settings.
 next frame; typing stays smooth at eight letters a second.
 
 **2. Words.** Romanian and English lists, built by scripts in `Tools/` from open data with the right license. Correction, suggestions, accents
-from the word itself and the word before, both languages at once, undo.
+from the word itself and the word before, both languages at once, undo. The correction log, and a script here that reads one.
 *Done when* the goals below are met on the reporting half of the tests.
 
 **3. Learning.** My words and pairs, my taps per layout, the heat map, seeing and deleting everything in the app.
