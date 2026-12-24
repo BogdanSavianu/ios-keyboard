@@ -18,19 +18,25 @@ First numbers, read from a screen recording of a keyboard with this effect (meas
 
 It is inspiration, not a template: our own colors, key shape, icons and name. Never use another app's name, logo or images.
 
-## How to build it
+## How it is built
 
-**Let the render server do the work.** Typing runs on the main thread, and light must never make a letter late.
+**The system plays the light.** Typing runs on the main thread, and light must never make a letter late.
 
-1. Under the caps, one glow layer per key (a soft shape drawn once into a small image and tinted), `opacity` 0 at rest.
-2. On a press, for every key within reach, add one short animation group (opacity up and down, color along the hue path) with
-   `beginTime = now + distance / speed`. That is the ring. No timer, no display link, no per-frame code.
-3. Remove animations when they end. Set the model value first, so an interrupted animation cannot leave a key lit.
-4. Distances between keys are worked out once per layout, not per press.
-5. Cap it: only neighbors within about three keys, and at most a few rings at once. When more come, the oldest goes.
+1. `LightField` is one plain function: key and time in, color out. Every effect is a few lines there, and the keyboard, the preview and the
+   tests all use it.
+2. On a press, `LightSheet` draws all pictures of the next half second ahead, about four dots per key, one under the other in a single small
+   image (some 40 × 800 dots, under 0.3 ms on a Mac).
+3. `LightPlayer` puts it in one layer under the keys and moves `contentsRect` down the image, one step per frame, with a discrete keyframe
+   animation. No timer, no display link. The dots are stretched softly, so four per key are enough.
+4. A new press draws the presses still going on again, from now. Rings add up, and nothing jumps.
+5. The background is the same: one whole turn as an image, repeated by the system. It goes on for ten seconds after the last
+   key and then to the end of its turn, which for the slowest one makes 38 seconds.
+6. The caps are pictures drawn once, partly clear (`Look`): the light comes through the gaps, the sides, and the letters cut into them.
 
-Use Metal only if this cannot look right. A Metal layer's buffers count against the keyboard's memory: width × height × 4 bytes ×
-2 or 3, on the open Duo several times the closed one. If it comes to that: half resolution, two buffers, paused when nothing moves.
+Each picture needs a copy of its first and last line around it, or stretching mixes in the next one.
+
+Metal only if this cannot look right. Its buffers count against the keyboard's memory: width × height × 4 bytes × 2 or 3 (by calculation 11 MB
+folded, 17 MB open), and it would draw every frame in our own process, beside the typing.
 
 Things that go wrong:
 
@@ -43,11 +49,13 @@ Things that go wrong:
 
 ## Idle and battery
 
-- **At rest nothing moves.** A breathing or wave effect is a choice in Settings, off at first, and stops a few seconds after the
-  last key.
-- Low Power Mode: no idle effect, shorter ring. `accessibilityReduceMotion`: the key lights and fades in place, no ring.
-  Increase Contrast: brighter caps and letters, light only at the edges.
-- Letters stay readable at the brightest moment of any color: at least 4.5 to 1 against the cap.
+- The background is quiet even at full strength, under 40 % of the light. At 72 % the user found it too much.
+- **At rest nothing moves.** A breathing or wave effect is a choice in Settings, off at first, and stops some time after the last
+  key.
+- Low Power Mode: no idle effect. `accessibilityReduceMotion`: the key lights and fades in place, no ring. Increase Contrast: not built
+  yet (step 5).
+- Letters stay readable at the brightest moment of any color: at least 4.5 to 1 against the cap, and 3 to 1 for the signs on colored keys (a
+  test tries every palette, theme and material). For see-through keys that means letting at most half the light through, and dimming the light to 65 %.
 - Light and dark appearance both need a look. The light belongs to the keyboard, never to meaning: nothing is told by color alone.
 
 ## Measuring

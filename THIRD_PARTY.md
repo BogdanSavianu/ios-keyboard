@@ -17,6 +17,15 @@ Skills for coding agents, each with its license file in its folder.
 
 ## Code and data
 
-None yet. Every piece that comes in gets a line here: what, from where, which commit or date, license, and what was changed.
+Every piece that comes in gets a line here: what, from where, which commit or date, license, and what was changed.
+
+| What | From | Version | License | Changed |
+|---|---|---|---|---|
+| The typing engine, `Vendor/iikb` | [AVGVSTVS96/iikb](https://github.com/AVGVSTVS96/iikb) | `36c225d` | MIT, © Bassim Shahidy | [CHANGES.md](Vendor/iikb/CHANGES.md) |
+| English words and counts, `en.lexicon` in it | [SCOWL](http://wordlist.aspell.net/) 2020.12.07, [Google Books Ngrams](https://storage.googleapis.com/books/ngrams/books/datasetsv3.html) 20200217 | as in iikb | SCOWL's own, © Kevin Atkinson; CC BY 3.0 | by iikb: see [LEXICON-LICENSE](Vendor/iikb/Sources/KeyboardEnglish/Resources/LEXICON-LICENSE) |
+| Emoji lists in it | Unicode 16 and CLDR 46, [emojilib](https://github.com/muan/emojilib) 4.0.3, [gemoji](https://github.com/github/gemoji) `fadaeaf` | as in iikb | Unicode License v3; MIT, © Mu-An Chiou; MIT, © GitHub, Inc. | by iikb, same file |
+| Which letters some keys hold, in `Accents.swift` | Hex, see [docs/research.md](docs/research.md) | `cf8a0e9` | MIT, © Christopher Langton | rewritten in our order, more signs |
+| Drawing emoji with a copy of the font that is let go, in `EmojiPictures.swift` | Hex, as above | `cf8a0e9` | MIT, © Christopher Langton | the idea; written anew |
+| How the cursor is moved over emoji, in `ProxyDocument.swift` | iikb, as above | `36c225d` | MIT | shortened |
 
 Read but not copied: see [docs/research.md](docs/research.md).

@@ -1,0 +1,7 @@
+#!/bin/zsh
+# Builds and installs on a simulator that is on: Tools/run <simulator id>
+set -eu
+cd "$(dirname "$0")/.."
+app=$(Tools/build | tail -1)
+xcrun simctl install "$1" "$app"
+echo installed

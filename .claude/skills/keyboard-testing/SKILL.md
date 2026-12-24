@@ -21,6 +21,7 @@ Always say which one was checked. "Works" without that means nothing.
 - `KeyboardCore` has no UIKit, so its tests take seconds. Behavior goes there first: a test with a fake text field that can report late,
   cut its text, or change it by itself.
 - Replay typing as touches with times, including overlapping fingers and a finger that slides to the next key.
+- A single timing from a simulator says little: the same test gave 31 and 330 ms. Run it several times and write down the range [ours].
 - One random test that types, deletes, moves the cursor, takes suggestions and folds the phone, and checks after every step that our copy
   of the text and the field agree. Print the seed.
 - The measurements in the `typing-engine` skill are separate from the tests: slower, and they print numbers.
@@ -30,7 +31,15 @@ Always say which one was checked. "Works" without that means nothing.
 
 - One simulator at a time. Only what is installed: `xcrun simctl list runtimes`.
 - Turn off "Connect Hardware Keyboard", otherwise no keyboard is shown.
-- A new keyboard must be added in Settings › General › Keyboard, by hand once or by a UI test. Full Access is a second switch.
+- A new keyboard must be added in Settings › General › Keyboard, by hand once or by a UI test. Faster, in a
+  simulator of our own: `simctl spawn <id> defaults write .GlobalPreferences AppleKeyboards -array dev.savianu.keyboard.extension
+  "en_US@sw=QWERTY;hw=Automatic"`, restart it, and tap the globe once.
+- Settings without tapping: write `settings.json` into the app's group folder and `simctl spawn <id> notifyutil -p
+  dev.savianu.keyboard.settings`. The open keyboard changes at once.
+- **Count crashes in the simulator's log** (`eventMessage CONTAINS "Terminating app"`), not by the report files: those appear up to a minute
+  later, and a count taken before says 0.
+- Leave the keyboard with the globe and come back, several times: a controller that stays alive shows itself only then.
+- `Tools/test` runs the packages on the Mac, `Tools/test-views <id>` the real view in a simulator, `Tools/run <id>` builds and installs.
 - Never wait for the keyboard by asking for `app.keyboards` in a loop: a custom keyboard may never appear there. Wait for one of our own
   keys by its accessibility identifier.
 - Name the test suite and check the count: `-only-testing` with a wrong name runs nothing and passes.
@@ -40,6 +49,8 @@ Always say which one was checked. "Works" without that means nothing.
 ### iPhone Duo
 
 - 466 × 678 points folded, 951 × 669 open. The keyboard is resized while it is on screen when the phone folds.
+- `agent-device` does one thing at a time, so to see what shows during a press, film it and look at the frames. Turn the simulator after folding,
+  not before: folding turns it by itself, and taps then miss [ours].
 - A UI test can fold it: `XCUIDevice.shared.hinge?.angle = .pi` opens it, `0` closes it, and closing takes a moment.
 - Two screens: `simctl io <id> screenshot --display=1` for the outer one, `--display=3` for the inner one.
 - Never switch its screens' power with `simctl`: the simulator's home screen then crashes in a loop.

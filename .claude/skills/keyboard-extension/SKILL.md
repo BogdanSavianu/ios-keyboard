@@ -17,6 +17,8 @@ phone, change its mark and add the date.
 - `APPLICATION_EXTENSION_API_ONLY = YES` on everything the extension links.
 - Info.plist, `NSExtensionAttributes` [Apple]: `PrimaryLanguage` (one value; change `primaryLanguage` at runtime when the language
   changes), `IsASCIICapable` true, `PrefersRightToLeft` false, `RequestsOpenAccess`.
+- Without `CFBundleVersion` and `CFBundleShortVersionString` in the extension's own Info.plist, installing fails with "Invalid placeholder
+  attributes" [ours, simulator].
 - Entering a new attribute on a keyboard that is already added may need removing and adding it again in Settings [iikb].
 
 ## Where ours is not shown
@@ -24,6 +26,8 @@ phone, change its mark and add the date.
 - Password fields, and `phonePad` and `namePhonePad` fields, always show the system keyboard [Apple].
 - An app can refuse all custom keyboards (`shouldAllowExtensionPointIdentifier`) [Apple].
 - iOS can fall back to its own keyboard when ours crashes or is killed. The user sees "it disappeared". Treat every crash as severe.
+- Count crashes by "Terminating app" in the simulator's log; the report files come up to a minute late. A crash in `ExtensionFoundation`
+  (`___nsx_pingHost`) right after the extension was killed by force is iOS's own; see [docs/decisions.md](../../../docs/decisions.md) [ours].
 
 ## Touches
 
@@ -33,7 +37,16 @@ phone, change its mark and add the date.
 - A second finger landing finishes the key still held (rollover), before the new key is chosen. Otherwise fast typing comes out
   in the wrong order [iikb].
 - Letters are typed when the finger lifts; shift, delete and the layer keys act when it lands [iikb, as Apple's do].
-- Handle `touchesCancelled`: a cancelled touch types nothing and must not leave a key lit.
+- Handle `touchesCancelled`: it must not leave a key lit. A touch still on its key was a tap cut short, by the phone folding or an app coming
+  up, and is typed, also when the thumb rolled a little. One that went far, or up from the bottom row, was a system gesture and types nothing
+  [ours].
+- **Every key that waits for its finger to lift is a letter in this sense**: return pressed before "o" comes before "o". And letters that landed
+  while shift was down are capitals, whichever finger lifts first [ours: both were wrong].
+- A slow press is not a hold. What a hold types first is the plain letter, except on a, i, s and t; and space that did not move the cursor is a
+  space [ours].
+- **What a key does can end every finger before the call returns**: emoji close the keys, a layer key changes them. End a finger first, then
+  act, and look it up by its id afterwards, never by its place in the list. A key pressed at random in the middle of anything is the test
+  (`anyKeyAtAnyMoment`) [ours: the emoji key crashed the keyboard].
 - System gesture recognizers delay touches near the bottom and side edges [check on the Duo in each posture].
 
 ## The text field
@@ -44,6 +57,10 @@ phone, change its mark and add the date.
   and a **ledger of the edits we made** (text before and after each). A report that matches the ledger is ours; anything else is
   the user or the app, and then the word in progress is dropped, never guessed [Lyklabord, azooKey].
 - Double spaces and eaten letters come from exactly this. Write those tests first.
+- **Nothing may keep the controller alive.** iOS makes a new controller each time the keyboard comes back, in the same process. One kept by its
+  own view (a stored `target`) made iOS talk to freed objects, and the next opening crashed in `viewWillAppear` [ours, simulator].
+- What a process shows for the first time is slow: ten SF Symbols took 125 ms, the first page of emoji 66 ms. Ask for them once off the main
+  thread when typing pauses [ours, simulator].
 - Read the proxy never after `viewWillDisappear`: it is torn down while the controller lives on, and reading it crashes [iikb].
 - Respect the field: `keyboardType`, `returnKeyType`, `autocorrectionType`, `autocapitalizationType`, `textContentType`,
   `isSecureTextEntry`. No autocorrect and no learning in email, URL, one-time-code and no-autocorrect fields.
@@ -56,9 +73,13 @@ phone, change its mark and add the date.
 - Show it when `needsInputModeSwitchKey` is true. It can change; read it on every layout pass [Apple].
 - It must be a UIKit control that passes the real event to `handleInputModeList(from:with:)` for `.allTouchEvents`. A SwiftUI
   gesture that calls `advanceToNextInputMode()` loses the list on a long press [Apple].
+- On the open, turned Duo, where Apple's keyboard may be split, iOS 27.2's switch to the next keyboard can end the app being typed in [iikb,
+  Hex]. There we don't pass on the lift, so a tap opens the list, and never call `advanceToNextInputMode()`.
 
 ## Size
 
+- On iOS 27 the system draws a round panel around our view, 7 points wider on each side when folded (452 of 466). Our background needs round
+  top corners of its own, about 26 points, or it sticks out [ours, simulator].
 - The height comes from the Auto Layout constraints of what is inside the input view. Do not set a frame. iikb found a plain
   height constraint on the input view ignored; Apple's documentation says to use one. [check]
 - Nothing can be drawn above the keyboard's top edge [Apple 2017], so the top row's pop-up needs room inside: the suggestion bar.
@@ -69,6 +90,8 @@ phone, change its mark and add the date.
 - Apple gives no number and says it varies by model [Apple]. Projects report kills at 48 to 66 MB, and Hex 131 to 177 MB on newer
   phones. **Read `os_proc_available_memory()` on the phone at launch and write it down**, instead of trusting any of these.
 - Our budget: 40 MB in normal use, whatever the phone allows.
+- **Emoji drawn as text stay in memory**, 112 KB each, with a font nobody can empty: scrolling through them took us to 102 MB. Draw them with a
+  copy of the font and let it go after a few [Hex, ours, simulator].
 - Word lists are memory-mapped files, never parsed into dictionaries. No large images. Core ML with `.cpuAndNeuralEngine`; a model's
   first load in a process costs more than the ones after it [Hex].
 - On `didReceiveMemoryWarning` drop caches and the model first. Typing must go on without them.
@@ -85,6 +108,7 @@ phone, change its mark and add the date.
 | Network | no [Apple] | yes, and we still do not use it |
 | Key clicks (`playInputClick`) | [check]: Apple's 2017 guide says no | yes |
 
+- `RequestsOpenAccess` is false until something needs it, so nobody is offered a switch for nothing.
 - **Everything important must work without it.** Check `hasFullAccess` each time the keyboard appears; it can change.
 - The container of an App Group can be nil (wrong signing). Every read on the way to showing keys has a fallback.
 - The extension has no networking code at all. That is a promise to the user that anybody can check in the source.

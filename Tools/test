@@ -1,0 +1,24 @@
+#!/bin/zsh
+# Runs every package's tests on the Mac, both packages at once: Tools/test [engine|model] [--filter Name]
+set -u
+cd "$(dirname "$0")/.."
+what=all
+case "${1:-}" in engine | model) what=$1; shift ;; esac
+run() {
+  local name=$1 package=$2; shift 2
+  local log=build/test-$name.txt
+  mkdir -p build
+  (cd $package && swift build --build-tests -c release -Xswiftc -enable-testing) >$log 2>&1 &&
+    (cd $package && swift test --skip-build -c release "$@") >>$log 2>&1
+  local code=$?
+  sed 's/\x1b\[[0-9;]*m//g' $log | grep -aE "error:|recorded an issue|MEASURED|Test run with" | sed "s/^/$name: /" | cut -c1-400 | tail -40
+  # A filter that matches nothing passes with no tests.
+  grep -aqE "Test run with [1-9]" $log || { echo "$name: no tests ran"; return 1; }
+  return $code
+}
+codes=()
+[ $what != model ] && { run engine Vendor/iikb "$@" & codes+=($!); }
+[ $what != engine ] && { run model Packages/KeyboardModel "$@" & codes+=($!); }
+result=0
+for pid in $codes; do wait $pid || result=1; done
+exit $result

@@ -31,3 +31,9 @@ __pycache__/
 reference/
 .claude/skills/phone/
 .claude/skills/app-lessons/
+
+# Made by XcodeGen from project.yml
+App/Info.plist
+App/App.entitlements
+Keyboard/Info.plist
+Keyboard/Keyboard.entitlements

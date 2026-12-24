@@ -1,7 +1,7 @@
 # iOS keyboard
 
 A custom keyboard for iPhone, first of all the iPhone Duo: Romanian and English together, lit keys, autocorrect, and touch areas that learn
-where the thumbs land. Nothing is built yet. The task is in [PROMPT.md](PROMPT.md), what others do in [docs/research.md](docs/research.md).
+where the thumbs land. The task is in [PROMPT.md](PROMPT.md), what others do in [docs/research.md](docs/research.md).
 
 `CLAUDE.local.md`, when it exists, has the notes for this Mac and phone. It is not in git.
 

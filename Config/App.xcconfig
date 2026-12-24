@@ -1,0 +1,4 @@
+// The folder the app and the keyboard share. A certificate may only allow another one: set it in Signing.local.xcconfig,
+// which is not in git.
+APP_GROUP = group.dev.savianu.keyboard
+#include? "Signing.local.xcconfig"

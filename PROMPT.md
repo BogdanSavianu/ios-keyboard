@@ -69,7 +69,8 @@ learned within a few words, and a key tapped in its middle always types itself.
 readings that already exist and never invents words. Under 10 MB, on the Neural Engine or the processor, in the background.
 *Done when* it is measured, and kept or thrown away for that reason.
 
-**5. Finish.** More light effects, themes, emoji search, haptics, accessibility, and what I found while using it.
+**5. Finish.** More light effects, themes, emoji search, haptics, accessibility, and what I found while using it. Asked for later: a mode in the
+app where I color each key on its own, see the keyboard change as I do it, and save the result as a profile.
 
 ## Goals
 

@@ -1,0 +1,504 @@
+import KeyboardCore
+import KeyboardModel
+import UIKit
+
+/// The whole keyboard in one view, which takes every touch itself: a view per key would lose the ones that land between
+/// them.
+public final class KeyboardView: UIView {
+    public let board: Board
+    public var showsGlobe = false { didSet { if showsGlobe != oldValue { setNeedsLayout() } } }
+    public var pad: Pad? { didSet { if pad != oldValue { setNeedsLayout() } } }
+    /// The strip above the keys: room for what a held key offers, and later for suggestions.
+    public var showsBar = true { didSet { if showsBar != oldValue { setNeedsLayout() } } }
+    /// The app asks for a dark or light keyboard, whatever the phone is set to.
+    public var hostIsDark = false { didSet { if hostIsDark != oldValue { render() } } }
+    public var clicks: () -> Void = {}
+    public var isActive = true
+    /// A key was touched; how long until everything was handed to the system.
+    public var measured: ((Double) -> Void)?
+    public var openedEmoji: ((Double) -> Void)?
+
+    private let keysLayer = CALayer()
+    /// Keeps the light inside the board's round corners.
+    private let glow = CALayer()
+    private let light = LightPlayer()
+    private let choices = ChoicesView()
+    private var keys: [(layer: CALayer, cap: Cap?)] = []
+    private let flash = CALayer()
+    private var caps = Caps()
+    private var theme = Theme.standard(dark: true, colorful: true)
+    private var height: NSLayoutConstraint!
+    private var touches: [UITouch: (id: Int, key: Int?)] = [:]
+    private var lastTouch = 0
+    private var timer: Timer?
+    private var globeButton: UIControl?
+    private weak var globeTarget: AnyObject?
+    private var listKeyboards: Selector?
+    private var leftGlobe = false
+    private var elements: (shown: Shown, keys: [KeyElement])?
+    private var emoji: EmojiPanel?
+    private var kept: (shown: Shown, theme: Theme)?
+
+    public init(document: any TextDocument, settings: Settings) {
+        board = Board(document: document, settings: settings)
+        super.init(frame: .zero)
+        isMultipleTouchEnabled = true
+        height = heightAnchor.constraint(equalToConstant: 270)
+        height.priority = .required - 1
+        height.isActive = true
+        flash.opacity = 0
+        glow.masksToBounds = true
+        glow.cornerCurve = .continuous
+        for sublayer in [light.background, light.presses] { glow.addSublayer(sublayer) }
+        for sublayer in [flash, choices.layer] { keysLayer.addSublayer(sublayer) }
+        for sublayer in [glow, keysLayer] { layer.addSublayer(sublayer) }
+        flash.zPosition = 1
+        choices.layer.zPosition = 2
+        board.changed = { [weak self] in self?.render() }
+        board.fingers.feedback = { [weak self] in self?.show($0) }
+        registerForTraitChanges([UITraitUserInterfaceStyle.self, UITraitDisplayScale.self]) { (view: Self, _) in view.render() }
+        registerForTraitChanges([UITraitVerticalSizeClass.self]) { (view: Self, _) in view.setNeedsLayout() }
+        for name in [UIAccessibility.reduceMotionStatusDidChangeNotification, .NSProcessInfoPowerStateDidChange] {
+            NotificationCenter.default.addObserver(self, selector: #selector(playedLightChanged), name: name, object: nil)
+        }
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    @objc nonisolated private func playedLightChanged() {
+        Task { @MainActor [weak self] in self?.render() }
+    }
+
+    // MARK: Layout
+
+    override public func layoutSubviews() {
+        super.layoutSubviews()
+        board.layOut(
+            Place(
+                width: bounds.width, isShort: traitCollection.verticalSizeClass == .compact, showsGlobe: showsGlobe, pad: pad))
+        render()
+    }
+
+    private var barHeight: Double { showsBar ? board.metrics.barHeight : 0 }
+
+    private var isDark: Bool {
+        switch board.settings.appearance {
+        case .automatic: hostIsDark || traitCollection.userInterfaceStyle == .dark
+        case .light: false
+        case .dark: true
+        }
+    }
+
+    // MARK: Drawing
+
+    private func render() {
+        guard isActive, let shown = board.shown, bounds.width > 0 else { return }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
+        let (grid, metrics) = (board.grid, board.metrics)
+        let wanted = barHeight + metrics.keysHeight
+        if height.constant != wanted { height.constant = wanted }
+        theme = Theme.standard(dark: isDark, colorful: board.settings.colorfulKeys, material: board.settings.material)
+        caps.scale = max(traitCollection.displayScale, 1)
+        backgroundColor = theme.board.ui
+        let corner = metrics.cornerRadius + 3
+        cornerConfiguration = .corners(
+            topLeftRadius: .fixed(showsBar ? 26 : corner), topRightRadius: .fixed(showsBar ? 26 : corner),
+            bottomLeftRadius: .fixed(corner), bottomRightRadius: .fixed(corner))
+        keysLayer.frame = CGRect(x: 0, y: barHeight, width: bounds.width, height: metrics.keysHeight)
+        glow.frame = layer.bounds
+        glow.opacity = Float(Look.brightest(board.settings.material))
+        glow.cornerRadius = corner
+        light.use(
+            grid, shown, top: barHeight,
+            settings: board.settings.light.played(
+                reduceMotion: UIAccessibility.isReduceMotionEnabled, lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled))
+        let shape = Look.shape(board.settings.material, metrics)
+        let items = grid.rows.flatMap { $0 }
+        while keys.count < items.count {
+            let layer = CALayer()
+            layer.actions = ["contents": NSNull()]
+            keysLayer.addSublayer(layer)
+            keys.append((layer, nil))
+        }
+        for (place, key) in keys.enumerated() {
+            key.layer.isHidden = place >= items.count
+            guard place < items.count else { continue }
+            let item = items[place]
+            let cap = cap(for: board.face(of: item.key), key: item.key, frame: item.frame, on: board.engine.layer)
+            let frame = CGRect(item.frame).insetBy(dx: -shape.spread, dy: -shape.spread)
+            if key.layer.bounds.size != frame.size || key.layer.position != CGPoint(x: frame.midX, y: frame.midY) {
+                key.layer.bounds.size = frame.size
+                key.layer.position = CGPoint(x: frame.midX, y: frame.midY)
+            }
+            if key.cap != cap {
+                key.layer.contents = caps.picture(of: cap)
+                keys[place].cap = cap
+            }
+        }
+        layGlobe(over: items)
+        showEmoji()
+        if kept.map({ $0.shown != shown || $0.theme != theme }) ?? true {
+            if kept?.shown != shown, UIAccessibility.isVoiceOverRunning {
+                UIAccessibility.post(notification: .layoutChanged, argument: nil)
+            }
+            kept = (shown, theme)
+            trimLater()
+        }
+    }
+
+    private func cap(for face: KeyFace, key: Key, frame: Rect, on layer: KeyboardLayer) -> Cap {
+        let isColored = theme.isColored(key, on: layer)
+        let (material, metrics) = (board.settings.material, board.metrics)
+        let shape = Look.shape(material, metrics)
+        return Cap(
+            size: CGSize(width: frame.width + 2 * shape.spread, height: frame.height + 2 * shape.spread), content: face.content, isDimmed: face.isDimmed,
+            colors: theme.colors(of: key, on: layer),
+            opacity: Look.opacity(material, isDark: theme.isDark, isColored: isColored), shape: shape,
+            isDark: theme.isDark, radius: metrics.cornerRadius,
+            letterSize: metrics.letterSize, labelSize: metrics.labelSize)
+    }
+
+    /// Prepares the emoji once in the life of the process, off the main thread, so that their key never waits.
+    private static var emojiAreWarm = false
+
+    private func warmEmoji() {
+        guard !Self.emojiAreWarm else { return }
+        Self.emojiAreWarm = true
+        Task.detached(priority: .utility) { EmojiPanel.warmUp() }
+    }
+
+    /// Once typing pauses: draws what shift and the number key will show, and lets go of pictures no longer needed.
+    private func trimLater(after delay: Double = 0.4) {
+        NSObject.cancelPreviousPerformRequests(withTarget: self, selector: #selector(trim), object: nil)
+        perform(#selector(trim), with: nil, afterDelay: delay)
+    }
+
+    @objc private func trim() {
+        let start = CACurrentMediaTime()
+        var wanted = keys.filter { !$0.layer.isHidden }.compactMap(\.cap)
+        for layer in [KeyboardLayer.letters, .numbers] {
+            for item in board.keys(on: layer) {
+                var face = board.face(of: item.key, on: layer)
+                wanted.append(cap(for: face, key: item.key, frame: item.frame, on: layer))
+                guard layer == .letters, case .character(let value) = item.key.action, value.count == 1 else { continue }
+                for text in [value, value.uppercased()] {
+                    face.content = .letter(text)
+                    wanted.append(cap(for: face, key: item.key, frame: item.frame, on: layer))
+                }
+            }
+        }
+        for cap in wanted where !caps.has(cap) {
+            _ = caps.picture(of: cap)
+            // A few at a time: a finger may land any moment.
+            if CACurrentMediaTime() - start > 0.004 { return trimLater(after: 0.02) }
+        }
+        caps.keep(Set(wanted))
+        warmEmoji()
+    }
+
+    // MARK: Feedback
+
+    private func show(_ feedback: Fingers.Feedback) {
+        switch feedback {
+        case .pressed(let row, let key):
+            clicks()
+            light(row, key)
+        case .moved(let row, let key): light(row, key)
+        case .choices(let open):
+            withoutActions {
+                choices.show(
+                    open, theme: theme, metrics: board.metrics, top: barHeight, scale: traitCollection.displayScale)
+            }
+        case .cursor(let isMoving):
+            // The letters step back while the space bar moves the cursor.
+            CATransaction.begin()
+            CATransaction.setAnimationDuration(0.15)
+            for key in keys { key.layer.opacity = isMoving ? 0.45 : 1 }
+            CATransaction.commit()
+        case .deleted: clicks()
+        }
+    }
+
+    private func light(_ row: Int, _ key: Int) {
+        let place = board.grid.rows.prefix(row).reduce(0) { $0 + $1.count } + key
+        guard keys.indices.contains(place) else { return }
+        light.press(place)
+        if let current = touches.first(where: { $0.value.id == lastTouch })?.key {
+            if let before = touches[current]?.key, before != place { rise(before) }
+            touches[current]?.key = place
+        }
+        sink(place)
+    }
+
+    /// The key goes down at once, and without light it brightens instead.
+    private func sink(_ place: Int) {
+        let layer = keys[place].layer
+        withoutActions {
+            if !UIAccessibility.isReduceMotionEnabled { layer.transform = CATransform3DMakeScale(0.95, 0.95, 1) }
+            guard board.settings.light.press == .off || board.settings.light.strength <= 0 else { return }
+            flash.frame = layer.frame
+            flash.cornerRadius = board.metrics.cornerRadius
+            flash.backgroundColor = (theme.isDark ? UIColor.white : .black).cgColor
+        }
+        guard board.settings.light.press == .off || board.settings.light.strength <= 0 else { return }
+        let fade = CABasicAnimation(keyPath: "opacity")
+        (fade.fromValue, fade.toValue, fade.duration) = (0.24, 0, 0.25)
+        flash.add(fade, forKey: "flash")
+    }
+
+    private func rise(_ place: Int) {
+        guard keys.indices.contains(place), !CATransform3DIsIdentity(keys[place].layer.transform) else { return }
+        CATransaction.begin()
+        CATransaction.setAnimationDuration(0.12)
+        keys[place].layer.transform = CATransform3DIdentity
+        CATransaction.commit()
+    }
+
+    private func withoutActions(_ change: () -> Void) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        change()
+        CATransaction.commit()
+    }
+
+    // MARK: Touches
+
+    override public func touchesBegan(_ new: Set<UITouch>, with event: UIEvent?) {
+        // Going away takes a moment, and the field must not be touched any more.
+        guard isActive else { return }
+        let start = CACurrentMediaTime()
+        for touch in new.sorted(by: { $0.timestamp < $1.timestamp }) {
+            let at = touch.location(in: self)
+            // The bar above the keys is not theirs, apart from its lowest part: thumbs land a little high.
+            guard at.y > barHeight - 8 else { continue }
+            lastTouch += 1
+            touches[touch] = (lastTouch, nil)
+            board.fingers.land(lastTouch, x: at.x, y: at.y - barHeight, at: touch.timestamp)
+        }
+        schedule()
+        measured?(CACurrentMediaTime() - start)
+    }
+
+    override public func touchesMoved(_ moved: Set<UITouch>, with event: UIEvent?) {
+        for touch in moved {
+            guard let known = touches[touch] else { continue }
+            let at = touch.location(in: self)
+            let last = lastTouch
+            lastTouch = known.id
+            board.fingers.move(known.id, x: at.x, y: at.y - barHeight, at: touch.timestamp)
+            lastTouch = last
+        }
+        schedule()
+    }
+
+    override public func touchesEnded(_ ended: Set<UITouch>, with event: UIEvent?) {
+        let start = CACurrentMediaTime()
+        for touch in ended.sorted(by: { $0.timestamp < $1.timestamp }) {
+            guard let known = touches.removeValue(forKey: touch) else { continue }
+            let at = touch.location(in: self)
+            board.fingers.lift(known.id, x: at.x, y: at.y - barHeight, at: touch.timestamp)
+            if let key = known.key { rise(key) }
+        }
+        schedule()
+        measured?(CACurrentMediaTime() - start)
+    }
+
+    override public func touchesCancelled(_ cancelled: Set<UITouch>, with event: UIEvent?) {
+        for touch in cancelled {
+            guard let known = touches.removeValue(forKey: touch) else { continue }
+            board.fingers.cancel(known.id)
+            if let key = known.key { rise(key) }
+        }
+        schedule()
+    }
+
+    /// Holding a key and repeating delete wait here for their moment.
+    private func schedule() {
+        timer?.invalidate()
+        timer = nil
+        guard let deadline = board.fingers.deadline else { return }
+        let wait = deadline - ProcessInfo.processInfo.systemUptime
+        let timer = Timer(timeInterval: max(wait, 0.001), target: self, selector: #selector(due), userInfo: deadline, repeats: false)
+        timer.tolerance = 0
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
+    }
+
+    /// If we were busy, the finger may have lifted meanwhile: its touch is let in first.
+    @objc private func due(_ timer: Timer) {
+        let now = ProcessInfo.processInfo.systemUptime
+        if let deadline = timer.userInfo as? Double, now - deadline > 0.05 {
+            let later = Timer(timeInterval: 0.02, target: self, selector: #selector(tick), userInfo: nil, repeats: false)
+            RunLoop.main.add(later, forMode: .common)
+            self.timer = later
+        } else {
+            tick()
+        }
+    }
+
+    @objc private func tick() {
+        board.fingers.tick(ProcessInfo.processInfo.systemUptime)
+        schedule()
+    }
+
+    // MARK: Globe
+
+    /// The globe has to be a real control: iOS shows the list of keyboards from the touch itself.
+    /// - Parameter target: not kept alive by this: it is the controller, which owns this view.
+    /// - Parameter list: `handleInputModeList(from:with:)`, or a stand-in for it.
+    public func setGlobe(_ target: AnyObject, _ list: Selector) {
+        guard globeButton == nil else { return }
+        let button = UIControl()
+        // iOS passes no touches to a fully clear view of a keyboard.
+        button.backgroundColor = UIColor(white: 0, alpha: 0.001)
+        (globeTarget, listKeyboards) = (target, list)
+        button.addTarget(self, action: #selector(globeDown), for: .touchDown)
+        button.addTarget(self, action: #selector(globeTouched), for: .allTouchEvents)
+        button.addTarget(self, action: #selector(globeUp), for: [.touchUpInside, .touchUpOutside, .touchCancel])
+        button.accessibilityLabel = String(localized: "Next keyboard")
+        addSubview(button)
+        globeButton = button
+        setNeedsLayout()
+    }
+
+    private func layGlobe(over items: [(key: Key, frame: Rect)]) {
+        guard let globeButton else { return }
+        let item = items.first { $0.key.action == .nextKeyboard }
+        globeButton.isHidden = item == nil || board.showsEmoji
+        guard let frame = item?.frame else { return }
+        // All of the ground nearest to it, down to the edge.
+        var area = CGRect(frame).insetBy(dx: -board.metrics.keyGap / 2, dy: -board.metrics.rowGap / 2).offsetBy(dx: 0, dy: barHeight)
+        area.size.height = max(bounds.height - area.minY, area.height)
+        globeButton.frame = area
+    }
+
+    private var globePlace: Int? { board.grid.rows.joined().map(\.key.action).firstIndex(of: .nextKeyboard) }
+
+    @objc private func globeDown() {
+        board.fingers.cancelAll()
+        clicks()
+        guard let place = globePlace else { return }
+        light.press(place)
+        sink(place)
+    }
+
+    /// Where Apple's keyboard may be split, iOS's switch to the next keyboard can end the app being typed in: iikb and Hex met it
+    /// on iOS 27.2. There the lift is not passed on, so a tap opens the list of keyboards, which is safe.
+    @objc private func globeTouched(_ button: UIControl, with event: UIEvent) {
+        if let touch = event.touches(for: button)?.first {
+            let isOn = button.bounds.contains(touch.location(in: button))
+            if touch.phase == .began { leftGlobe = false }
+            if touch.phase == .moved, !isOn { leftGlobe = true }
+            if board.posture == .openTurned, touch.phase == .ended, isOn, !leftGlobe { return }
+        }
+        _ = globeTarget?.perform(listKeyboards, with: button, with: event)
+    }
+
+    @objc private func globeUp() { globePlace.map(rise) }
+
+    // MARK: Emoji
+
+    private func showEmoji() {
+        let start = CACurrentMediaTime()
+        let isNew = emoji == nil && board.showsEmoji
+        defer {
+            if isNew {
+                emoji?.layoutIfNeeded()
+                // The drawing is part of the wait.
+                if openedEmoji != nil { CATransaction.flush() }
+                openedEmoji?(CACurrentMediaTime() - start)
+            }
+        }
+        guard board.showsEmoji else {
+            emoji?.removeFromSuperview()
+            emoji = nil
+            keysLayer.isHidden = false
+            return
+        }
+        keysLayer.isHidden = true
+        let panel = emoji ?? EmojiPanel(history: board.emojiHistory, scale: traitCollection.displayScale)
+        if emoji == nil {
+            panel.pick = { [weak self] in
+                self?.clicks()
+                self?.board.type(emoji: $0, base: $1)
+            }
+            panel.delete = { [weak self] in
+                self?.clicks()
+                self?.board.deleteBackward()
+            }
+            panel.close = { [weak self] in
+                self?.clicks()
+                self?.board.showsEmoji = false
+            }
+            addSubview(panel)
+            emoji = panel
+        }
+        panel.frame = bounds
+        panel.use(theme, metrics: board.metrics)
+    }
+
+    // MARK: VoiceOver
+
+    override public var accessibilityElements: [Any]? {
+        get {
+            if let emoji { return [emoji] }
+            guard let shown = board.shown else { return nil }
+            if elements?.shown != shown {
+                let keys = board.grid.rows.joined().enumerated().filter { $1.key.action != .nextKeyboard }.map { place, item in
+                    KeyElement(
+                        item.key, place: place, frame: CGRect(item.frame).offsetBy(dx: 0, dy: barHeight), on: board.engine.layer, in: self)
+                }
+                elements = (shown, keys)
+            }
+            return (elements?.keys ?? []) + [globeButton].compactMap { $0?.isHidden == false ? $0 : nil }
+        }
+        set {}
+    }
+
+    /// Types a key without a finger on it. False when another key took its place meanwhile.
+    func press(_ element: KeyElement) -> Bool {
+        let place = element.place
+        guard isActive, let (key, frame) = Array(board.grid.rows.joined()).dropFirst(place).first, key == element.key else { return false }
+        let now = ProcessInfo.processInfo.systemUptime
+        lastTouch += 1
+        board.fingers.land(lastTouch, x: frame.midX, y: frame.midY, at: now)
+        board.fingers.lift(lastTouch, x: frame.midX, y: frame.midY, at: now)
+        rise(place)
+        schedule()
+        return true
+    }
+
+    // MARK: Coming and going
+
+    /// The keyboard goes away: nothing may move or run until it is back.
+    public func leave() {
+        board.leave()
+        timer?.invalidate()
+        timer = nil
+        touches = [:]
+        light.stop()
+        withoutActions {
+            choices.layer.isHidden = true
+            for key in keys {
+                key.layer.transform = CATransform3DIdentity
+                key.layer.opacity = 1
+            }
+        }
+        isActive = false
+    }
+
+    public func come() {
+        isActive = true
+        setNeedsLayout()
+        light.keepMoving()
+    }
+
+    /// Memory is short: whatever can be drawn again goes.
+    public func trimMemory() {
+        caps.keep(Set(keys.filter { !$0.layer.isHidden }.compactMap(\.cap)))
+    }
+
+    var lightIsPlaying: Bool { light.presses.contents != nil && light.presses.animation(forKey: "light") != nil }
+}
