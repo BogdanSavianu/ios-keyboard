@@ -1,0 +1,33 @@
+.DS_Store
+*.xcodeproj
+*.xcworkspace
+xcuserdata/
+DerivedData/
+build/
+.build/
+.swiftpm/
+*.ipa
+*.xcarchive
+
+# Data sets and training, made again by Tools/
+data/
+*.pt
+*.safetensors
+*.parquet
+__pycache__/
+.venv/
+
+# Signing and settings of one machine
+*.p12
+*.mobileprovision
+*.cer
+*.mobiledevicepairing
+.env
+*.local.*
+.claude/settings.local.json
+.claude/worktrees/
+
+# Private: recordings of real screens, notes and skills for one Mac and phone
+reference/
+.claude/skills/phone/
+.claude/skills/app-lessons/
