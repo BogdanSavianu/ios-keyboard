@@ -45,6 +45,7 @@ public struct Settings: Codable, Hashable, Sendable {
     public var appearance = Appearance.automatic
     /// Space, return and one more key in their own colors.
     public var accentKeys = false
+    public var spacing = Spacing()
     public var split = Split.turned
     public var sound = true
     public var capitalizes = true
@@ -69,6 +70,7 @@ public struct Settings: Codable, Hashable, Sendable {
         if !values.contains(.accentKeys), material == .solid { material = standard.material }
         appearance = read(.appearance, standard.appearance)
         accentKeys = read(.accentKeys, standard.accentKeys)
+        spacing = read(.spacing, standard.spacing)
         split = read(.split, standard.split)
         sound = read(.sound, standard.sound)
         capitalizes = read(.capitalizes, standard.capitalizes)

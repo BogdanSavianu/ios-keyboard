@@ -49,6 +49,9 @@ The simulator says nothing certain about speed or memory on a phone. Both are me
 - **Three materials**: solid keys, clear edges, and see-through. Each is a few numbers in `Look`, never another way of drawing. In every theme, color
   and material, letters keep a contrast of 4.5 to 1 and the signs on colored keys 3 to 1. A test holds both. See-through keys get a ground of
   their own when the keyboard is set darker or lighter than the phone.
+- **Keys as far apart as Apple's**, measured beside it: with the usual spacing, ours lie on the same places. Two sliders, for the margin and for
+  the gaps, go from nearly none to a bit more. They change how large a key looks. The rows never move, and a tap beside a key still counts for it.
+- **The app's preview is the keyboard at its real size, made smaller.** Laid out as narrow as the app's page, keys and margins looked wrong.
 - **Two themes**, black and white, and the colored keys of the NuPhy Halo65 V2 IO as a choice.
 
 ## Step 1, measured
@@ -74,10 +77,11 @@ With the light drawn by Metal (the first light in brackets):
 | Memory in the real extension | 26 MB at first, 37 MB after typing, the same after coming up five times (3 MB more each time before) | simulator |
 | Contrast of a letter while it is lit, measured in the drawn picture | 4.5 to 1 or more | simulator |
 
-How even the light moves is not known: this simulator shows only about 40 Metal pictures a second, also empty ones. The phone decides.
+This simulator shows only about 40 Metal pictures a second, also empty ones, so it says nothing about how even the light moves.
 
-Not measured yet: anything on a phone. To check there first: do the settings reach the keyboard without Full Access, do the keys click, how even
-the light is, and the memory with the light's three pictures, which the simulator may not count (12 MB at most).
+On the phone (25 December 2026, seen and heard, not measured): the light moves as smoothly as in the keyboard we compare with, a change in the
+app reaches the keyboard, the keys click, and what lies behind the keyboard is evenly blurred. Not known yet: the memory with the light's three
+pictures, which the simulator may not count (12 MB at most).
 
 Seen once, not again in 15 pictures of the same steps: what lies behind the keyboard was sharp under our keys and blurred around them.
 

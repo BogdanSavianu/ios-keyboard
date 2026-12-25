@@ -15,64 +15,73 @@ public enum Posture: String, Codable, CaseIterable, Sendable {
     }
 }
 
+/// The space around the keys and between them, each from 0, nearly none, to 1. The rows stay where they are.
+public struct Spacing: Codable, Hashable, Sendable {
+    public var margin = usual
+    public var gaps = usual
+
+    public static let usual = 0.75
+
+    public init(margin: Double = usual, gaps: Double = usual) {
+        self.margin = margin
+        self.gaps = gaps
+    }
+}
+
 /// The sizes of one posture's keys. Rows are as far apart as on Apple's keyboard, so thumbs land where they are used to.
 public struct Metrics: Hashable, Sendable {
-    public var barHeight: Double
-    public var keyHeight: Double
-    public var keyGap: Double
-    public var rowGap: Double
-    public var sideInset: Double
-    public var topInset: Double
-    public var bottomInset: Double
-    public var columns = 10.0
-    public var cornerRadius: Double
-    public var letterSize: Double
-    public var labelSize: Double
+    public private(set) var barHeight: Double
+    /// The height of the keys alone, without the bar above them. The same with any spacing.
+    public private(set) var keysHeight: Double
+    public private(set) var keyHeight: Double
+    public private(set) var keyGap: Double
+    public private(set) var rowGap: Double
+    public private(set) var sideInset: Double
+    public private(set) var topInset: Double
+    public private(set) var bottomInset: Double
+    public private(set) var columns = 10.0
+    public private(set) var cornerRadius: Double
+    public private(set) var letterSize: Double
+    public private(set) var labelSize: Double
 
-    public init(_ posture: Posture, split: Bool) {
-        switch posture {
-        case .folded:
-            self.init(
-                barHeight: 44, keyHeight: 51, keyGap: 4.5, rowGap: 5, sideInset: 3, topInset: 4, bottomInset: 4,
-                cornerRadius: 10.5, letterSize: 25, labelSize: 16.5)
-        case .foldedTurned:
-            self.init(
-                barHeight: 34, keyHeight: 37, keyGap: 5, rowGap: 4.5, sideInset: 3, topInset: 3, bottomInset: 3,
-                cornerRadius: 8.5, letterSize: 21, labelSize: 15.5)
-        case .open:
-            self.init(
-                barHeight: 46, keyHeight: 54, keyGap: 5.5, rowGap: 5, sideInset: 4, topInset: 4, bottomInset: 4,
-                cornerRadius: 12, letterSize: 27, labelSize: 18)
-        case .openTurned:
-            self.init(
-                barHeight: 42, keyHeight: 46.5, keyGap: 5, rowGap: 5, sideInset: 4, topInset: 4, bottomInset: 4,
-                cornerRadius: 11, letterSize: 25, labelSize: 17)
+    /// Two sizes each: with the least space, and with the usual.
+    private struct Sizes {
+        var bar, row, edge: Double
+        var side, keyGap, rowGap: (Double, Double)
+        var corner, letter, label: Double
+    }
+
+    public init(_ posture: Posture, split: Bool, spacing: Spacing = Spacing()) {
+        // iOS leaves a margin of its own beside our view: 7 points on the folded Duo, much more on the open one turned.
+        let sizes =
+            switch posture {
+            case .folded:
+                Sizes(bar: 44, row: 56, edge: 1.5, side: (3, 11.5), keyGap: (4.5, 6.25), rowGap: (5, 11.5), corner: 10, letter: 25, label: 16.5)
+            case .foldedTurned:
+                Sizes(bar: 34, row: 41.5, edge: 0.75, side: (3, 9), keyGap: (5, 7), rowGap: (4.5, 8), corner: 8.5, letter: 21, label: 15.5)
+            case .open:
+                Sizes(bar: 46, row: 59, edge: 1.5, side: (4, 14), keyGap: (5.5, 8), rowGap: (5, 11.5), corner: 11.5, letter: 27, label: 18)
+            case .openTurned:
+                Sizes(bar: 42, row: 51.5, edge: 1.5, side: (4, 9), keyGap: (5, 8), rowGap: (5, 10), corner: 10.5, letter: 25, label: 17)
+            }
+        func at(_ amount: Double, _ range: (Double, Double)) -> Double {
+            range.0 + (range.1 - range.0) * min(max(amount, 0), 1) / Spacing.usual
         }
+        barHeight = sizes.bar
+        keysHeight = 2 * sizes.edge + Double(Self.rows) * sizes.row
+        keyGap = at(spacing.gaps, sizes.keyGap)
+        rowGap = at(spacing.gaps, sizes.rowGap)
+        keyHeight = sizes.row - rowGap
+        sideInset = at(spacing.margin, sizes.side)
+        topInset = sizes.edge + rowGap / 2
+        bottomInset = topInset
+        cornerRadius = sizes.corner
+        letterSize = sizes.letter
+        labelSize = sizes.label
         if split { columns = posture == .openTurned ? 12.8 : 12 }
     }
 
-    private init(
-        barHeight: Double, keyHeight: Double, keyGap: Double, rowGap: Double, sideInset: Double, topInset: Double,
-        bottomInset: Double, cornerRadius: Double, letterSize: Double, labelSize: Double
-    ) {
-        self.barHeight = barHeight
-        self.keyHeight = keyHeight
-        self.keyGap = keyGap
-        self.rowGap = rowGap
-        self.sideInset = sideInset
-        self.topInset = topInset
-        self.bottomInset = bottomInset
-        self.cornerRadius = cornerRadius
-        self.letterSize = letterSize
-        self.labelSize = labelSize
-    }
-
     public static let rows = 4
-
-    /// The height of the keys alone, without the bar above them.
-    public var keysHeight: Double {
-        topInset + Double(Self.rows) * keyHeight + Double(Self.rows - 1) * rowGap + bottomInset
-    }
 
     public var height: Double { barHeight + keysHeight }
 

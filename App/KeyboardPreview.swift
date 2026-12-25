@@ -3,24 +3,63 @@ import KeyboardModel
 import KeyboardViews
 import SwiftUI
 
-/// The keyboard itself, typing into nothing.
+/// The keyboard itself, typing into nothing. It is laid out as wide as the real one and then made smaller, so that keys and
+/// margins look as they will.
 struct KeyboardPreview: UIViewRepresentable {
     var settings: Settings
 
-    func makeUIView(context: Context) -> KeyboardView {
-        let view = KeyboardView(document: Nowhere(), settings: settings)
-        view.drawsBoard = true
-        view.isAccessibilityElement = true
-        view.accessibilityLabel = String(localized: "Keyboard preview")
-        return view
+    func makeUIView(context: Context) -> Scaled { Scaled(KeyboardView(document: Nowhere(), settings: settings)) }
+
+    func updateUIView(_ view: Scaled, context: Context) { view.keyboard.board.settings = settings }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: Scaled, context: Context) -> CGSize? {
+        guard let width = proposal.width, width.isFinite else { return nil }
+        return uiView.size(within: width)
     }
 
-    func updateUIView(_ view: KeyboardView, context: Context) { view.board.settings = settings }
+    final class Scaled: UIView {
+        let keyboard: KeyboardView
 
-    func sizeThatFits(_ proposal: ProposedViewSize, uiView: KeyboardView, context: Context) -> CGSize? {
-        guard let width = proposal.width, width.isFinite else { return nil }
-        let posture = Posture(width: width, isShort: uiView.traitCollection.verticalSizeClass == .compact)
-        return CGSize(width: width, height: Metrics(posture, split: settings.isSplit(posture)).keysHeight)
+        init(_ keyboard: KeyboardView) {
+            self.keyboard = keyboard
+            super.init(frame: .zero)
+            keyboard.drawsBoard = true
+            keyboard.isAccessibilityElement = true
+            keyboard.accessibilityLabel = String(localized: "Keyboard preview")
+            addSubview(keyboard)
+        }
+
+        required init?(coder: NSCoder) { nil }
+
+        /// What iOS gives a keyboard of ours in this window: all but 7 points on each side, and five sixths of the open Duo turned.
+        private func real(within width: Double) -> CGSize {
+            let window = window.map { Double($0.bounds.width) } ?? width
+            let isShort = traitCollection.verticalSizeClass == .compact
+            let real = window > 760 && !isShort ? window * 0.842 : window - 14
+            return CGSize(width: real, height: Metrics(Posture(width: real, isShort: isShort), split: false).keysHeight)
+        }
+
+        func size(within width: Double) -> CGSize {
+            let real = real(within: width)
+            let scale = min(width / real.width, 1)
+            return CGSize(width: width, height: real.height * scale)
+        }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            invalidateIntrinsicContentSize()
+            setNeedsLayout()
+        }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            let real = real(within: bounds.width)
+            let scale = min(bounds.width / real.width, 1)
+            keyboard.transform = .identity
+            keyboard.bounds = CGRect(origin: .zero, size: real)
+            keyboard.center = CGPoint(x: bounds.midX, y: bounds.midY)
+            keyboard.transform = CGAffineTransform(scaleX: scale, y: scale)
+        }
     }
 
     private final class Nowhere: TextDocument {

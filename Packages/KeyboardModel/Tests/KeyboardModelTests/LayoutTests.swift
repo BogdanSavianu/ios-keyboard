@@ -11,27 +11,43 @@ struct LayoutTests {
         for place in places + [Place(width: 393, isShort: false), Place(width: 320, isShort: false)] {
             let posture = Posture(width: place.width, isShort: place.isShort)
             for split in [false, true] where !split || place.width > 600 {
-                let metrics = Metrics(posture, split: split)
-                for layer in KeyboardLayer.allCases {
-                    for kind in Self.kinds {
-                        for pad in [nil, Pad.digits, .decimal(mark: ",")] {
-                            let layout = KeyLayouts.layout(
-                                KeyLayoutRequest(layer: layer, kind: kind, pad: pad, isSplit: split))
-                            let grid = KeyGrid(layout, width: place.width, metrics: metrics.grid())
-                            #expect(grid.rows.count == Metrics.rows)
-                            for row in grid.rows {
-                                for (one, next) in zip(row, row.dropFirst()) {
-                                    #expect(one.frame.x + one.frame.width <= next.frame.x + 0.01, "\(place) \(kind)")
-                                }
-                                #expect(row.first!.frame.x >= -0.01)
-                                #expect(row.last!.frame.x + row.last!.frame.width <= place.width + 0.01, "\(place) \(layer) \(kind)")
-                                #expect(row.allSatisfy { $0.frame.width >= 24 }, "\(place) \(kind)")
-                                #expect(row.last!.frame.y + row.last!.frame.height <= metrics.keysHeight)
+                for space in [0, Spacing.usual, 1] {
+                    let metrics = Metrics(posture, split: split, spacing: Spacing(margin: space, gaps: space))
+                    for layer in KeyboardLayer.allCases {
+                        for kind in Self.kinds {
+                            for pad in [nil, Pad.digits, .decimal(mark: ",")] {
+                                let layout = KeyLayouts.layout(KeyLayoutRequest(layer: layer, kind: kind, pad: pad, isSplit: split))
+                                check(KeyGrid(layout, width: place.width, metrics: metrics.grid()), place, metrics, "\(layer) \(kind) \(space)")
                             }
                         }
                     }
                 }
             }
+        }
+    }
+
+    private func check(_ grid: KeyGrid, _ place: Place, _ metrics: Metrics, _ name: String) {
+        #expect(grid.rows.count == Metrics.rows)
+        for row in grid.rows {
+            for (one, next) in zip(row, row.dropFirst()) {
+                #expect(one.frame.x + one.frame.width <= next.frame.x + 0.01, "\(place) \(name)")
+            }
+            #expect(row.first!.frame.x >= -0.01)
+            #expect(row.last!.frame.x + row.last!.frame.width <= place.width + 0.01, "\(place) \(name)")
+            // 320 points is the smallest iPhone with everything drawn larger.
+            #expect(row.allSatisfy { $0.frame.width >= (place.width < 390 ? 22 : 26) }, "\(place) \(name)")
+            #expect(row.last!.frame.y + row.last!.frame.height <= metrics.keysHeight)
+        }
+    }
+
+    /// Thumbs know where the rows are: more space makes the keys smaller, and moves none up or down.
+    @Test func theRowsStayWhereTheyAre() {
+        for posture in Posture.allCases {
+            let none = Metrics(posture, split: false, spacing: Spacing(margin: 0, gaps: 0))
+            let most = Metrics(posture, split: false, spacing: Spacing(margin: 1, gaps: 1))
+            #expect(none.keysHeight == most.keysHeight)
+            #expect(abs(none.topInset + none.keyHeight / 2 - most.topInset - most.keyHeight / 2) < 0.001)
+            #expect(abs(none.keyHeight + none.rowGap - most.keyHeight - most.rowGap) < 0.001)
         }
     }
 

@@ -20,12 +20,8 @@ struct LightSection: View {
                 if settings.light.palette == .custom {
                     ColorPicker("My color", selection: color, supportsOpacity: false)
                 }
-                LabeledContent("Strength") {
-                    Slider(value: $settings.light.strength, in: 0...1) { Text("Strength") }
-                }
-                LabeledContent("Speed") {
-                    Slider(value: $settings.light.speed, in: 0...1) { Text("Speed") }
-                }
+                LabeledSlider(title: "Strength", value: $settings.light.strength)
+                LabeledSlider(title: "Speed", value: $settings.light.speed)
             }
         }
     }
@@ -38,4 +34,12 @@ struct LightSection: View {
             settings.light.color = UIColor($0).tint
         }
     }
+}
+
+/// VoiceOver takes the name from the row: a slider with a name of its own had it read twice.
+struct LabeledSlider: View {
+    var title: LocalizedStringKey
+    @Binding var value: Double
+
+    var body: some View { LabeledContent(title) { Slider(value: $value, in: 0...1) } }
 }
