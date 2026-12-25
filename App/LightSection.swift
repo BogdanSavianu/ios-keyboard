@@ -40,6 +40,12 @@ struct LightSection: View {
 struct LabeledSlider: View {
     var title: LocalizedStringKey
     @Binding var value: Double
+    var range = 0.0...1.0
 
-    var body: some View { LabeledContent(title) { Slider(value: $value, in: 0...1) } }
+    var body: some View {
+        LabeledContent(title) {
+            Slider(value: $value, in: range)
+                .accessibilityValue(Text(value / range.upperBound, format: .percent.precision(.fractionLength(0))))
+        }
+    }
 }

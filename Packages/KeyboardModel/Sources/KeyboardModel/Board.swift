@@ -98,7 +98,7 @@ public final class Board {
         guard let place else { return }
         posture = Posture(width: place.width, isShort: place.isShort)
         let split = settings.isSplit(posture) && place.pad == nil
-        metrics = Metrics(posture, split: split, spacing: settings.spacing)
+        metrics = Metrics(posture, split: split, spacing: settings.spacing, width: place.width)
         let request = KeyLayoutRequest(
             layer: engine.layer, kind: engine.traits.kind, pad: place.pad,
             showsGlobe: place.showsGlobe, isSplit: split)

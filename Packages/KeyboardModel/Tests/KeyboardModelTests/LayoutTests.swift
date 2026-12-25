@@ -11,8 +11,8 @@ struct LayoutTests {
         for place in places + [Place(width: 393, isShort: false), Place(width: 320, isShort: false)] {
             let posture = Posture(width: place.width, isShort: place.isShort)
             for split in [false, true] where !split || place.width > 600 {
-                for space in [0, Spacing.usual, 1] {
-                    let metrics = Metrics(posture, split: split, spacing: Spacing(margin: space, gaps: space))
+                for space in [Spacing(margin: 0, gaps: 0), Spacing(), Spacing(margin: 2, gaps: 1)] {
+                    let metrics = Metrics(posture, split: split, spacing: space, width: place.width)
                     for layer in KeyboardLayer.allCases {
                         for kind in Self.kinds {
                             for pad in [nil, Pad.digits, .decimal(mark: ",")] {
@@ -44,7 +44,7 @@ struct LayoutTests {
     @Test func theRowsStayWhereTheyAre() {
         for posture in Posture.allCases {
             let none = Metrics(posture, split: false, spacing: Spacing(margin: 0, gaps: 0))
-            let most = Metrics(posture, split: false, spacing: Spacing(margin: 1, gaps: 1))
+            let most = Metrics(posture, split: false, spacing: Spacing(margin: 2, gaps: 1))
             #expect(none.keysHeight == most.keysHeight)
             #expect(abs(none.topInset + none.keyHeight / 2 - most.topInset - most.keyHeight / 2) < 0.001)
             #expect(abs(none.keyHeight + none.rowGap - most.keyHeight - most.rowGap) < 0.001)

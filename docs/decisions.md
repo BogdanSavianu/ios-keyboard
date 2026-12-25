@@ -49,8 +49,9 @@ The simulator says nothing certain about speed or memory on a phone. Both are me
 - **Three materials**: solid keys, clear edges, and see-through. Each is a few numbers in `Look`, never another way of drawing. In every theme, color
   and material, letters keep a contrast of 4.5 to 1 and the signs on colored keys 3 to 1. A test holds both. See-through keys get a ground of
   their own when the keyboard is set darker or lighter than the phone.
-- **Keys as far apart as Apple's**, measured beside it: with the usual spacing, ours lie on the same places. Two sliders, for the margin and for
-  the gaps, go from nearly none to a bit more. They change how large a key looks. The rows never move, and a tap beside a key still counts for it.
+- **Keys as far apart as Apple's**, measured beside it, with a wider margin beside them. Two sliders, for the margin and for the gaps, start at
+  nearly none. The usual margin, tried on the phone, is the middle of its slider. They change how large a key looks. The rows never move, and a
+  tap beside a key still counts for it.
 - **The app's preview is the keyboard at its real size, made smaller.** Laid out as narrow as the app's page, keys and margins looked wrong.
 - **Two themes**, black and white, and the colored keys of the NuPhy Halo65 V2 IO as a choice.
 

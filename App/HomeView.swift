@@ -32,8 +32,8 @@ struct HomeView: View {
                         ForEach(Settings.Material.allCases, id: \.self) { Text($0.title) }
                     }
                     Toggle("Colored space, return and 123", isOn: $model.settings.accentKeys)
-                    LabeledSlider(title: "Margin", value: $model.settings.spacing.margin)
-                    LabeledSlider(title: "Key spacing", value: $model.settings.spacing.gaps)
+                    LabeledSlider(title: "Margin", value: $model.settings.spacing.margin, range: Spacing.margins)
+                    LabeledSlider(title: "Key spacing", value: $model.settings.spacing.gaps, range: Spacing.allGaps)
                     Picker("Split for two thumbs", selection: $model.settings.split) {
                         ForEach(Settings.Split.allCases, id: \.self) { Text($0.title) }
                     }
