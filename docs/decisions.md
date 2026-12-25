@@ -204,6 +204,8 @@ With the last step of the training, on the reporting half, simulated typing with
   Where the pairs of words can't tell, the sentence model does since it was trained on such sentences: "copiii sau dus" is "copiii s-au dus", "cafea
   sau dus" is "cafea sau duș". On the tuning half, exactly typed sentences without their hyphens went from 95.2 % to 96.3 % right (1,531 words). The
   step before, without that training done, gained nothing by it.
+- **The model comes only with the installs**, decided by the user: it is neither in this repository nor a download. `Tools/model` builds one, and
+  without it the keyboard corrects as before.
 - **A button takes back a correction** also after more was typed, one at a time, the last first.
 
 ### Learning from what is changed by hand
@@ -256,8 +258,9 @@ With the last step of the training, on the reporting half, simulated typing with
 | Thumbs that land in the middle, the same (in the first thousand 98.0 % and 97.9 %) | 98.2 % | 98.6 % | simulated |
 
 - With their own borders, Google's people hit the right key with 97.9 % of their taps. Without learning it is 96.2 %, and by the drawn keys 92.9 %.
-- **The goal should be another one.** The plan wanted clearly more words right in the second thousand than in the first. Most is learned within the
-  first hundred words, so the two hardly differ. Proposal: more words right with learning than without, on real people's taps.
+- **The goal was changed**, agreed with the user: more words right with learning than without, on real people's taps. The plan wanted clearly more
+  in the second thousand than in the first, but most is learned within the first hundred words, so the two hardly differ. Met on Google's taps,
+  no difference on Vertanen and Kristensson's.
 - **A new grip costs about 50 words.** After 3,000 words in one grip (a longer run: `Tools/bench taps` now changes it after 1,000 and stops at 1,500), its mirror image had 90.6 % right in its first 20 words, against 98.0 %
   without learning (simulated, 149 words). By word 50 both were equal, after 100 the learned borders were ahead. Not tried: a shift that all
   keys share, so that a few taps move the rare keys too.

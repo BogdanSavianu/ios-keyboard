@@ -24,6 +24,8 @@ Tools/test-views <simulator id>
 For a phone, set your signing, and an App Group of yours as `APP_GROUP` in `Config/Signing.local.xcconfig`. Then switch the keyboard on in
 Settings › General › Keyboard › Keyboards.
 
+The model that reads the sentence is not in this repository. Without it the keyboard still corrects and suggests. `Tools/model` trains one.
+
 | | |
 |---|---|
 | `Packages/KeyboardModel` | Layouts, touches, light, themes, settings: plain Swift |

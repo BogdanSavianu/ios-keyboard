@@ -68,8 +68,8 @@ back over the last few words, slips in short words ("c faci"), and the undo butt
 *Done when* the goals below are met on the reporting half of the tests.
 
 **3. Learning.** My words and pairs, my taps per layout, the heat map, seeing and deleting everything in the app.
-*Done when* the simulated typist with crooked thumbs gets clearly more words right in the second thousand words than in the first, a new grip is
-learned within a few words, and a key tapped in its middle always types itself.
+*Done when* more words come out right with learning the taps than without, on real people's taps, a new grip is learned within a few words, and a
+key tapped in its middle always types itself.
 
 **4. A small network for accents and context.** Only if it beats step 2 on the same tests. Train it here, on text we may use. It chooses between
 readings that already exist and never invents words. Under 10 MB, on the Neural Engine or the processor, in the background.
