@@ -1,5 +1,6 @@
 import KeyboardCore
 import KeyboardModel
+import KeyboardWords
 import Testing
 import UIKit
 
@@ -7,6 +8,26 @@ import UIKit
 
 /// The keyboard's view, touched as iOS touches it. Runs inside the app, on a simulator or a phone.
 @MainActor @Suite(.serialized) struct ViewTests {
+    /// Two knocks a few hundredths of a second apart feel like two haptics on glass.
+    @Test(arguments: [Settings.Feel.tactile, .clicky, .apple])
+    func aPressIsOneKnock(feel: Settings.Feel) {
+        for touch in KeyHaptics.Touch.allCases {
+            #expect(KeyHaptics.beats(feel, touch).count == (feel == .apple && touch == .release ? 0 : 1))
+        }
+    }
+
+    /// Tactile and clicky are told apart by the finger alone, and what a key gives back is lighter than its press.
+    @Test func tactileIsRoundAndClickySharp() {
+        for touch in KeyHaptics.Touch.allCases {
+            let (round, sharp) = (KeyHaptics.beats(.tactile, touch)[0], KeyHaptics.beats(.clicky, touch)[0])
+            #expect(sharp.sharpness >= round.sharpness + 0.5)
+            #expect(sharp.intensity > round.intensity)
+        }
+        for feel in [Settings.Feel.tactile, .clicky] {
+            #expect(KeyHaptics.beats(feel, .release)[0].intensity < KeyHaptics.beats(feel, .letter)[0].intensity * 0.7)
+        }
+    }
+
     private final class Field: TextDocument {
         var text = ""
         var textBeforeInput: String? { text }
@@ -23,7 +44,10 @@ import UIKit
         override var timestamp: TimeInterval { time }
     }
 
-    private static func show(_ field: Field, width: Double, _ change: (inout Settings) -> Void = { _ in }) -> (UIWindow, KeyboardView) {
+    private static let lists = WordLists()
+
+    /// - Parameter words: with autocorrect, as on the phone. Without, letters come out as they are tapped.
+    private static func show(_ field: Field, width: Double, words: Bool = false, _ change: (inout Settings) -> Void = { _ in }) -> (UIWindow, KeyboardView) {
         var settings = Settings()
         settings.capitalizes = false
         change(&settings)
@@ -35,15 +59,23 @@ import UIKit
         view.frame = CGRect(x: 0, y: 0, width: width, height: 280)
         window.rootViewController!.view.addSubview(view)
         view.layoutIfNeeded()
-        view.frame.size.height = view.board.metrics.keysHeight
+        view.frame.size.height = view.barHeight + view.board.metrics.keysHeight
         view.layoutIfNeeded()
         view.board.sync(InputTraits(autocapitalization: .none))
+        if words { view.board.use(lists.corrector()) }
         return (window, view)
     }
 
     private static func middle(_ name: String, in view: KeyboardView) -> CGPoint {
         let frame = view.board.grid.rows.joined().first { Theme.name(of: $0.key) == name }!.frame
-        return CGPoint(x: frame.midX, y: frame.midY)
+        return CGPoint(x: frame.midX, y: view.barHeight + frame.midY)
+    }
+
+    private static func tap(_ name: String, in view: KeyboardView) {
+        let finger = Finger()
+        finger.at = middle(name, in: view)
+        view.touchesBegan([finger], with: nil)
+        view.touchesEnded([finger], with: nil)
     }
 
     @Test func everyPointOfTheKeysTakesATouch() {
@@ -71,6 +103,31 @@ import UIKit
     }
 
     /// The phone unfolds and folds with a finger on a key: its letter comes once, and the next one is right.
+    /// What the light is drawn on takes 12 MB on a phone: it is there only while something glows.
+    @Test func theLightTakesMemoryOnlyWhileItShines() async throws {
+        // Without its window the view is on no screen, and nothing is drawn.
+        let (window, view) = Self.show(Field(), width: 452) { ($0.light.press, $0.light.background) = (.ring, .off) }
+        defer { window.isHidden = true }
+        view.come()
+        #expect(!view.lightHasCanvas)
+        Self.tap("g", in: view)
+        #expect(view.lightHasCanvas)
+        // A pause between two words is no reason to begin anew.
+        try await Task.sleep(for: .seconds(1.5))
+        #expect(view.lightHasCanvas)
+        for _ in 0..<40 where view.lightHasCanvas { try await Task.sleep(for: .seconds(0.25)) }
+        #expect(!view.lightHasCanvas)
+        Self.tap("g", in: view)
+        #expect(view.lightHasCanvas)
+        view.board.showsEmoji = true
+        #expect(!view.lightHasCanvas)
+
+        // A background shines without a key, also at rest.
+        let (_, other) = Self.show(Field(), width: 452) { ($0.light.press, $0.light.background) = (.ring, .wave) }
+        other.come()
+        #expect(other.lightHasCanvas)
+    }
+
     @Test func foldingWithAFingerDownKeepsTheLetter() {
         let field = Field()
         let (window, view) = Self.show(field, width: 452)
@@ -90,10 +147,17 @@ import UIKit
     }
 
     /// Eight letters a second with fingers overlapping, more than anybody types for long, each effect on its own.
-    @Test(arguments: [(452.0, PressEffect.ripple, BackgroundEffect.off), (801, .ripple, .wave), (669, .heat, .rain)])
-    func fastTypingStaysSmooth(width: Double, press: PressEffect, background: BackgroundEffect) async throws {
+    @Test(arguments: [
+        (452.0, PressEffect.ripple, BackgroundEffect.off, true), (801, .ripple, .wave, true), (669, .heat, .rain, false),
+    ])
+    func fastTypingStaysSmooth(width: Double, press: PressEffect, background: BackgroundEffect, words: Bool) async throws {
         let field = Field()
-        let (window, view) = Self.show(field, width: width) { ($0.light.press, $0.light.background) = (press, background) }
+        let (window, view) = Self.show(field, width: width, words: words) {
+            ($0.light.press, $0.light.background) = (press, background)
+        }
+        // As on the phone, where it was built: it reads each sentence again after every word.
+        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../build/model/sentence.model")
+        if words { view.board.engine.corrector?.sentence = SentenceModel(url: file) }
         let frames = FrameWatch()
         var times: [Double] = []
         let letters = Array("maine mergem la munte si apoi we go home to watch the game ").map(String.init)
@@ -119,14 +183,25 @@ import UIKit
         }
         frames.stop()
         if let held { view.touchesEnded([held], with: nil) }
-        #expect(field.text == expected)
+        if words {
+            #expect(field.text.hasPrefix("mâine mergem la munte și apoi we go home to watch the game "))
+        } else {
+            #expect(field.text == expected)
+        }
         times.sort()
         let share = times[Int(Double(times.count) * 0.95)]
         print(
-            "MEASURED \(Int(width)) pt \(press.rawValue) over \(background.rawValue): touch half under "
+            "MEASURED \(Int(width)) pt \(press.rawValue) over \(background.rawValue)\(words ? " with words" : ""): touch half under "
                 + String(format: "%.2f ms, 95 %% under %.2f ms, most %.2f ms; ", times[times.count / 2], share, times.last!)
                 + "\(frames.late) of \(frames.count) frames late, longest \(String(format: "%.0f", frames.longest)) ms")
         #expect(share < 4)
+        let tally = view.board.takeLog().tally
+        if tally.reread > 0 {
+            print(
+                "MEASURED \(Int(width)) pt sentence model: a space waited "
+                    + String(format: "%.2f ms", Double(tally.rereadTime) / Double(tally.reread) / 1000)
+                    + " for it on average, \(tally.rereadSlowly) of \(tally.reread) times over 50 ms")
+        }
         let light = view.lightWatch
         let waits = light.waits.sorted()
         print(
@@ -136,6 +211,87 @@ import UIKit
         #expect(light.pictures > 400 && waits.count == 100)
         #expect(waits[50] < 50)
         window.isHidden = true
+    }
+
+    @Test func theBarOffersWordsAndPutsThemIn() async throws {
+        let field = Field()
+        let (window, view) = Self.show(field, width: 452, words: true)
+        #expect(view.barHeight > 30)
+        for letter in ["s", "t"] { Self.tap(letter, in: view) }
+        try await Task.sleep(for: .milliseconds(200))
+        let slots = view.bar.slots
+        #expect(slots.count == 3)
+        #expect(slots.first?.suggestion?.text == "st")
+        // VoiceOver reads them before the keys.
+        let read = (view.accessibilityElements ?? []).compactMap { $0 as? SuggestionBar.Slot }
+        #expect(read.count == 3)
+        let word = try #require(slots.dropFirst().first)
+        let wanted = try #require(word.suggestion?.text)
+        let finger = Finger()
+        finger.at = CGPoint(x: word.frame.midX, y: word.frame.midY)
+        view.bar.touchesBegan([finger], with: nil)
+        view.bar.touchesEnded([finger], with: nil)
+        #expect(field.text == wanted + " ")
+        // A finger that slides off a word leaves it.
+        try await Task.sleep(for: .milliseconds(200))
+        let before = field.text
+        view.bar.touchesBegan([finger], with: nil)
+        finger.at.y = 200
+        view.bar.touchesEnded([finger], with: nil)
+        #expect(field.text == before)
+        window.isHidden = true
+    }
+
+    /// After a correction a button in front of the words takes it back, and only the first word makes room for it.
+    @Test func theUndoButtonTakesACorrectionBack() async throws {
+        let field = Field()
+        let (window, view) = Self.show(field, width: 452, words: true)
+        for letter in ["t", "e", "h"] { Self.tap(letter, in: view) }
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(view.bar.undo.choice == nil)
+        let others = view.bar.slots.dropFirst().map(\.frame)
+        for letter in ["space", "d", "o"] { Self.tap(letter, in: view) }
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(field.text.lowercased() == "the do")
+        #expect(view.bar.undo.accessibilityLabel?.lowercased() == "undo, back to teh")
+        #expect(view.bar.slots.dropFirst().map(\.frame) == others)
+        #expect(!view.bar.slots[0].frame.intersects(view.bar.undo.frame))
+        if let folder = ProcessInfo.processInfo.environment["LOOK_DIR"] {
+            let picture = UIGraphicsImageRenderer(bounds: view.bounds).image { _ in view.drawHierarchy(in: view.bounds, afterScreenUpdates: true) }
+            try picture.pngData()?.write(to: URL(filePath: "\(folder)/undo.png"))
+        }
+        let finger = Finger()
+        finger.at = CGPoint(x: view.bar.undo.frame.midX, y: view.bar.undo.frame.midY)
+        view.bar.touchesBegan([finger], with: nil)
+        view.bar.touchesEnded([finger], with: nil)
+        #expect(field.text.lowercased() == "teh do")
+        #expect(view.bar.undo.choice == nil)
+        window.isHidden = true
+    }
+
+    /// Thumbs land a little high: a tap at the bar's lower edge was meant for the key under it, and so is any tap while no
+    /// words are there.
+    @Test func theBarLeavesItsLowerEdgeToTheKeys() async throws {
+        let (window, view) = Self.show(Field(), width: 452, words: true)
+        for letter in ["s", "t"] { Self.tap(letter, in: view) }
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(view.bar.slots.allSatisfy { $0.suggestion != nil })
+        for slot in view.bar.slots {
+            #expect(view.hitTest(CGPoint(x: slot.frame.midX, y: view.barHeight / 2), with: nil) === view.bar)
+            #expect(view.hitTest(CGPoint(x: slot.frame.midX, y: view.barHeight - 4), with: nil) === view)
+        }
+        view.bar.show([], theme: .standard(dark: true, accents: false), metrics: view.board.metrics)
+        #expect(view.hitTest(CGPoint(x: view.bounds.midX, y: view.barHeight / 2), with: nil) === view)
+        window.isHidden = true
+    }
+
+    /// Where no words are offered the bar takes no room.
+    @Test func noBarWithoutSuggestions() {
+        let (_, off) = Self.show(Field(), width: 452) { $0.suggests = false }
+        #expect(off.barHeight == 0)
+        let (_, view) = Self.show(Field(), width: 452, words: true)
+        view.board.sync(InputTraits(kind: .email))
+        #expect(view.barHeight == 0)
     }
 
     /// Between the buttons of the emoji there is nothing: the return key is still under there.

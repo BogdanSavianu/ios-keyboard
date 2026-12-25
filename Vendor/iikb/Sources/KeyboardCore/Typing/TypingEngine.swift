@@ -22,6 +22,19 @@ public struct TypingEngine {
     public internal(set) var emojiSuggestions: [String] = []
     /// Leaves `suggestions` stale after each change, for a `SuggestionJob` to rank off the keystroke's path.
     public var defersSuggestions = false
+    /// Ours: delete right after a correction brings back what was typed, instead of offering it.
+    public var undoesWithDelete = false
+    /// Ours: with Auto-Correction off, no letter near the space bar is read as a space either.
+    public var correctsOnlyWhenAsked = false
+    /// Ours: the time in seconds. With it, nothing is replaced while the app shows another text than we think.
+    public var clock: (@Sendable () -> Double)?
+    /// How long an app may show another text before that one counts.
+    static let patience = 0.5
+    var replacement: Replacement?
+    /// Ours: whether `takeOutcomes` has anything to give.
+    public var keepsOutcomes = false { didSet { if !keepsOutcomes { outcomes = [] } } }
+    var outcomes: [Outcome] = []
+    var retyping = Retyping()
     public internal(set) var suggestionsAreStale = false
     /// Which key a touch means, made for the text as it is after every change.
     public internal(set) var keyMap: KeyMap?
@@ -89,6 +102,8 @@ public struct TypingEngine {
     var pending: PendingWord?
     var stray: StraySpace?
     var revert: Revert?
+    /// Ours: the corrections that still stand, the last one last.
+    var changes: [Change] = []
     /// What Text Styles or Change Case last wrote, which the next one rewrites while the text is still as it left it.
     var rewritten: Rewritten?
     public var log: SessionLog?
@@ -149,6 +164,7 @@ public struct TypingEngine {
         if fill != nil || panel != nil && (action != .delete || !query.isEmpty) { return search(action, in: document) }
         if panel != nil, deleteHeldInSearch { return }
         tally.keys += 1
+        if case .character(let key) = action, key.allSatisfy(Words.isWordCharacter) {} else { makeSure(of: document) }
 
         let wasSpace = lastSpace == .typed
         let picked = lastSpace == .picked
@@ -161,6 +177,7 @@ public struct TypingEngine {
         self.accent = nil
         if wasSpace, action != .delete { learner?.changeMemory { $0.recordAfterSpace(isSpace: action == .space) } }
 
+        if action != .space, action != .return { noticeVisit() }
         switch action {
         case .character(let key):
             var typed = shift.isUppercase && layer == .letters ? key.uppercased() : key
@@ -179,10 +196,11 @@ public struct TypingEngine {
                 tally.characters += typed.count
                 break
             }
-            if Self.wordEnders.contains(typed) {
+            // Ours: a hyphen ends a word too, so that "intr-" becomes "într-".
+            if Self.wordEnders.contains(typed) || typed == "-" && text.before.last?.isLetter == true {
                 // WHY: an address goes on after a period ("john@gmail.com"), so its run stays as typed.
                 if typed == "." { typing.before = [] }
-                commitWord(in: document)
+                commitWord(in: document, hyphened: typed == "-")
                 if picked, text.before.last == " ", text.owned >= 1 {
                     write("", replacing: 1, in: document)
                     typed += " "
@@ -252,6 +270,11 @@ public struct TypingEngine {
                 break
             }
             let offersRevert = revert?.isCommitted(before: text.before) == true
+            // Not after a return: in a chat it sent the message, and the next one is empty.
+            if undoesWithDelete, offersRevert, let revert, revert.trailing != "\n" {
+                takeBack(revert, in: document)
+                break
+            }
             write("", replacing: 1, in: document)
             if offersRevert {
                 self.revert = revert
@@ -284,6 +307,7 @@ public struct TypingEngine {
         defer { if logged { ends() } }
         attach(document)
         guard panel == nil else { return }
+        makeSure(of: document)
         commitWord(in: document)
         history.close()
         suggestionsChanged()
@@ -442,6 +466,8 @@ public struct TypingEngine {
         }
         if panel != nil, deleteHeldInSearch { return }
         attach(document)
+        // How long the word is cannot be known then.
+        guard makeSure(of: document) else { return perform(.delete, in: document) }
         deleteSlide = nil
         forgetDeletedWord()
         tally.deletes += 1
@@ -492,6 +518,7 @@ public struct TypingEngine {
     /// Text that arrives whole, made from the text as it is once the word in progress has ended.
     mutating func insertWhole(in document: some TextDocument, _ string: (TextState) -> String) {
         attach(document)
+        makeSure(of: document)
         lastSpace = nil
         revert = nil
         commitWord(in: document)
@@ -524,6 +551,8 @@ public struct TypingEngine {
         history.clear()
         document.moveCursor(by: offset)
         log?.note(.move(offset))
+        text.time = clock?() ?? 0
+        replacement = nil
         text.moveCursor(by: offset)
         draft?.moveCursor(by: offset)
     }
@@ -637,13 +666,17 @@ public struct TypingEngine {
     /// The host's `textDidChange` or `selectionDidChange`. A report showing the keyboard's own edits, even late, changes
     /// nothing; anything else replaces what the engine knows and forgets the word in progress. An emptied field was
     /// sent, so its last words were kept, the one in progress too.
+    /// - Parameter isSure: the report is not only late.
     @discardableResult
-    public mutating func documentChanged(_ document: some TextDocument) -> TextState.Report {
+    public mutating func documentChanged(_ document: some TextDocument, isSure: Bool = false) -> TextState.Report {
         let logged = begins(.host)
         defer { if logged { ends() } }
         let known = text
+        if isSure { text.forgetEdits() }
         let report = reconcile(document)
         if report == .changed {
+            if replacement?.isRefused(document.textBeforeInput) != true { replacement = nil }
+            leaveVisited(known)
             deleteHeld = false
             deleteSlide = nil
             if text.isEmpty, !sessionEnded {
@@ -689,10 +722,20 @@ public struct TypingEngine {
         } else if !replaying {
             history.record(replacing: count, of: text, with: string, in: learner)
         }
+        if text.selected.isEmpty { forgetChanges(inLast: count, for: string) } else { changes = [] }
         sessionEnded = false
         crossing = nil
         lineGoal = nil
         beforeReturn = nil
+        text.time = clock?() ?? 0
+        if clock != nil, count > 0, !string.isEmpty, text.selected.isEmpty {
+            replacement = Replacement(
+                head: String(text.before.dropLast(count)), original: String(text.before.suffix(count)), written: string, time: text.time)
+        } else if count > 0 {
+            replacement = nil
+        } else {
+            replacement?.since += string
+        }
         if count > 0 {
             document.deleteBackward(count)
             log?.note(.delete(count))
@@ -705,6 +748,60 @@ public struct TypingEngine {
             text.insert(string)
             draft?.insert(string)
         }
+    }
+
+    /// Ours: an app can refuse letters, as a full field does, or take them away, as a chat does once a message is sent. iOS shows
+    /// us our own letters at once and the truth a moment later. A correction made then would delete what was there before them. So
+    /// before anything is replaced, the app has to show what we think it does.
+    /// - Returns: whether it does. If not, the word stays as it was typed.
+    @discardableResult
+    mutating func makeSure(of document: some TextDocument) -> Bool {
+        guard let clock else { return true }
+        checkReplacement(in: document)
+        guard
+            let missing = text.missing(
+                before: document.textBeforeInput, after: document.textAfterInput, selected: document.selectedText, now: clock())
+        else { return true }
+        if missing > Self.patience { documentChanged(document, isSure: true) }
+        text.disown()
+        history.clear()
+        forgetWord()
+        return false
+    }
+
+    /// Something typed that was replaced, until the app was seen to take what took its place.
+    struct Replacement {
+        var head: String
+        var original: String
+        var written: String
+        /// What was typed after it.
+        var since = ""
+        var time: Double
+
+        /// The app shows the text without it, though we deleted what was there.
+        func isRefused(_ shown: String?) -> Bool {
+            guard let shown, !shown.isEmpty, !(head + written + since).hasSuffix(shown) else { return false }
+            return (head + since).hasSuffix(shown) || head.hasSuffix(shown)
+        }
+    }
+
+    /// Ours: whether `checkReplacement` has something to look at, a moment from now.
+    public var awaitsApp: Bool { replacement != nil }
+
+    /// Ours: a field that is nearly full may take the deleting and refuse the longer word. Then what was typed is put back. Nothing
+    /// is, once the field is empty: a message was sent.
+    public mutating func checkReplacement(in document: some TextDocument) {
+        guard let done = replacement, let clock, clock() - done.time >= 0.25 else { return }
+        replacement = nil
+        guard let shown = document.textBeforeInput, done.isRefused(shown), text.selected.isEmpty, !done.since.contains("\n") else { return }
+        if (done.head + done.since).hasSuffix(shown), !done.since.isEmpty { document.deleteBackward(done.since.count) }
+        // One after the other: a full field takes the word and refuses the space, as it did before.
+        for part in [done.original, done.since] where !part.isEmpty { document.insert(part) }
+        text = TextState()
+        attach(document)
+        history.clear()
+        forgetWord()
+        suggestionsChanged()
     }
 
     /// Reads the host once, the first time the engine meets it.
@@ -748,8 +845,10 @@ public struct TypingEngine {
         finishDraft(sent: false)
         corrector?.forgetContext()
         text = TextState()
+        replacement = nil
         sessionEnded = false
         history.clear()
+        retyping = Retyping()
         forgetWord()
         if fill != nil { closeFill() }
         finished = nil
@@ -801,6 +900,7 @@ public struct TypingEngine {
         typing = WordTaps()
         stray = nil
         revert = nil
+        changes = []
     }
 }
 

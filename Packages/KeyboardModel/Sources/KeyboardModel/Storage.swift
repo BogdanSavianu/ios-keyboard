@@ -5,9 +5,12 @@ import KeyboardCore
 /// keyboard must come up either way.
 public struct SavedFile<Value: Codable>: Sendable {
     public let url: URL?
+    /// It never goes into a backup, since a backup leaves the phone.
+    private let staysHere: Bool
 
-    public init(_ name: String, in folder: URL?) {
+    public init(_ name: String, in folder: URL?, staysHere: Bool = false) {
         url = folder?.appending(path: name)
+        self.staysHere = staysHere
     }
 
     public func read() -> Value? {
@@ -15,10 +18,23 @@ public struct SavedFile<Value: Codable>: Sendable {
         return try? JSONDecoder().decode(Value.self, from: data)
     }
 
+    public var written: Date? {
+        guard let url else { return nil }
+        return (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date
+    }
+
+    public func delete() { if let url { try? FileManager.default.removeItem(at: url) } }
+
     @discardableResult public func write(_ value: Value) -> Bool {
-        guard let url, let data = try? JSONEncoder().encode(value) else { return false }
+        guard var url, let data = try? JSONEncoder().encode(value) else { return false }
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        return (try? data.write(to: url, options: .atomic)) != nil
+        guard (try? data.write(to: url, options: .atomic)) != nil else { return false }
+        if staysHere {
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = true
+            try? url.setResourceValues(values)
+        }
+        return true
     }
 }
 
@@ -37,12 +53,13 @@ public enum Shared {
 public enum Own {
     public static var folder: URL { URL.applicationSupportDirectory }
 
-    public static var memory: SavedFile<Memory> { SavedFile("memory.json", in: folder) }
+    public static var memory: SavedFile<Memory> { SavedFile("memory.json", in: folder, staysHere: true) }
 
     public struct Memory: Codable, Equatable, Sendable {
         public var emoji = EmojiHistory()
         /// The last clearing in the app that was carried out.
         public var emojiClears = 0
+        public var logClears: Int?
 
         public init() {}
 
@@ -50,6 +67,13 @@ public enum Own {
         public mutating func obey(_ settings: Settings) -> Bool {
             guard settings.emojiClears != emojiClears else { return false }
             (emoji, emojiClears) = (EmojiHistory(), settings.emojiClears)
+            return true
+        }
+
+        /// The same for the correction log, which may lie where the app can't delete it.
+        public mutating func forgetsLog(_ settings: Settings) -> Bool {
+            guard settings.logClears != logClears ?? 0 else { return false }
+            logClears = settings.logClears
             return true
         }
     }

@@ -1,3 +1,8 @@
+/// Ours: what comes next after the words before, from iikb's `Network` or from our `WordPairs`.
+protocol NextWords {
+    func likeliest(_ count: Int, startingWith prefix: String) -> [String]
+}
+
 /// P(word | previous word), from the lexicon and what you've typed.
 ///
 /// Every level backs off to the next with Witten-Bell weights, which come from the counts themselves (a context
@@ -16,20 +21,32 @@ struct LanguageModel {
     let letters: [String]
     /// ln P(each letter) of such a word.
     let spellingLogProbability: Double
+    /// Ours: knows what words look like, where there are pairs.
+    var pairs: WordPairs?
+
+    /// ln P(spelling) of a word the lexicon doesn't know.
+    private func spelled(_ word: String) -> Double {
+        pairs?.spelled(word) ?? spellingLogProbability * Double(word.count + 1)
+    }
 
     static let discount = 0.5
 
     /// `novel` is `novel(in:lexicon:)`, when the caller keeps it counted.
     init(
-        lexicon: Lexicon, memory: TypingMemory, novel: Int? = nil, app: AppWords? = nil, letters: [String]? = nil
+        lexicon: Lexicon, memory: TypingMemory, novel: Int? = nil, app: AppWords? = nil, letters: [String]? = nil,
+        pairs: WordPairs? = nil
     ) {
+        self.pairs = pairs
         self.app = app
         self.lexicon = lexicon
         self.memory = memory
         self.letters = letters ?? lexicon.letters
         spellingLogProbability = -Math.log(Double(self.letters.count))
         let novel = novel ?? Self.novel(in: memory, lexicon: lexicon)
-        novelty = (Double(novel) + 1) / (Double(memory.total) + 2)
+        novelty =
+            pairs == nil
+            ? (Double(novel) + 1) / (Double(memory.total) + 2)
+            : (Double(novel) + 200 * Self.unknown) / Double(memory.total + 200)
     }
 
     /// How many of the words you've typed the lexicon doesn't know.
@@ -48,10 +65,16 @@ struct LanguageModel {
     /// rank best and 8 to 64 fall behind, with each person's own fine-tuned network as with the shipped one, and 3
     /// pushes everyday words out of the bar on Bassim's own memory (scripts/gate).
     /// `previous` is "" at a sentence's start and nil when unknown; `earlier` is the word before it, read the same way.
-    func predictor(after previous: String?, earlier: String?, expected: Network.Next?) -> (String) -> Double {
+    func predictor(after previous: String?, earlier: String?, expected: (any NextWords)?) -> (String) -> Double {
         { word in
+            if let pairs = expected as? WordPairs.Next {
+                return Math.log(
+                    probability(
+                        word, after: previous, earlier: earlier, over: usual(word, over: pairs.probability(of: word) ?? 0),
+                        trusting: 2))
+            }
             let below = unigram(word)
-            guard let expected else {
+            guard let expected = expected as? Network.Next else {
                 return Math.log(probability(word, after: previous, earlier: earlier, over: below))
             }
             return Math.log(
@@ -88,6 +111,20 @@ struct LanguageModel {
         return p
     }
 
+    /// Ours: P(word) from the word pairs, and a growing part of it from how often you type the word.
+    private func usual(_ word: String, over known: Double) -> Double {
+        let p = (1 - novelty) * known + novelty * Math.exp(spelled(word))
+        guard memory.total > 0 else { return p }
+        let own = Self.mostOwn * Double(memory.total) / Double(memory.total + 1000)
+        return (1 - own) * p + own * Double(memory.count(of: word)) / Double(memory.total)
+    }
+
+    /// Ours: how many words are ones the lexicon lacks, before it is known for this person.
+    static let unknown = 0.03
+
+    /// The most your own words count beside the word pairs.
+    static let mostOwn = 0.2
+
     private static func words(_ seen: (count: Int, total: Int, types: Int), over p: Double) -> Double {
         guard seen.total > 0 else { return p }
         return (Double(seen.count) + Double(seen.types) * p) / Double(seen.total + seen.types)
@@ -95,7 +132,7 @@ struct LanguageModel {
 
     func lexical(_ word: String) -> Double {
         let known = lexicon.logProbability(of: word).map(Math.exp) ?? 0
-        return (1 - novelty) * known + novelty * Math.exp(spellingLogProbability * Double(word.count + 1))
+        return (1 - novelty) * known + novelty * Math.exp(spelled(word))
     }
 
     /// P(next letter | the letters so far), over the lexicon and novel spellings, and P(the word ends here) as `" "`.

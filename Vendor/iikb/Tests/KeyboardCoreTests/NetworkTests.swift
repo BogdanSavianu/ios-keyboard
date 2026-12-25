@@ -48,9 +48,9 @@ struct NetworkTests {
     @Test func goesOnFromWhatItRead() {
         let corrector = Corrector(source: testLexicon, network: testNetwork)
         _ = corrector.expected(after: "I want")
-        let continued = corrector.expected(after: "I want to work")!.logProbabilities
-        let fresh = Corrector(source: testLexicon, network: testNetwork).expected(after: "I want to work")!
-            .logProbabilities
+        let continued = (corrector.expected(after: "I want to work") as! Network.Next).logProbabilities
+        let fresh =
+            (Corrector(source: testLexicon, network: testNetwork).expected(after: "I want to work") as! Network.Next).logProbabilities
         #expect(zip(continued, fresh).allSatisfy { abs($0 - $1) < 1e-5 })
     }
 

@@ -14,13 +14,15 @@ public enum Look {
 
     public static func shape(_ material: Settings.Material, _ metrics: Metrics) -> Shape {
         let size = metrics.keyHeight / 51
-        return material == .solid
-            ? Shape(side: 2.4 * size, top: 1.6 * size, bottom: 4.6 * size)
-            : Shape(side: 3.6 * size, top: 2.6 * size, bottom: 6.6 * size)
+        // A wide base around a flat top, deepest at the foot, as on keys that look solid and well made.
+        return material == .clear
+            ? Shape(side: 3.6 * size, top: 2.6 * size, bottom: 6.6 * size)
+            : Shape(side: 4.8 * size, top: 2.4 * size, bottom: 8 * size)
     }
 
     /// The print of a key with a color of its own keeps that color: tinted, some of them could not be read.
-    public static func shine(_ material: Settings.Material, isDark: Bool, isColored: Bool = false) -> Shine {
+    /// - Parameter isRing: the ring in the dark has its light in the gaps, where it is one band, and purer colors on rims and letters.
+    public static func shine(_ material: Settings.Material, isDark: Bool, isColored: Bool = false, isRing: Bool = false) -> Shine {
         var shine =
             switch material {
             case .solid: Shine(gap: 0.95, sides: 0.3, cap: 0.05, print: 0.55)
@@ -28,6 +30,12 @@ public enum Look {
             case .clear: Shine(gap: 0.7, sides: 0.85, cap: isDark ? 0.3 : 0.36, print: 0.2)
             }
         if !isDark { shine.print *= 0.7 }
+        if isRing, isDark {
+            shine.gap *= 1.4
+            if material == .clearEdges { shine.sides = 0.8 }
+            // The top stays dark.
+            if material != .clear { (shine.cap, shine.print) = (0.02, 0.7) }
+        }
         if isColored { (shine.cap, shine.print) = (min(shine.cap, 0.2), 0) }
         return shine
     }

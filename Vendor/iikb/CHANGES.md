@@ -13,3 +13,42 @@ Changed here:
   from them. All of iikb's tests passed on the untouched copy. The `AGENTS.md` files are left out too.
 - `TypingEngine+Words.swift`, `PendingWord.samples`: a tap teaches a letter only when it landed near that letter's key, and two swapped letters
   teach their own keys. Test: `OurTests.swift`.
+
+For two languages at once (all of it only where a corrector has `WordPairs`; without them it works as iikb's did, and its tests hold that):
+
+- `Correction/WordPairs.swift` (new) and the `NextWords` protocol in `LanguageModel.swift`: what follows what, in both languages, takes the place of
+  iikb's network. How much each language counts comes from the words before and from what is usually typed.
+- `Correction/AccentForms.swift` (new): words on the same keys ("fata", "fată", "față") are weighed against each other. How often accents
+  are left out is learned. A letter with an accent of its own, held for, is never read as another.
+- `Corrector.changed`: when a correction may replace what was typed. A word that exists needs taps that fit another about as well. An unknown
+  word must be within reach of the taps (`reaches`), and a short one in capitals stays.
+- `Corrector.joined`: two pieces become one word, or stay two, by what fits the sentence better. `missedSpaces` also finds words whose accents
+  were left out ("nustiu").
+- `Lexicon.swift`: words in capitals, words that are known and never offered, and spelling a word from its place in the list.
+- `Words.swift`, `TypingEngine.swift`: a hyphen ends a word, as in "într-o" and "s-a".
+- `Correction/Hyphens.swift` (new): Romanian words whose hyphen was left out get it back ("nam" is "n-am", "intrun" is "într-un"), from the pairs
+  seen with one. Where the word may stand as it is ("sa", "sau"), `SecondLook` decides with the next word. The whole is not learned as a word.
+- `Correction/SentenceModel.swift` (new): a small transformer that reads the sentence so far, run with Accelerate on its weights read in place
+  from the file. When the next word is typed, `reconsider` lets it choose again among the readings of the word before (`sentenceReadings`,
+  `sentenceChoice`); when it isn't sure, the pairs look as before. One delete takes it back, as any correction.
+  It leaves words alone that got an apostrophe or a hyphen. `Rereading` asks it ahead on another thread, with a space typed into a copy of the
+  engine; it keeps its last four answers, until the field is emptied or private.
+- `Corrector.Tuning`: the slips' costs and the margins found by `Tools/bench`, in one place.
+- `KeyFace`: the space key no longer says "iikb".
+
+For everybody:
+
+- **Delete right after a correction brings back what was typed** (`undoesWithDelete`, `takeBack`), and the space stays. Not after a return.
+- `TypingEngine.makeSure`, `TextState.missing`: nothing is replaced while the app shows another text than we think, and after 0.5 s that text
+  counts. `checkReplacement`: when the app took the deleting and refused the correction, what was typed is put back. Both need a `clock`.
+- `correctsOnlyWhenAsked`: with autocorrect off, a letter beside the space bar is not read as a space either.
+- `Typing/Retyping.swift` (new): a word that is deleted and written again, right away or by going back into it, teaches what it should have been,
+  and is not corrected into the same thing again. `TypingMemory.fixes` keeps it.
+- `TypingMemory`: words with digits are never kept (where there are `WordPairs`), and a full memory lets a tenth go at once (`makeRoom`) instead
+  of going through all 20,000 words for every new one. One test in `MemoryCodingTests` follows this.
+- `Corrector.mayOffer`: a few known words are never offered or written for another, unless they are used.
+- `Typing/Changes.swift` (new): `undoChange` takes the last correction back after more was typed, by writing again what follows it (at most
+  40 characters). `write` drops each correction whose text is replaced, so only one that still stands can be taken back.
+- `TypingTally` also counts what the sentence model read, changed and had taken back, and its time.
+- `Typing/Outcome.swift` (new): what the correction log keeps, only when it is on and never from a private field.
+- `NetworkTests.swift`: two casts, since `expected(after:)` now gives either kind of prediction.

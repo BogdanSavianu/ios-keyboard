@@ -106,6 +106,26 @@ public final class Fingers {
         for finger in fingers where finger.held != nil && finger.slid { finish(finger.id) }
     }
 
+    /// A suggestion took the place of the word: a letter that was down before it was tapped belongs to that word, and is not
+    /// typed any more. One that came down since belongs to the next.
+    public func dropLetters(before time: Double) {
+        for finger in fingers where finger.held == nil && finger.time < time && Self.isLetter(finger.key) {
+            guard end(finger.id) != nil else { continue }
+            if case .choosing = finger.state { feedback(.choices(nil)) }
+        }
+    }
+
+    /// What was down before a suggestion was tapped, and is not a letter of the word, comes before it.
+    public func typeHeld(before time: Double) {
+        for finger in fingers where finger.held == nil && finger.time < time && finger.key.isInput && !Self.isLetter(finger.key) {
+            finish(finger.id)
+        }
+    }
+
+    private static func isLetter(_ key: Key) -> Bool {
+        if case .character(let value) = key.action { value.allSatisfy(\.isLetter) } else { false }
+    }
+
     public func land(_ id: ID, x: Double, y: Double, at time: Double) {
         now = time
         fingers.removeAll { $0.id == id }

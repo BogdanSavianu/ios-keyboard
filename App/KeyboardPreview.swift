@@ -24,6 +24,7 @@ struct KeyboardPreview: UIViewRepresentable {
             self.keyboard = keyboard
             super.init(frame: .zero)
             keyboard.drawsBoard = true
+            keyboard.allowsBar = false
             keyboard.isAccessibilityElement = true
             keyboard.accessibilityLabel = String(localized: "Keyboard preview")
             addSubview(keyboard)

@@ -103,8 +103,8 @@ public struct Theme: Codable, Hashable, Sendable {
         var theme =
             dark
             ? Theme(
-                board: Tint(0x1D1D1D), letters: KeyColors(cap: Tint(0x323237), legend: Tint(0xF5F5F7)),
-                sides: KeyColors(cap: Tint(0x29292D), legend: Tint(0xF5F5F7)), isDark: true)
+                board: Tint(0x1D1D1D), letters: KeyColors(cap: Tint(0x222128), legend: Tint(0xE2E1E6)),
+                sides: KeyColors(cap: Tint(0x222128), legend: Tint(0xE2E1E6)), isDark: true)
             : Theme(
                 board: Tint(0xD9DADE), letters: KeyColors(cap: .white, legend: Tint(0x1D1F22)),
                 sides: KeyColors(cap: Tint(0xF1F2F5), legend: Tint(0x1D1F22)), isDark: false)

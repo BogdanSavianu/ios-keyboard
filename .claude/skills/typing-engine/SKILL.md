@@ -40,6 +40,13 @@ Most bad fixes come from changing one stage to repair another. Say which stage f
 Only taps whose meaning is known [iikb, Hex]: letters of a word that was kept, a letter deleted and typed again as its neighbor, a
 suggestion that was picked. Never: a swipe, a paste, a word taken back, a password, code, email or web field.
 
+Words are taught by keeping them, by picking them, by undoing a correction, and by **writing a word again**, right away or by going back into it:
+all four are the same lesson (`Retyping.swift`, `TypingMemory.fixes`). What was refused once at a place is not put in there again.
+But not every rewriting is a lesson: our correction was wrong only when what was typed is nearer to the new word than what we wrote. A word far
+from both is a change of mind, and delete may only have been meant to delete. A refusal is made up for when the same correction stays later.
+
+**A word with a digit in it is never kept**, in any field: it may be a code, a card or a phone number.
+
 Keep counts, averages and spreads. For the heat map keep each key's last taps as offsets only, with no order across keys, so nobody
 can rebuild what was typed. Everything stays on the phone and can be deleted in the app.
 
@@ -64,15 +71,47 @@ first. Never offer a word they deleted from their dictionary, nor an offensive o
 
 - One keyboard, both word lists, no switching. Each language scores a word on its own scale, calibrated, and a running guess of which
   language is being written weighs the two [Lyklabord].
-- That guess moves slowly: one English word in a Romanian sentence does not flip it, three in a row do. A new sentence relaxes it.
+- That guess is read word by word from the pairs, starts from what this person usually writes, and changes now and then (`WordPairs.Next`).
 - A word only one language knows is never "corrected" into the other.
 - Test mixed sentences from the start. They are how bilingual people write.
 
-## A small model, last
+## Hyphens left out
 
-Only after counts and word pairs work and are measured. It must earn its place on the same tests: fewer wrong words at the same number
-of broken ones. It runs in the background after each word, never while a letter waits, and typing is complete without it. Hex
-mixes its model with the word counts, and lets it change a real word only past a clear margin. Expect tens of megabytes of memory.
+"nam", "sa dus", "intrun": `Hyphens.swift` reads what was typed as two words with a hyphen, only pairs that are often seen so, and weighs them like
+any other reading. "sa" and "sau" wait for the next word (`SecondLook`). Without this, "nam văzut nimic" became "am văzut nimic", the opposite.
+One letter before the hyphen needs a vowel after it ("n-am", not "d-nă"), and one side is short unless it is "într". A capital inside a sentence is a
+name ("tanti Nuti"). A word that may stay needs a clear margin (`hyphenLater`): with a small one, "trimis sau primit" became "trimis s-au primit".
+Measure both kinds of sentences, those that need a hyphen and those with words that only could have one.
+
+## The sentence model
+
+Only on top of counts and word pairs that work and are measured. It must earn its place on the same tests: fewer wrong words at the same
+number of broken ones. Typing is complete without it.
+
+- `Tools/model` makes it (mmBERT-small, only the word pieces we need, whole numbers of 8 bits: 67 MB, read where it lies). `SentenceModel` runs it.
+- When the next word is finished, it reads the whole sentence and weighs the engine's eight likeliest readings of the word before. It never
+  makes up a word, and changes one only past a margin (`tuning["sentence"]`). When it isn't sure, the pairs look as before.
+- It learns from what this keyboard gives it: `Tools/bench emit` types sentences with real people's taps and writes down the readings. After the
+  engine's readings change, it has to learn again.
+- In Python: `train.py`, then `export.py <name>`. Beside Swift: `reference.py <name>`, then `Tools/bench sentence-check build/model/check.json`.
+- `SENTENCE=build/model/sentence.model Tools/bench …` types with it, and without the variable without it. Always show both.
+- It reads ahead, on a queue of its own after each letter (`Rereading`: a space typed into a copy of the engine), so the space finds its
+  answer. Only the latest is read, and nothing in a private field. Keyboard health in the app counts how long a space waited, how often a word was changed, and how often that was taken back.
+- It never touches a word the engine gave an apostrophe or a hyphen: "don't" became "dont" again, and "n-am" would become "am".
+- **A good score is no good typing.** The first run looked very good, and on the phone it changed next to nothing and made "don't" worse. Both
+  times the simulated typing was to blame, not the training:
+  - it typed every sentence into an empty field, and after another sentence the model looked at the wrong place in the text;
+  - it typed every apostrophe, so the model learned that whoever types "dont" means it.
+
+  So the bench types after another sentence, and the `bare` suites leave out apostrophes and hyphens, as people do. Before training on simulated
+  typing, ask what else people do that it doesn't.
+
+## Taking back
+
+- Delete, right after a correction. The button in front of the words, also after more was typed (`Changes.swift`): it writes what follows
+  again, at most 40 characters. Several corrections come back one by one, the last first.
+- Every write that touches a correction's text forgets the correction. `UndoTests.allOfItComesBack` types slips at random, takes everything
+  back, and wants the very letters that were tapped. Run it after any change to how the engine writes.
 
 ## Measuring
 
@@ -84,6 +123,16 @@ Nothing got better until this says so. Two halves, never mixed: one to tune with
   and Kristensson's noisy phone typing, both CC BY 4.0. Aalto's typing set has real errors and what autocorrect did with them.
 - **Report for each language, and for mixed text:** words right without corrections; words right with them; **correct words broken**
   (count them, print them all); missing accents restored; time per letter at the 50th and 95th percentile; memory.
-- Always beside the baseline: nearest key plus Apple's `UITextChecker`.
+- Always beside the baseline: nearest key plus Apple's spell checker (`NSSpellChecker` on the Mac, told the language).
+- `Tools/bench [report] [sentences] [suite]`, `Tools/bench try "text"`, `Tools/bench next "text"`. `Tools/words` makes the lists and the sentences.
+- **iikb's constants fit its network, ours fit the pairs.** Keep them apart (`Corrector`, "With pairs"), or iikb's tests stop meaning anything.
+- After changing the lists, run the model's tests too: one that names an ambiguous word ("cat", "o să …") breaks without anything being wrong.
+- Counts from web pages know shops better than messages. Pairs from sentences in which somebody says "I" or "you" are counted apart and weigh as
+  much as all others.
 - Print the 30 worst mistakes of every run and read them. Fix a kind of mistake, never a single word from the list.
+- **A new kind of mistake goes into the counts and the tests, never into a list of exceptions.** Chat words ("vb", "thx") were changed into real
+  ones, since web pages in full sentences hardly have them. So comments and forums are counted too (`Tools/words/count.py … casual`), and casual
+  sentences are a suite of their own. A word that is seen far more often than slips of its neighbors explain is meant.
+- `Tools/read-log file.json` reads a correction log that the user sent: which kinds of corrections were taken back, and what was typed anew. Turn
+  them into a kind, then as above. The log itself never goes into the repository.
 - Goals are in `PROMPT.md`. When a test sentence was read while fixing something, it moves to the tuning half.

@@ -23,7 +23,8 @@ video and a picture, look at them frame by frame before building the lighting. T
 2. **Romanian and English together**, without switching. ă â î ș ț by holding a, i, s, t. I usually type without accents: put them in for me
    where it is clear, and leave English words alone.
 3. **Autocorrect and suggestions** as good as Apple's in English, and better than Apple's in Romanian. Three suggestions, what I typed first,
-   in quotes. One tap on delete brings back what I typed. Rather too few corrections than wrong ones.
+   in quotes. One tap on delete brings back what I typed. Rather too few corrections than wrong ones. Asked for later: a word from a few
+   words ago is corrected too, once the sentence makes clear what it was, and a button above the keys undoes the last correction.
 4. **It learns my words:** names, slang, word pairs, and what I took back. I can see and delete them in the app.
 5. **It learns my taps.** The keys stay where they are; their invisible borders move to where I really tap, separately for the phone folded,
    open and turned. The app shows a heat map of my taps and the keys I miss most.
@@ -62,7 +63,8 @@ switch the keyboard on, a field to try it, the light settings.
 next frame; typing stays smooth at eight letters a second.
 
 **2. Words.** Romanian and English lists, built by scripts in `Tools/` from open data with the right license. Correction, suggestions, accents
-from the word itself and the word before, both languages at once, undo. The correction log, and a script here that reads one.
+from the word itself and the words around it, both languages at once, undo. The correction log, and a script here that reads one. Then the look
+back over the last few words, slips in short words ("c faci"), and the undo button.
 *Done when* the goals below are met on the reporting half of the tests.
 
 **3. Learning.** My words and pairs, my taps per layout, the heat map, seeing and deleting everything in the app.
@@ -74,7 +76,8 @@ readings that already exist and never invents words. Under 10 MB, on the Neural 
 *Done when* it is measured, and kept or thrown away for that reason.
 
 **5. Finish.** More light effects, themes, emoji search, haptics, accessibility, and what I found while using it. Asked for later: a mode in the
-app where I color each key on its own, see the keyboard change as I do it, and save the result as a profile.
+app where I color each key on its own, see the keyboard change as I do it, and save the result as a profile. Also a settings page designed anew:
+simple, with the keyboard in view while I customize it.
 
 ## Goals
 

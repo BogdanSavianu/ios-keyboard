@@ -5,13 +5,21 @@ import UIKit
 
 /// Joins the keyboard to the app it is in. Everything it does is in `Board` and `KeyboardView`.
 ///
-/// There is no networking code in this extension. Nothing typed is logged, and only the emoji picked last are kept.
+/// There is no networking code in this extension. It keeps the emoji picked last, the words it learns and where taps land, and the
+/// correction log when that is on.
 final class KeyboardViewController: UIInputViewController {
-    private lazy var document = ProxyDocument { [unowned self] in textDocumentProxy }
+    private lazy var document = ProxyDocument { [weak self] in self?.textDocumentProxy }
     private lazy var keyboard = KeyboardView(document: document, settings: Shared.settings.read() ?? Settings())
     private var memory = Own.memory.read() ?? Own.Memory()
     /// Between appearing and disappearing. The field must not be read outside of it.
     private var isShown = false
+    private let learning = Learning.shared
+    private let health = HealthKeeper.shared
+    /// How much was typed when it was last saved.
+    private var saved = TypingTally()
+    private var saving: Timer?
+    /// A keyboard was here before in this process.
+    private static var hasBegun = false
     #if DEBUG || MEASURE
         private let speed = Speed()
         private var isDrawn = false
@@ -25,6 +33,13 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        if !Self.hasBegun { health.note(.begun) }
+        health.starting()
+        #if MEASURE
+            // Which is smooth enough on the phone, told by the health screen: three pictures of the light, or two and 4 MB less.
+            if !Self.hasBegun { KeyboardView.passes(Bool.random() ? 2 : 3) }
+        #endif
+        Self.hasBegun = true
         keyboard.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(keyboard)
         NSLayoutConstraint.activate([
@@ -35,14 +50,41 @@ final class KeyboardViewController: UIInputViewController {
         ])
         keyboard.setGlobe(self, #selector(handleInputModeList(from:with:)))
         keyboard.board.emojiHistory = memory.emoji
-        keyboard.clicks = { [unowned self] in
-            if keyboard.board.settings.sound { UIDevice.current.playInputClick() }
+        keyboard.clicks = { [weak self] in
+            if self?.keyboard.board.settings.sound == true { UIDevice.current.playInputClick() }
         }
         #if DEBUG || MEASURE
             keyboard.measured = { [weak self, speed] in if speed.note($0), let self { speed.say(keyboard.lightReport) } }
             keyboard.openedEmoji = { [speed] in speed.say("emoji opened in", $0) }
         #endif
         SettingsWatch.start { [weak self] in self?.readSettings() }
+        learning.ready { [weak self] in
+            guard let self, let corrector = learning.corrector else { return }
+            keyboard.board.use(corrector)
+            health.note(.words)
+        }
+        // iOS answers on a thread of its own: without `@Sendable` that ends the keyboard, and Apple's takes its place.
+        requestSupplementaryLexicon { @Sendable lexicon in
+            let entries = lexicon.entries.map { ($0.userInput, $0.documentText) }
+            Task { @MainActor in Learning.shared.use(entries) }
+        }
+        for (name, action) in [
+            (Notification.Name.NSExtensionHostDidEnterBackground, #selector(hostLeft)),
+            (.NSExtensionHostWillEnterForeground, #selector(hostCame)),
+        ] { NotificationCenter.default.addObserver(self, selector: action, name: name, object: nil) }
+    }
+
+    /// The app went away with the keyboard still open: iOS may end us now, and nothing is wrong with that.
+    @objc private func hostLeft() {
+        guard isShown else { return }
+        save(last: true)
+        health.left()
+    }
+
+    @objc private func hostCame() {
+        guard isShown else { return }
+        startHaptics()
+        health.opened(again: true)
     }
 
     /// iOS keeps the input view of every keyboard it has shown, with all that is in it (3 MB each time, on iOS 27.3). So nothing is
@@ -59,7 +101,44 @@ final class KeyboardViewController: UIInputViewController {
         isShown = true
         readSettings()
         keyboard.come()
+        startHaptics()
         sync()
+        if keyboard.board.engine.corrector != nil { learning.ready {} }
+        // iOS can end a keyboard at any time without a word: not much may be lost.
+        saving = Timer.scheduledTimer(withTimeInterval: 20, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.save(last: false) }
+        }
+        saving?.tolerance = 5
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        health.note(.shown)
+        health.opened()
+    }
+
+    /// In a keyboard iOS plays haptics only with Full Access.
+    private func startHaptics() {
+        guard hasFullAccess, keyboard.board.settings.feel != .off else { return keyboard.haptics = nil }
+        let haptics = keyboard.haptics ?? KeyHaptics(report: HealthKeeper.haptics)
+        haptics.start(keyboard.board.settings)
+        keyboard.haptics = haptics
+    }
+
+    /// What was learned since the last time, and the log.
+    private func save(last: Bool) {
+        let tally = keyboard.board.engine.tally
+        guard tally != saved else { return }
+        saved = tally
+        learning.save(last: last)
+        let (outcomes, typed, keys) = keyboard.board.takeLog()
+        health.typed(typed, last: last)
+        guard keyboard.board.settings.keepsLog else { return }
+        Kept.later(last: last) { [clears = keyboard.board.settings.logClears] in
+            var log = Kept.log.copy(after: clears) ?? .init(clears: clears, CorrectionLog())
+            log.value.add(outcomes, tally: typed, keys: keys)
+            Kept.log.write(log)
+        }
     }
 
     override func viewWillLayoutSubviews() {
@@ -81,8 +160,16 @@ final class KeyboardViewController: UIInputViewController {
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         guard isShown else { return }
+        if keyboard.board.engine.tally != saved { health.note(.typed) }
+        let light = keyboard.takeLightCount()
+        health.drew(
+            light.pictures, late: light.late, quick: light.quick, quickTime: light.quickTime, passed: light.passed)
         keyboard.leave()
         isShown = false
+        saving?.invalidate()
+        saving = nil
+        save(last: true)
+        health.left()
         guard memory.emoji != keyboard.board.emojiHistory else { return }
         memory.emoji = keyboard.board.emojiHistory
         Own.memory.write(memory)
@@ -94,6 +181,7 @@ final class KeyboardViewController: UIInputViewController {
     override func didReceiveMemoryWarning() {
         super.didReceiveMemoryWarning()
         keyboard.trimMemory()
+        health.warned()
     }
 
     private func sync() {
@@ -106,7 +194,14 @@ final class KeyboardViewController: UIInputViewController {
 
     private func readSettings() {
         guard isShown, let settings = Shared.settings.read() else { return }
+        let feel = (keyboard.board.settings.feel, keyboard.board.settings.feelStrength)
         keyboard.board.settings = settings
+        if feel != (settings.feel, settings.feelStrength) { startHaptics() }
+        learning.obey(settings)
+        if memory.forgetsLog(settings) {
+            Kept.later { [clears = settings.logClears] in Kept.log.deleteOld(before: clears) }
+            Own.memory.write(memory)
+        }
         guard memory.obey(settings) else { return }
         keyboard.board.emojiHistory = memory.emoji
         Own.memory.write(memory)

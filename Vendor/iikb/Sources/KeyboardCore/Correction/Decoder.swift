@@ -21,6 +21,19 @@ public struct TapEvidence: Hashable, Sendable {
     var best: Double { letters.max() ?? 0 }
 }
 
+/// Ours: how likely each kind of slip is that isn't only a tap beside its key, as ln P for one letter. iikb has one number for all.
+public struct Slips: Hashable, Sendable {
+    public var missing: Double
+    public var extra: Double
+    public var swapped: Double
+
+    public init(missing: Double, extra: Double, swapped: Double) {
+        (self.missing, self.extra, self.swapped) = (missing, extra, swapped)
+    }
+
+    init(all: Double) { self.init(missing: all, extra: all, swapped: all) }
+}
+
 /// Finds the words a sequence of taps most likely meant: exact A* over the lexicon trie, scoring each word as
 /// P(taps | word) × P(word). A word may differ by one missed, extra or swapped tap (about 1 in 100 keystrokes), the last
 /// letter's missed tap too, so a word left a letter short is read as the word as well as completed to it, and
@@ -28,8 +41,10 @@ public struct TapEvidence: Hashable, Sendable {
 /// search finds the best words first.
 struct Decoder {
     let lexicon: Lexicon
+    var slips = Self.slips
 
     static let editLogProbability = Math.log(0.01)
+    static let slips = Slips(all: editLogProbability)
     static let apostropheLogProbability = Math.log(0.5)
     static let budget = 6000
     /// A word read out of a longer run (`Corrector.split`) gets less: the taps of a real word find it in far fewer steps, and
@@ -76,7 +91,9 @@ struct Decoder {
     }
 
     /// The `count` likeliest words, completions included, and at least the likeliest word of exactly the typed length.
-    func decode(_ taps: [TapEvidence], count: Int = 4, budget: Int = Self.budget) -> [Result] {
+    /// - Parameter completes: ours: whether longer words that begin like this are wanted too. They are many, and crowd out the words
+    ///   that are finished: with them "unch" finds no "lunch".
+    func decode(_ taps: [TapEvidence], count: Int = 4, budget: Int = Self.budget, completes: Bool = true) -> [Result] {
         guard !taps.isEmpty else { return [] }
         let best = taps.map(\.best)
         let offset = best.reduce(0, +)
@@ -127,7 +144,7 @@ struct Decoder {
                 push(
                     State(
                         node: state.node, tap: i + 1, edits: 1, completing: false,
-                        score: state.score + taps[i].stray - best[i] + Self.editLogProbability,
+                        score: state.score + taps[i].stray - best[i] + slips.extra,
                         spelling: state.spelling, terminal: false))
             }
             for child in lexicon.children(state.node) {
@@ -136,6 +153,14 @@ struct Decoder {
                 let apostrophe = letter == lexicon.apostrophe
                 let spelling = trail.extend(state.spelling, with: letter)
                 if i == taps.count {
+                    if !completes {
+                        guard state.edits == 0, !apostrophe else { continue }
+                        push(
+                            State(
+                                node: child, tap: i, edits: 1, completing: false, score: state.score + slips.missing, spelling: spelling,
+                                terminal: false))
+                        continue
+                    }
                     let next = State(
                         node: child, tap: i, edits: state.edits, completing: true, score: state.score,
                         spelling: spelling, terminal: false)
@@ -145,7 +170,7 @@ struct Decoder {
                         push(
                             State(
                                 node: child, tap: i, edits: 1, completing: false,
-                                score: state.score + Self.editLogProbability, spelling: spelling, terminal: false))
+                                score: state.score + slips.missing, spelling: spelling, terminal: false))
                     }
                     continue
                 }
@@ -159,7 +184,7 @@ struct Decoder {
                         State(
                             node: child, tap: i, edits: state.edits + (apostrophe ? 0 : 1), completing: false,
                             score: state.score
-                                + (apostrophe ? Self.apostropheLogProbability : Self.editLogProbability),
+                                + (apostrophe ? Self.apostropheLogProbability : slips.missing),
                             spelling: spelling, terminal: false))
                 }
                 if state.edits == 0, i + 1 < taps.count {
@@ -170,7 +195,7 @@ struct Decoder {
                         push(
                             State(
                                 node: grandchild, tap: i + 2, edits: 1, completing: false,
-                                score: state.score + swapped + Self.editLogProbability,
+                                score: state.score + swapped + slips.swapped,
                                 spelling: trail.extend(spelling, with: lexicon.letter(grandchild)), terminal: false))
                     }
                 }
@@ -186,13 +211,14 @@ struct Decoder {
     /// steady you are, so a tap far from the key it supposedly meant counts for less. `completing` lets the taps cover
     /// only the start of the word. Each letter is read on the key that holds it (`LetterKeys`).
     static func logLikelihood(
-        of word: String, given taps: [TapEvidence], touches: TouchModel, on keys: LetterKeys, completing: Bool = false
+        of word: String, given taps: [TapEvidence], touches: TouchModel, on keys: LetterKeys, completing: Bool = false,
+        slips: Slips = slips
     ) -> Double {
         guard let letters = keys.places(of: word) else { return -.infinity }
         var total = -Double.infinity
         let start = touches.layout(keys.grid)
         let apostrophe = keys.lexicon.apostrophe.map(Int.init)
-        for reading in readings(of: letters, taps: taps.count, completing: completing, apostrophe: apostrophe) {
+        for reading in readings(of: letters, taps: taps.count, completing: completing, apostrophe: apostrophe, slips: slips) {
             var model = start
             var score = reading.logPenalty
             for (tap, letter) in zip(taps, reading.letters) {
@@ -221,7 +247,9 @@ struct Decoder {
 
     /// Every way `taps` taps can spell `letters` (each tap a letter's place, or nil for a stray), as the search allows;
     /// `apostrophe` is the apostrophe's place, which may go untyped.
-    static func readings(of letters: [Int], taps: Int, completing: Bool, apostrophe: Int?) -> [Reading] {
+    static func readings(
+        of letters: [Int], taps: Int, completing: Bool, apostrophe: Int?, slips: Slips = slips
+    ) -> [Reading] {
         var found: [Reading] = []
         func walk(_ i: Int, _ j: Int, _ edited: Bool, _ reading: Reading) {
             if j == taps {
@@ -239,20 +267,20 @@ struct Decoder {
                     Reading(
                         letters: reading.letters,
                         logPenalty: reading.logPenalty
-                            + (letters[i] == apostrophe ? apostropheLogProbability : editLogProbability)))
+                            + (letters[i] == apostrophe ? apostropheLogProbability : slips.missing)))
             }
             guard !edited else { return }
             if j < taps {
                 walk(
                     i, j + 1, true,
-                    Reading(letters: reading.letters + [nil], logPenalty: reading.logPenalty + editLogProbability))
+                    Reading(letters: reading.letters + [nil], logPenalty: reading.logPenalty + slips.extra))
             }
             if i + 1 < letters.count, j + 1 < taps, letters[i] != letters[i + 1] {
                 walk(
                     i + 2, j + 2, true,
                     Reading(
                         letters: reading.letters + [letters[i + 1], letters[i]],
-                        logPenalty: reading.logPenalty + editLogProbability))
+                        logPenalty: reading.logPenalty + slips.swapped))
             }
         }
         walk(0, 0, false, Reading(letters: [], logPenalty: 0))

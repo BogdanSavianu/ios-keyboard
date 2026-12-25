@@ -5,9 +5,13 @@ struct Revert: Hashable {
     var typedFollowing: String?
     var trailing: String?
     var offered = false
+    /// Ours: a hyphen where the two words have one.
+    var between = " "
+    /// Ours: the sentence model's change.
+    var isRevised = false
 
-    var offeredText: String { original + ((typedFollowing ?? following).map { " " + $0 } ?? "") }
-    var suffix: String { following.map { " " + $0 } ?? "" }
+    var offeredText: String { original + ((typedFollowing ?? following).map { between + $0 } ?? "") }
+    var suffix: String { following.map { between + $0 } ?? "" }
 
     func isCommitted(before text: String?) -> Bool {
         guard let trailing, !offered else { return false }
@@ -163,20 +167,27 @@ extension TypingEngine {
     }
 
     /// A suggestion takes the place of the word the bar is for, and the caret ends after it and one space.
-    public mutating func accept(_ suggestion: Suggestion, in document: some TextDocument) {
+    /// - Returns: false when it is no longer offered.
+    @discardableResult
+    public mutating func accept(_ suggestion: Suggestion, in document: some TextDocument) -> Bool {
         let logged = begins(.pick(suggestion))
         defer { if logged { ends() } }
         attach(document)
+        guard makeSure(of: document) else { return false }
         if defersSuggestions && suggestion.kind != .literal {
-            guard !suggestionsAreStale, suggestions.contains(suggestion) else { return }
+            guard !suggestionsAreStale, suggestions.contains(suggestion) else { return false }
         }
-        if suggestion.kind == .snippet { return accept(snippet: suggestion.text, in: document) }
+        if suggestion.kind == .snippet {
+            accept(snippet: suggestion.text, in: document)
+            return true
+        }
         if case .answer(let replacing) = suggestion.kind {
-            return accept(answer: suggestion.text, replacing: replacing, in: document)
+            accept(answer: suggestion.text, replacing: replacing, in: document)
+            return true
         }
         let text = self.text.before
         let (word, tail) = suggested
-        guard text[..<word.startIndex] == suggestionsBefore else { return }
+        guard text[..<word.startIndex] == suggestionsBefore else { return false }
         var context = Words.context(before: word, in: text)
         let whole = suggestion.kind == .revert ? String(word) : reachEnd(of: word, tail: tail, in: document)
         var chosen = suggestion.text
@@ -186,7 +197,7 @@ extension TypingEngine {
         case .revert:
             guard let undo, undo.isOffered(before: text),
                 self.text.owned >= undo.replacement.count + undo.suffix.count
-            else { return }
+            else { return false }
             write(undo.offeredText, replacing: undo.replacement.count + undo.suffix.count, in: document)
             if let following = undo.following {
                 chosen = undo.typedFollowing ?? following
@@ -204,6 +215,7 @@ extension TypingEngine {
             history.choose(undo.original, over: undo.replacement, keeping: true, in: learner)
             pending?.word = chosen
             tally.undone += 1
+            if undo.isRevised { tally.revisedUndone += 1 }
         case .literal, .answer, .correction, .candidate, .snippet:
             if !whole.isEmpty, history.word(endingAt: self.text.owned)?.text == whole {
                 pending = nil
@@ -219,6 +231,9 @@ extension TypingEngine {
                     history.choose(chosen, over: whole, in: learner)
                 }
                 tally.picked += 1
+                note(.picked, typed: whole, became: chosen, before: context.previous, taps: typing.letters)
+                // Finishing a word is no correction of it.
+                if !whole.isEmpty, !chosen.lowercased().hasPrefix(whole.lowercased()) { learner?.recordFix(whole, to: chosen) }
                 tally.characters += max(chosen.count - whole.count, 0) + 1
             }
             if let revised = reconsider(before: chosen, in: document) { context = revised }
@@ -232,6 +247,37 @@ extension TypingEngine {
         history.close()
         refreshShift()
         suggestionsChanged()
+        return true
+    }
+
+    /// Ours: a correction goes back to what was typed, and what ended the word stays.
+    mutating func takeBack(_ undo: Revert, in document: some TextDocument) {
+        guard let trailing = undo.trailing, case let length = undo.replacement.count + undo.suffix.count + trailing.count,
+            text.owned >= length
+        else { return write("", replacing: 1, in: document) }
+        write(undo.offeredText, replacing: length, in: document)
+        var last = undo.original
+        if let following = undo.following {
+            last = undo.typedFollowing ?? following
+            let head = String(text.before.dropLast(last.count + undo.between.count))
+            count(
+                undo.original, after: Words.context(before: Words.current(in: head), in: head),
+                trailing: last.count + undo.between.count)
+            if undo.typedFollowing != nil { keep(last, over: following) }
+        }
+        let context = Words.context(before: Words.current(in: text.before), in: text.before)
+        let wasKept = learner?.memory.isKept(undo.original) != false
+        keep(undo.original, over: undo.replacement)
+        learner?.recordRefusal(of: undo.replacement, for: undo.original)
+        retyping.tookBack = Retyping.TakenBack(typed: undo.original, refused: undo.replacement, wasKept: wasKept)
+        retyping.revise(undo.replacement, to: undo.original)
+        count(last, after: context)
+        note(.takenBack, typed: undo.original, became: undo.replacement, before: context.previous, taps: pending?.taps ?? [])
+        pending?.word = last
+        write(trailing, in: document)
+        tally.undone += 1
+        if undo.isRevised { tally.revisedUndone += 1 }
+        history.close()
     }
 
     /// An emoji from the suggestion bar: it takes the place of the word the bar is for, or follows the word just typed.
@@ -239,6 +285,7 @@ extension TypingEngine {
         let logged = begins(.pickEmoji(emoji))
         defer { if logged { ends() } }
         attach(document)
+        guard makeSure(of: document) else { return }
         guard !defersSuggestions || !suggestionsAreStale && emojiSuggestions.contains(emoji) else { return }
         let (word, tail) = suggested
         guard text.before[..<word.startIndex] == suggestionsBefore else { return }
@@ -315,7 +362,22 @@ extension TypingEngine {
         var copy = self
         copy.log = nil
         copy.corrector = corrector.snapshot()
+        copy.corrector?.sentence = corrector.sentence
         return SuggestionJob(engine: copy)
+    }
+
+    /// Ours: what a space now would have the sentence model weigh, packed for another thread. A space never waits for an answer that is
+    /// there already. Nil when the model has nothing to look at again.
+    fileprivate func rereading() -> Rereading? {
+        guard correcting, !traits.isPrivate, panel == nil, let corrector, let sentence = corrector.sentence else { return nil }
+        let word = Words.current(in: text.before)
+        guard !word.isEmpty, text.owned > word.count, history.word(endingAt: text.owned - word.count - 1)?.readings != nil
+        else { return nil }
+        var copy = self
+        copy.log = nil
+        copy.corrector = corrector.snapshot()
+        copy.corrector?.sentence = sentence
+        return Rereading(engine: copy)
     }
 
     public mutating func finish(_ job: SuggestionJob) {
@@ -330,7 +392,7 @@ extension TypingEngine {
         suggestionsAreStale = false
     }
 
-    mutating func commitWord(in document: some TextDocument, ending: Tap? = nil) {
+    mutating func commitWord(in document: some TextDocument, ending: Tap? = nil, hyphened: Bool = false) {
         let stray = self.stray
         defer {
             typing = WordTaps()
@@ -340,6 +402,7 @@ extension TypingEngine {
         let text = self.text.before
         let word = Words.current(in: text)
         guard !word.isEmpty else { return }
+        findReplaced(by: word)
         if let counted = history.word(endingAt: self.text.owned), text.hasSuffix(counted.text) {
             if pending == nil { hold(counted.text, typed: String(word), ending: ending) }
             return
@@ -351,8 +414,10 @@ extension TypingEngine {
             let typed = String(text.suffix(run.text.count))
             write(words, replacing: typed.count, in: document)
             revert = Revert(original: typed, replacement: words)
+            changed(typed, to: words)
             typing.letters = run.taps
             tally.corrected += 1
+            note(.corrected, typed: typed, became: words, before: run.previous, taps: run.taps)
             return settle(words, typed: typed, after: (run.previous, nil), ending: ending)
         }
         var final = String(word)
@@ -363,8 +428,10 @@ extension TypingEngine {
             return settle(final, typed: final, after: context, ending: ending)
         }
         let typed = TypedWord(final, taps: typing.letters, previous: context.previous)
+        // Typed again after we changed it: it is meant.
+        if insists(on: final) { return settle(final, typed: final, after: context, ending: ending) }
         guard correcting else {
-            if traits.allowsCorrection,
+            if traits.allowsCorrection, !correctsOnlyWhenAsked,
                 let words = corrector.spacedOut(typed, context: String(text.dropLast(word.count))).map(written)
             {
                 write(words, replacing: word.count, in: document)
@@ -402,18 +469,30 @@ extension TypingEngine {
             context = join.context
             tally.words -= 1
             tally.corrected += 1
-        } else if let correction = corrector.correction(for: typed, context: beforeWord).map(written) {
+        } else if let correction = corrector.correction(for: typed, context: beforeWord, hyphened: hyphened).map(written),
+            correction.lowercased() != retyping.replaced?.lowercased()
+        {
             write(correction, replacing: word.count, in: document)
             revert = Revert(original: final, replacement: correction)
             final = correction
             tally.corrected += 1
         }
+        if let revert {
+            changed(revert.original, to: revert.replacement)
+            note(
+                .corrected, typed: revert.original, became: revert.replacement, before: context.previous, taps: typing.letters)
+        }
+        // Read before the word before is looked at again, with the text as it stood, as in training.
+        let readings = typedText == String(word) ? corrector.sentenceReadings(for: typed, after: beforeWord) : nil
         if let revised = reconsider(before: final, in: document) {
             context = revised
             beforeWord = String(self.text.before.dropLast(final.count))
         }
         let apostrophe = corrector.apostrophe(for: typed.text, written: final, after: beforeWord)
-        settle(final, typed: typedText, after: context, ending: ending, apostrophe: apostrophe)
+        let secondLook = corrector.secondLook(at: typed, written: Words.plain(final), after: beforeWord, hyphened: hyphened)
+        settle(
+            final, typed: typedText, after: context, ending: ending, apostrophe: apostrophe, secondLook: secondLook,
+            readings: readings)
     }
 
     private mutating func reconsider(before following: String, in document: some TextDocument)
@@ -421,20 +500,57 @@ extension TypingEngine {
     {
         let trailing = following.count + 1
         guard correcting, var first = history.word(endingAt: text.owned - trailing),
-            let apostrophe = first.apostrophe, apostrophe.network === corrector?.network,
-            first.end >= first.text.count, text.before.hasSuffix(first.text + " " + following)
+            first.secondLook != nil || first.readings != nil
+                || first.apostrophe != nil && first.apostrophe?.network === corrector?.network,
+            first.end >= first.text.count, let between = text.before.dropLast(following.count).last,
+            between == " " || between == "-" && first.secondLook != nil,
+            text.before.hasSuffix(first.text + String(between) + following)
         else { return nil }
-        let revised = written(apostrophe.reconsider(before: following))
+        // Ours: the sentence model reads the whole sentence so far; when it isn't sure, the pairs look as before.
+        // A hyphen that was left out comes first: the model has never seen one missing.
+        var chosen: String?
+        let looked = first.secondLook?.reconsider(before: following, hyphened: between == "-")
+        if looked?.contains("-") != true, let look = first.readings, between == " " {
+            let before = text.before
+            let head = before.dropLast(trailing + first.text.count)
+            let start = head.lastIndex(where: { ".!?…\n".contains($0) }).map { before.index(after: $0) } ?? before.startIndex
+            // A text of its own before any place in it is taken: a place in `before` is another one here. The model knows straight
+            // apostrophes.
+            let sentence = Words.plain(String(before[start...].drop(while: { $0 == " " })))
+            let wordEnd = sentence.index(sentence.endIndex, offsetBy: -trailing)
+            let wordStart = sentence.index(wordEnd, offsetBy: -first.text.count)
+            // It reads no capitals: one inside a sentence is likely a name, and stays.
+            if wordStart == sentence.startIndex || first.text.first?.isUppercase != true {
+                let start = ContinuousClock.now
+                chosen = corrector?.sentenceChoice(look, written: first.text, at: wordStart..<wordEnd, in: sentence)
+                if corrector?.sentence != nil { tally.reread(in: .now - start) }
+            }
+        }
+        let revised = written(
+            chosen ?? looked ?? first.apostrophe?.reconsider(before: following) ?? first.text)
         guard revised != first.text else { return nil }
         let original = first.text
-        write(revised + " " + following, replacing: original.count + trailing, in: document)
+        let typed = changes.last { $0.end == first.end && $0.replacement == original }?.original
+        let later = changes.filter { $0.end > first.end }
+        write(revised + String(between) + following, replacing: original.count + trailing, in: document)
         first.text = revised
+        first.secondLook = nil
+        first.readings = nil
         first.end = text.owned - trailing
+        changed(original, to: revised, trailing: trailing, typed: typed, isRevised: chosen != nil)
+        for var change in later {
+            change.end += revised.count - original.count
+            changes.append(change)
+        }
+        retyping.revise(original, to: revised)
         history.count(first, in: learner)
         pending?.word = revised
         revert = Revert(
-            original: original, replacement: revised, following: following, typedFollowing: revert?.original)
+            original: original, replacement: revised, following: following, typedFollowing: revert?.original,
+            between: String(between), isRevised: chosen != nil)
         tally.corrected += 1
+        if chosen != nil { tally.revised += 1 }
+        note(.revised, typed: original, became: revised, before: first.previous)
         return (Words.plain(revised).lowercased(), first.previous)
     }
 
@@ -443,7 +559,7 @@ extension TypingEngine {
     /// Auto-Correction off too, as letters are.
     private func typedRun(in text: String) -> TypedWord? {
         let taps = typing.before + typing.letters
-        guard traits.allowsCorrection, !typing.before.isEmpty, self.text.owned >= taps.count, text.count >= taps.count
+        guard traits.allowsCorrection, correcting || !correctsOnlyWhenAsked, !typing.before.isEmpty, self.text.owned >= taps.count, text.count >= taps.count
         else {
             return nil
         }
@@ -463,23 +579,35 @@ extension TypingEngine {
         learnPending()
     }
 
-    private mutating func count(
+    mutating func count(
         _ word: String, after context: (previous: String?, earlier: String?), trailing: Int = 0,
-        apostrophe: Corrector.Apostrophe? = nil
+        apostrophe: Corrector.Apostrophe? = nil, secondLook: Corrector.SecondLook? = nil,
+        readings: Corrector.SentenceLook? = nil
     ) {
         guard let corrector, !word.contains(" ") else { return }
         history.count(
             EditHistory.Word(
                 text: word, end: text.owned - trailing, previous: context.previous,
-                earlier: context.earlier, app: corrector.app, apostrophe: apostrophe), in: learner)
+                earlier: context.earlier, app: corrector.app, apostrophe: apostrophe, secondLook: secondLook,
+                readings: readings), in: learner)
     }
 
     private mutating func settle(
         _ word: String, typed: String, after context: (previous: String?, earlier: String?), ending: Tap?,
-        apostrophe: Corrector.Apostrophe? = nil
+        apostrophe: Corrector.Apostrophe? = nil, secondLook: Corrector.SecondLook? = nil,
+        readings: Corrector.SentenceLook? = nil
     ) {
-        count(word, after: context, apostrophe: apostrophe)
+        count(word, after: context, apostrophe: apostrophe, secondLook: secondLook, readings: readings)
+        if let learner, learner.pairs != nil { learner.recordLanguage(after: text.before) }
+        if let learner, learner.pairs != nil, learner.isAccented(word) {
+            learner.recordAccents(held: learner.isAccented(typed))
+        }
         tally.words += word.split(separator: " ").count
+        learnReplaced(by: word, after: context)
+        if learner != nil {
+            retyping.finish(
+                Retyping.Finished(typed: typed, word: word, previous: context.previous, earlier: context.earlier))
+        }
         hold(word, typed: typed, ending: ending)
     }
 
@@ -508,7 +636,8 @@ extension TypingEngine {
         let first = TypedWord(pending.typed, taps: pending.taps, previous: context.previous)
         guard
             let joined = corrector.joined(
-                first, space: space, TypedWord(typed.text, taps: typed.taps, previous: pending.word.lowercased()))
+                first, space: space, TypedWord(typed.text, taps: typed.taps, previous: pending.word.lowercased()),
+                context: String(head.dropLast(pending.word.count + 1)))
         else { return nil }
         return (written(Words.matchCase(joined, to: Substring(pending.typed))), space, context)
     }
@@ -545,7 +674,10 @@ extension TypingEngine {
     }
 
     mutating func learnPending() {
-        if let pending, let learner { learner.learn(pending.samples(on: learner.grid)) }
+        if let pending, let learner {
+            learner.learn(pending.samples(on: learner.grid))
+            learner.recordKept(pending.word, for: pending.typed)
+        }
         pending = nil
     }
 
@@ -646,4 +778,22 @@ public struct SuggestionJob: @unchecked Sendable {
         engine.refreshSuggestions()
         engine.rankJoin()
     }
+
+    /// After `run`: the sentence model's part, which takes longer and which no suggestion waits for.
+    public func rereading() -> Rereading? { engine.rereading() }
+}
+
+/// Ours: a space typed into a copy of the engine and of the text. Only the sentence model's answer is kept, by the model.
+public struct Rereading: @unchecked Sendable {
+    fileprivate var engine: TypingEngine
+
+    private final class Copy: TextDocument {
+        var textBeforeInput: String? { nil }
+        var textAfterInput: String? { nil }
+        func insert(_ text: String) {}
+        func deleteBackward(_ count: Int) {}
+        func moveCursor(by offset: Int) {}
+    }
+
+    public mutating func run() { engine.commitWord(in: Copy()) }
 }

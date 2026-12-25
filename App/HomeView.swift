@@ -1,11 +1,18 @@
 import KeyboardModel
+import KeyboardViews
 import SwiftUI
 
 struct HomeView: View {
     @Environment(SettingsModel.self) private var model
     @State private var trial = ""
     @State private var hasCleared = false
+    @State private var haptics = KeyHaptics()
+    @State private var felt: Settings?
+    /// The keyboard can write here only with Full Access, and does so when it opens.
+    @State private var hasFullAccess = true
     @FocusState private var isTrying: Bool
+    @Environment(\.scenePhase) private var phase
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         @Bindable var model = model
@@ -32,6 +39,14 @@ struct HomeView: View {
                         ForEach(Settings.Material.allCases, id: \.self) { Text($0.title) }
                     }
                     Toggle("Colored space, return and 123", isOn: $model.settings.accentKeys)
+                    LabeledContent("Space bar text") {
+                        TextField("None", text: $model.settings.spaceText)
+                            .multilineTextAlignment(.trailing)
+                            .autocorrectionDisabled()
+                            .onChange(of: model.settings.spaceText) { _, text in
+                                if text.count > Settings.spaceTextLength { model.settings.spaceText = String(text.prefix(Settings.spaceTextLength)) }
+                            }
+                    }
                     LabeledSlider(title: "Margin", value: $model.settings.spacing.margin, range: Spacing.margins)
                     LabeledSlider(title: "Key spacing", value: $model.settings.spacing.gaps, range: Spacing.allGaps)
                     Picker("Split for two thumbs", selection: $model.settings.split) {
@@ -39,7 +54,36 @@ struct HomeView: View {
                     }
                     Toggle("Key clicks", isOn: $model.settings.sound)
                 }
+                Section {
+                    Picker("Feel", selection: $model.settings.feel) {
+                        ForEach(Settings.Feel.allCases, id: \.self) { Text($0.title) }
+                    }
+                    if model.settings.feel != .off {
+                        LabeledSlider(title: "Strength", value: $model.settings.feelStrength, range: 0.1...1)
+                        if !hasFullAccess {
+                            Button("Allow Full Access") {
+                                if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                            }
+                        }
+                    }
+                } header: {
+                    Text("Haptics")
+                } footer: {
+                    if model.settings.feel != .off, !hasFullAccess { Text("Without it, the keyboard can’t play haptics.") }
+                }
+                .task(id: [model.settings.feel.rawValue, String(model.settings.feelStrength)]) {
+                    // Not when the screen opens, and once a slider rests.
+                    let settings = model.settings
+                    guard let before = felt else { return felt = settings }
+                    guard before.feel != settings.feel || before.feelStrength != settings.feelStrength,
+                        (try? await Task.sleep(for: .seconds(0.15))) != nil
+                    else { return }
+                    felt = settings
+                    haptics.sample(settings)
+                }
                 Section("Typing") {
+                    Toggle("Autocorrect", isOn: $model.settings.corrects)
+                    Toggle("Suggestions", isOn: $model.settings.suggests)
                     Toggle("Capital at the start of a sentence", isOn: $model.settings.capitalizes)
                     Toggle("Two spaces for a period", isOn: $model.settings.doubleSpacePeriod)
                     Toggle("Curly quotes", isOn: $model.settings.smartPunctuation)
@@ -53,12 +97,19 @@ struct HomeView: View {
                         hasCleared = false
                     }
                 }
+                Section {
+                    NavigationLink("Learned words") { LearnedView() }
+                    NavigationLink("Correction log") { LogView() }
+                    NavigationLink("Keyboard health") { HealthView() }
+                    NavigationLink("Licenses") { LicensesView() }
+                }
             }
             .navigationTitle("Keyboard")
             .navigationBarTitleDisplayMode(.inline)
             .scrollDismissesKeyboard(.interactively)
             // The real keyboard is up while trying it, and needs the room.
             .safeAreaInset(edge: .top) { if !isTrying { preview } }
+            .onChange(of: phase, initial: true) { hasFullAccess = Kept.health.written != nil }
         }
     }
 

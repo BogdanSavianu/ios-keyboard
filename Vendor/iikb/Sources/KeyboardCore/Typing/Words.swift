@@ -57,10 +57,15 @@ enum Words {
         guard word.startIndex > text.startIndex else { return true }
         let before = text[text.index(before: word.startIndex)]
         return before.isWhitespace || openers.contains(before) || apostrophes.contains(before)
+            || isHyphened(text[..<word.startIndex])
     }
+
+    /// Ours: whether a text ends with a word and its hyphen, as Romanian writes "s-a" and "într-o".
+    static func isHyphened(_ text: Substring) -> Bool { text.last == "-" && text.dropLast().last?.isLetter == true }
 
     static func previous(before word: Substring, in text: String) -> String? {
         let head = text[..<word.startIndex]
+        if isHyphened(head) { return plain(current(in: String(head.dropLast())).lowercased()) + "-" }
         guard let last = head.last, last == " " else { return head.isEmpty ? "" : nil }
         let trimmed = head.dropLast { $0 == " " }
         guard let character = trimmed.last else { return "" }
@@ -73,7 +78,7 @@ enum Words {
     static func context(before word: Substring, in text: String) -> (previous: String?, earlier: String?) {
         let previous = previous(before: word, in: text)
         guard let previous, !previous.isEmpty else { return (previous, nil) }
-        let head = String(text[..<word.startIndex].dropLast { $0 == " " })
+        let head = String(text[..<word.startIndex].dropLast { $0 == " " || $0 == "-" })
         return (previous, Self.previous(before: current(in: head), in: head))
     }
 

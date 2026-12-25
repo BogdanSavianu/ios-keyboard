@@ -36,6 +36,9 @@ public struct Press: Hashable, Sendable {
     public var time: Double
     /// Where on the color wheel it starts. Each press starts elsewhere.
     public var phase: Double
+    /// When its first picture was on the screen. How long after the touch that is depends on the phone, and an effect that begins
+    /// fast would lose its beginning, so it is timed from here.
+    public var seen: Double?
 
     public init(key: Int, time: Double, phase: Double) {
         (self.key, self.time, self.phase) = (key, time, phase)
@@ -92,7 +95,8 @@ public struct LightField: Sendable {
         let base: Double =
             switch settings.press {
             case .off: 0.45
-            case .ripple: 0.95
+            case .ripple: 1
+            case .ring: 0.9
             case .burst: 0.8
             case .key: 1
             case .cross, .row: 0.9
@@ -134,38 +138,59 @@ public struct LightField: Sendable {
     public func presses(_ presses: [Press], at time: Double, into glow: inout [Glow]) {
         for i in glow.indices { glow[i] = .zero }
         if settings.press == .heat { return heat(presses, at: time, into: &glow) }
+        let times = presses.map(\.time)
         for press in presses where press.key < count {
             let age = (time - press.time) * settings.pace
             guard age >= 0, age < pressDuration * settings.pace else { continue }
+            let shown = max(time - (press.seen ?? press.time), 0) * settings.pace
+            // Once another key is pressed, this one's light around it steps aside quickly, so that fast typing stays calm
+            // and the newest press is the one seen. The key itself keeps its light.
+            let next = times.filter { $0 > press.time && $0 <= time }.min()
+            let calm = next.map { exp(-(time - $0) * settings.pace / 0.07) } ?? 1
             for key in 0..<count {
-                let light = light(of: press, on: key, age: age)
+                var light = light(of: press, on: key, age: age, shown: shown)
+                if key != press.key { light *= Float(calm) }
                 guard light.w > 0.004 else { continue }
                 glow[key] = Self.add(glow[key], light)
             }
         }
     }
 
-    private func light(of press: Press, on key: Int, age: Double) -> Glow {
+    /// - Parameter shown: how long its light has been on the screen.
+    private func light(of press: Press, on key: Int, age: Double, shown: Double) -> Glow {
         let d = distance(press.key, key)
         let isPressed = key == press.key
         switch settings.press {
         case .off, .heat: return .zero
         case .ripple:
-            if isPressed { return pressed(press, age) }
+            if isPressed { return pressed(press, age, shown) }
             // The ring reaches each key later, and each lights up and fades by itself.
-            let local = age - d * 0.052
+            let local = age - d * 0.064
             guard local > 0, d < 4.8 else { return .zero }
             let strength = swell(local, 0.045, 0.075) * pow(1 - d / 4.8, 0.5)
             return paint(wheel[press.phase + 0.15 * d + local * 0.8], strength, white: 0)
+        case .ring:
+            if isPressed { return pressed(press, age, shown) }
+            // As in the reference, measured on every key of eight presses at 60 pictures a second. A band runs outward and slows a
+            // little. What makes it flow is the color: each key goes through most of the wheel while the band is over it, in
+            // the same order at any distance, so the band's outer edge has one color and its inner edge another. And it fades all
+            // the way out, by half in about one key, with nothing to see where it ends.
+            guard d < 6 else { return .zero }
+            let (rise, fall) = (0.034 + 0.016 * d, 0.063 + 0.0125 * d)
+            let local = shown - (0.0175 + 0.0707 * d + 0.004 * d * d)
+            guard local > -rise, local < fall else { return .zero }
+            let shape = local < 0 ? cos(local / rise * .pi / 2) : cos(local / fall * .pi / 2)
+            let strength = shape * shape * min(exp(-(d - 1.2) / 1.5), 1) * (1 - smooth(4.5, 6, d))
+            return paint(wheel[press.phase + Self.sweep * (local + rise) / (rise + fall)], strength, white: 0)
         case .burst:
-            if isPressed { return pressed(press, age) }
+            if isPressed { return pressed(press, age, shown) }
             let local = age - d * 0.02
             guard local > 0, d < 3.8 else { return .zero }
             let strength = swell(local, 0.04, 0.2) * pow(1 - d / 3.8, 0.9)
             return paint(wheel[press.phase + 0.11 * d - age * 0.5], strength * fade(age, 0.8), white: 0)
-        case .key: return isPressed ? pressed(press, age) : .zero
+        case .key: return isPressed ? pressed(press, age, shown) : .zero
         case .cross, .row:
-            if isPressed { return pressed(press, age) }
+            if isPressed { return pressed(press, age, shown) }
             let (one, other) = (keys[press.key], keys[key])
             let dx = max(abs(one.x - other.x) - one.half - other.half, 0)
             let sameRow = abs(one.y - other.y) < 0.4
@@ -178,12 +203,24 @@ public struct LightField: Sendable {
         }
     }
 
-    /// The key under the finger is at full light at once. Its color runs on toward white, and it leaves last.
-    private func pressed(_ press: Press, _ age: Double) -> Glow {
+    /// The key under the finger is at full light at once, white, then in color for a moment, then nearly white, so the key that was
+    /// pressed stands out from the colors around it. It holds a little, and leaves last.
+    private func pressed(_ press: Press, _ age: Double, _ shown: Double) -> Glow {
         let end = pressDuration * settings.pace
-        let strength = exp(-max(age - 0.12, 0) / 0.24) * fade(age, end)
-        return paint(wheel[press.phase + min(age, 0.3) * 0.8], strength, white: 0.12 + 0.58 * smooth(0, 0.14, age))
+        if settings.press == .ring {
+            // As in the reference: white in the first picture, then through its colors for four, as the band that starts here, then
+            // white, going out softly.
+            let strength = (1 - 0.2 * smooth(0.085, 0.12, shown)) * exp(-max(shown - 0.12, 0) / 0.22) * fade(age, end)
+            let white = 0.05 + 0.65 * (1 - smooth(0, 0.025, shown)) + 0.9 * smooth(0.065, 0.11, shown)
+            return paint(wheel[press.phase + Self.sweep * min(max(shown / 0.1, 0), 1)], strength, white: min(white, 0.95))
+        }
+        let strength = exp(-max(age - 0.16, 0) / 0.32) * fade(age, end)
+        let white = 0.05 + 0.65 * (1 - smooth(0, 0.045, shown)) + 0.9 * smooth(0.05, 0.11, shown)
+        return paint(wheel[press.phase], strength, white: min(white, 0.95))
     }
+
+    /// How much of the wheel a key goes through while the ring is over it.
+    static let sweep = 0.72
 
     /// Up softly, so the light seems to move on instead of jumping from key to key, then down slowly.
     private func swell(_ age: Double, _ up: Double, _ down: Double) -> Double {
@@ -200,10 +237,14 @@ public struct LightField: Sendable {
             // The pressed key still answers at once.
             if age < 0.5 { glow[press.key] = paint(SIMD3(1, 1, 1), 0.7 * exp(-age / 0.12), white: 0) }
         }
-        // Rainbow goes from blue, cold, to red, hot. The others go once through their colors.
+        // Rainbow goes from blue, cold, to red, hot. Cool from green to violet. The others go once through their colors.
         for key in 0..<count where warmth[key] > 0.01 {
             let hot = min(warmth[key], 1)
-            let phase = settings.palette == .spectrum ? 0.66 * (1 - hot) : 0.7 * (1 - hot)
+            let phase = switch settings.palette {
+            case .spectrum: 0.66 * (1 - hot)
+            case .cool: 0.5 * hot
+            default: 0.7 * (1 - hot)
+            }
             glow[key] = Self.add(glow[key], paint(wheel[phase], min(hot * 1.7, 1), white: 0))
         }
     }

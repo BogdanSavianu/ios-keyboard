@@ -15,6 +15,8 @@ extension ViewTests {
             var name: String
             var width = 452.0
             var isShort = false
+            /// Seconds after "g" was pressed.
+            var moments: [Double] = []
             var change: (inout Settings) -> Void = { _ in }
         }
 
@@ -22,8 +24,16 @@ extension ViewTests {
             let folder = try #require(Self.folder)
             func light(_ settings: inout Settings) { settings.appearance = .light }
             func dark(_ settings: inout Settings) { settings.appearance = .dark }
+            let moments = [0.008, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.4]
             let looks = [
-                Look(name: "dark", change: dark), Look(name: "light", change: light),
+                Look(name: "dark", moments: moments, change: dark), Look(name: "light", moments: moments, change: light),
+                Look(name: "ring-dark", moments: moments) { dark(&$0); $0.light.press = .ring; $0.spaceText = "Hello" },
+                Look(name: "ring-dark-cool", moments: moments) { dark(&$0); $0.light.press = .ring; $0.light.palette = .cool },
+                Look(name: "ring-light-cool", moments: moments) { light(&$0); $0.light.press = .ring; $0.light.palette = .cool },
+                Look(name: "ring-light", moments: moments) { light(&$0); $0.light.press = .ring; $0.spaceText = "Hello" },
+                Look(name: "ring-light-accents", moments: moments) {
+                    light(&$0); $0.light.press = .ring; $0.accentKeys = true; $0.spaceText = "mechanical"
+                },
                 Look(name: "open", width: 669, change: dark), Look(name: "turned", width: 801, change: dark),
                 Look(name: "turned-light", width: 801, change: light),
                 Look(name: "dark-solid") { dark(&$0); $0.material = .solid }, Look(name: "light-solid") { light(&$0); $0.material = .solid },
@@ -36,14 +46,13 @@ extension ViewTests {
                 settings.capitalizes = false
                 look.change(&settings)
                 let view = KeyboardView(document: Nowhere(), settings: settings)
+                view.allowsBar = false
                 view.frame = CGRect(x: 0, y: 0, width: look.width, height: 200)
                 view.layoutIfNeeded()
                 view.frame.size.height = view.board.metrics.keysHeight
                 var pictures = [view.picture()]
                 let word = ["c", "h", "o", "w"]
-                if ["dark", "light"].contains(look.name) {
-                    for age in [0.008, 0.05, 0.1, 0.17, 0.25, 0.4, 0.6] { pictures.append(view.picture(pressed: ["g"], age: age)) }
-                }
+                for age in look.moments { pictures.append(view.picture(pressed: ["g"], age: age)) }
                 if ["dark", "light"].contains(look.name) {
                     for name in ["i", "a"] {
                         let frame = view.board.grid.rows.joined().first { $0.key.label == name }!.frame
@@ -61,17 +70,39 @@ extension ViewTests {
             }
         }
 
+        /// One press of "i", under the suggestions, a picture for each of 60 or 120 a second: Tools/film. The simulator shows only about 40 a second, so
+        /// a recording of its screen says nothing about how the light flows.
+        @Test(.enabled(if: ProcessInfo.processInfo.environment["FILM_DIR"] != nil)) func film() throws {
+            let environment = ProcessInfo.processInfo.environment
+            let (folder, rate) = (try #require(environment["FILM_DIR"]), Double(environment["FILM_RATE"] ?? "") ?? 60)
+            var settings = Settings()
+            (settings.capitalizes, settings.appearance, settings.light.press) = (false, .dark, .ring)
+            settings.light.palette = environment["FILM_COLORS"].flatMap(Palette.init) ?? .spectrum
+            let view = KeyboardView(document: Nowhere(), settings: settings)
+            view.frame = CGRect(x: 0, y: 0, width: 452, height: 200)
+            view.layoutIfNeeded()
+            view.frame.size.height = view.barHeight + view.board.metrics.keysHeight
+            for step in 0..<Int(rate * 0.95) {
+                let data = try #require(view.picture(pressed: ["i"], age: Double(step) / rate, phase: 0.62, scale: 2)?.pngData())
+                try data.write(to: URL(filePath: "\(folder)/\(String(format: "%03d", step)).png"))
+            }
+        }
+
         /// The contrast test in the model works with numbers; this looks at the drawn letter and the key around it, in the brightest
         /// moment of a press.
         @Test(arguments: Settings.Material.allCases) func aLitLetterIsReadable(_ material: Settings.Material) throws {
             for appearance in [Settings.Appearance.dark, .light] {
                 var settings = Settings()
                 (settings.capitalizes, settings.appearance, settings.material, settings.light.strength) = (false, appearance, material, 1)
-                for palette in Palette.allCases {
-                    settings.light.palette = palette
+                // Ripple on the key pressed, and the ring on the key beside it, in four parts of the wheel.
+                let moments = [(PressEffect.ripple, "h", 0.0, 0.0)] + [0, 0.25, 0.5, 0.75].map { (PressEffect.ring, "g", 0.085, $0) }
+                for (palette, moment) in Palette.allCases.flatMap({ palette in moments.map { (palette, $0) } }) {
+                    let (press, pressed, age, phase) = moment
+                    (settings.light.palette, settings.light.press) = (palette, press)
                     let view = KeyboardView(document: Nowhere(), settings: settings)
+                    view.allowsBar = false
                     view.frame = CGRect(x: 0, y: 0, width: 452, height: 224)
-                    let picture = try #require(view.picture(pressed: ["h"], scale: 2)?.cgImage)
+                    let picture = try #require(view.picture(pressed: [pressed], age: age, phase: phase, scale: 2)?.cgImage)
                     let key = view.board.grid.rows.joined().first { $0.key.label == "h" }!.frame
                     // The top of the key: its middle has the letter, its corners do not.
                     let print = Self.luminances(picture, CGRect(x: key.midX - 7, y: key.midY - 12, width: 14, height: 20), scale: 2)
@@ -80,9 +111,50 @@ extension ViewTests {
                     let letter = isDark ? print[print.count * 97 / 100] : print[print.count * 3 / 100]
                     let around = cap[cap.count / 2]
                     let contrast = (max(letter, around) + 0.05) / (min(letter, around) + 0.05)
-                    #expect(contrast >= 4.5, "\(appearance) \(material) \(palette): \(contrast)")
+                    #expect(contrast >= 4.5, "\(appearance) \(material) \(palette) \(press) \(phase): \(contrast)")
                 }
             }
+        }
+
+        /// The suggestions are above the plate the keys stand on, and no light falls on them.
+        @Test(arguments: PressEffect.allCases.filter { $0 != .off }) func noLightAboveThePlate(_ press: PressEffect) throws {
+            for appearance in [Settings.Appearance.dark, .light] {
+                var settings = Settings()
+                (settings.capitalizes, settings.appearance, settings.light.press, settings.light.strength) = (false, appearance, press, 1)
+                let view = KeyboardView(document: Nowhere(), settings: settings)
+                view.frame = CGRect(x: 0, y: 0, width: 452, height: 280)
+                view.layoutIfNeeded()
+                let bar = view.barHeight
+                #expect(bar > 30)
+                view.frame.size.height = bar + view.board.metrics.keysHeight
+                let above = CGRect(x: 0, y: 0, width: 452, height: bar)
+                let dark = Self.luminances(try #require(view.picture(scale: 2)?.cgImage), above, scale: 2)
+                for age in [0.05, 0.1, 0.15] {
+                    let lit = Self.luminances(try #require(view.picture(pressed: ["t"], age: age, scale: 2)?.cgImage), above, scale: 2)
+                    #expect(zip(lit, dark).allSatisfy { abs($0 - $1) < 0.002 }, "\(press) \(appearance) at \(age)")
+                }
+            }
+        }
+
+        /// A key gets smaller while it is held, and what is under its edge shows: shadow, not a light line.
+        @Test(arguments: Settings.Material.allCases) func aHeldSpaceBarHasNoRim(_ material: Settings.Material) throws {
+            var settings = Settings()
+            (settings.appearance, settings.material, settings.light.press, settings.accentKeys) = (.light, material, .off, true)
+            let view = KeyboardView(document: Nowhere(), settings: settings)
+            view.allowsBar = false
+            view.frame = CGRect(x: 0, y: 0, width: 452, height: 224)
+            view.layoutIfNeeded()
+            let row = view.board.grid.rows.count - 1
+            let space = view.board.grid.rows[row].firstIndex { $0.key.action == .space }!
+            view.show(.pressed(row: row, key: space))
+            let picture = try #require(view.picture(scale: 4)?.cgImage)
+            let frame = view.board.grid.rows[row][space].frame
+            func middle(_ x: Double) -> Double {
+                let dots = Self.luminances(picture, CGRect(x: x, y: frame.midY - 6, width: 0.25, height: 12), scale: 4)
+                return dots[dots.count / 2]
+            }
+            let (rim, beside) = (middle(frame.x + 0.25), middle(frame.x - 0.5))
+            #expect(rim <= beside + 0.02, "\(material): \(rim) beside \(beside)")
         }
 
         /// How bright each dot in this part of the picture is, sorted.

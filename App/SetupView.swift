@@ -14,7 +14,8 @@ struct SetupView: View {
                 }
             }
             Section {
-                Text("Nothing you type leaves your phone. The keyboard does not ask for Full Access.")
+                Text("Nothing you type leaves your phone. The keyboard has no code that uses the internet.")
+                Text("Full Access is optional. It turns on haptics, and lets this app show what the keyboard learned.")
             }
         }
         .navigationTitle("Turn on the keyboard")

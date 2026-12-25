@@ -1,12 +1,16 @@
 public final class Corrector {
     public let source: any CandidateSource
     public let network: Network?
+    /// Ours: what follows what in both languages, instead of the network.
+    public let pairs: WordPairs?
     public var replacements: [String: String] = [:] {
         didSet { version += 1 }
     }
     public var names: [String: String] = [:] {
         didSet { version += 1 }
     }
+    /// Ours: reads the whole sentence to choose again among a finished word's readings once the next word is typed.
+    public var sentence: SentenceModel?
     public private(set) var version = 0
     /// What you've taught it, changed only through `record`, `forget` and `changeMemory`, which change it in place: a
     /// property observer here would copy all of it on every change.
@@ -36,6 +40,7 @@ public final class Corrector {
     private var reading: (tokens: [Int], start: Int, state: Network.State, next: Network.Next)?
     private var unknown: Double?
     private var letterKeys: LetterKeys?
+    private var paired: (context: [String], next: WordPairs.Next)?
 
     /// A word as typed, or as one you're still typing, each ranked on its own.
     private struct Reading: Hashable {
@@ -51,15 +56,19 @@ public final class Corrector {
 
     /// With a `Lexicon` as its source, the corrector decodes your taps against your own touch model and words;
     /// any other source (like `UITextChecker`) only corrects spelling. The `Network` tells it what words come next.
-    public init(source: any CandidateSource, network: Network? = nil) {
+    public init(source: any CandidateSource, network: Network? = nil, pairs: WordPairs? = nil) {
         self.source = source
         self.network = network
+        self.pairs = pairs
         self.lexicon = source as? Lexicon
     }
 
+    private var slips: Slips { pairs == nil ? Decoder.slips : Self.slips }
+
     /// A corrector with the same words, touches and grid, and caches of its own.
     func snapshot() -> Corrector {
-        let copy = Corrector(source: source, network: network)
+        let copy = Corrector(source: source, network: network, pairs: pairs)
+        copy.paired = paired
         copy.reading = reading
         copy.unknown = unknown
         copy.letterKeys = letterKeys
@@ -81,6 +90,7 @@ public final class Corrector {
     func adopt(_ snapshot: Corrector) -> Bool {
         guard snapshot.generation === generation, snapshot.version == version else { return false }
         reading = snapshot.reading ?? reading
+        paired = snapshot.paired ?? paired
         unknown = unknown ?? snapshot.unknown
         rankings.merge(snapshot.rankings) { mine, _ in mine }
         keyShares.merge(snapshot.keyShares) { mine, _ in mine }
@@ -91,6 +101,8 @@ public final class Corrector {
 
     func forgetContext() {
         reading = nil
+        paired = nil
+        sentence?.forget()
         forgetRankings()
     }
 
@@ -99,7 +111,17 @@ public final class Corrector {
         record(word, after: previous, earlier: earlier, in: app)
     }
 
+    /// Ours: a number may be a code or a card. It is never kept, not even as the word before another.
+    private func mayKeep(_ word: String, _ previous: inout String?, _ earlier: inout String?) -> Bool {
+        guard pairs != nil else { return true }
+        if let last = earlier, !TypingMemory.mayKeep(last) { earlier = nil }
+        if let last = previous, !TypingMemory.mayKeep(last) { (previous, earlier) = (nil, nil) }
+        return TypingMemory.mayKeep(word)
+    }
+
     func record(_ word: String, after previous: String?, earlier: String?, in app: String?) {
+        var (previous, earlier) = (previous, earlier)
+        guard mayKeep(word, &previous, &earlier) else { return }
         let total = memory.total
         memory.record(word, after: previous, earlier: earlier)
         if let app {
@@ -120,6 +142,8 @@ public final class Corrector {
     }
 
     func forget(_ word: String, after previous: String?, earlier: String?, in app: String?) {
+        var (previous, earlier) = (previous, earlier)
+        guard mayKeep(word, &previous, &earlier) else { return }
         let total = memory.total
         memory.forget(word, after: previous, earlier: earlier)
         if let app { memory.apps?[app]?.forget(Words.plain(word), after: previous.map(Words.plain)) }
@@ -162,6 +186,18 @@ public final class Corrector {
         forgetRankings()
     }
 
+    /// Ours: a word was kept after `context`: which language is this?
+    func recordLanguage(after context: String) {
+        guard let next = expected(after: context) as? WordPairs.Next else { return }
+        memory.recordLanguage(next.shares)
+    }
+
+    /// Ours: a word was kept with an accent, held for or put in by us.
+    func recordAccents(held: Bool) {
+        memory.recordAccents(held: held)
+        forgetRankings()
+    }
+
     private func forgetRankings() {
         rankings = [:]
         keyShares = [:]
@@ -186,7 +222,15 @@ public final class Corrector {
     }
 
     /// `context` is the text before the word, when known.
-    public func correction(for word: TypedWord, context: String? = nil, guessing: Bool = true) -> String? {
+    public func correction(
+        for word: TypedWord, context: String? = nil, guessing: Bool = true, hyphened: Bool = false
+    ) -> String? {
+        likeliestCorrection(for: word, context: context, guessing: guessing, hyphened: hyphened).flatMap { mayOffer($0) ? $0 : nil }
+    }
+
+    private func likeliestCorrection(
+        for word: TypedWord, context: String?, guessing: Bool, hyphened: Bool
+    ) -> String? {
         let text = Substring(word.text)
         let lower = word.text.lowercased()
         if let phrase = replacements[lower] { return phrase == word.text ? nil : phrase }
@@ -199,23 +243,29 @@ public final class Corrector {
         if let name = names[lower] {
             return word.text == name || word.text == word.text.uppercased() ? nil : name
         }
-        guard guessing else { return nil }
+        // Ours: an apostrophe after a word closes a quotation, or is meant.
+        guard guessing, pairs == nil || word.text.last != "'" else { return nil }
         if let (head, rest) = elided(word) {
             return correction(for: rest, context: context, guessing: guessing).map { head + $0 }
         }
         if let restored = elision(missing: word) { return Words.matchCase(restored, to: text) }
+        if pairs != nil, memory.count(of: lower) == 0, let split = beforeName(word, context: context) { return split }
         let named = word.text.contains(where: \.isUppercase) && word.previous != ""
-        if memory.count(of: lower) == 0, !named, let split = missedSpaces(word, context: context),
+        if memory.count(of: lower) == 0, !named, let split = missedSpaces(word, context: context, isFinished: pairs != nil),
             split.odds >= Self.splitLogOdds
         {
-            return split.words
+            return !hyphened && pairs != nil
+                ? withHyphen(split.words, of: word, context: context).map { Words.matchCase($0, to: text) } ?? split.words : split.words
         }
         guard !Words.isNumberLed(word.text) else { return nil }
         if let lexicon {
-            let ranked = inContext(ranked(word), word, context: context, lexicon)
+            let ranked = inContext(ranked(word), word, context: context, lexicon, hyphened: hyphened)
             guard let best = ranked.first(where: { !$0.isCompletion }) else { return nil }
+            if pairs != nil, !hyphened, let missed = missedHyphen(word, context: context, among: ranked) {
+                return Words.matchCase(missed, to: text)
+            }
             if best.isLiteral || best.word.lowercased().filter({ $0 != "'" }) == lower {
-                if let contraction = contraction(of: word, in: lexicon, context: context) {
+                if !hyphened, let contraction = contraction(of: word, in: lexicon, context: context) {
                     return Words.matchCase(contraction, to: text)
                 }
                 if !best.isLiteral,
@@ -225,6 +275,7 @@ public final class Corrector {
                     return nil
                 }
             }
+            if pairs != nil { return changed(word, best: best, among: ranked, in: lexicon) }
             guard best.word != word.text else { return nil }
             if best.isLiteral { return lexicon.canonical(lower) == best.word && best.word != lower ? best.word : nil }
             if isKnown(word), let literal = ranked.first(where: \.isLiteral),
@@ -238,6 +289,51 @@ public final class Corrector {
         }
         guard !source.isWord(word.text), let guess = source.guesses(for: word).first else { return nil }
         return Words.matchCase(guess, to: text)
+    }
+
+    /// Ours: whether the likeliest reading may take the place of what was typed. First the word on the keys that were hit, with
+    /// the accents that fit best; another word has to be clearly likelier than that one, when that one is a word.
+    private func changed(_ word: TypedWord, best: Candidate, among ranked: [Candidate], in lexicon: Lexicon) -> String? {
+        let keys = letters(lexicon)
+        let typed = Substring(word.text)
+        let literal = ranked.first(where: \.isLiteral)
+        let form = ranked.first { !$0.isCompletion && isForm($0.word, of: word.text, on: keys) }
+        func own() -> String? {
+            guard let form else { return nil }
+            let text = Words.matchCase(form.word, to: typed)
+            guard !form.isLiteral else {
+                // "McDonald's" has capitals of its own.
+                return lexicon.canonical(form.word) == form.word && form.word != word.text.lowercased() && text != word.text
+                    && !word.text.dropFirst().contains(where: \.isUppercase) ? text : nil
+            }
+            guard let literal else { return text }
+            return form.logPosterior - literal.logPosterior >= Self.formLogOdds ? text : nil
+        }
+        guard let form, !isForm(best.word, of: word.text, on: keys) else { return own() }
+        // "getName", "iPhone": shift was pressed inside it on purpose.
+        guard !zip(word.text, word.text.dropFirst()).contains(where: { $0.isLowercase && $1.isUppercase }) else { return own() }
+        let odds = best.logPosterior - form.logPosterior
+        let isKnown = isKnown(word)
+        guard reaches(best, from: form, typed: word, isKnown: isKnown) else { return own() }
+        if isKnown {
+            let isEdit = best.word.count != word.text.count
+            if form.logLikelihood >= best.logLikelihood, odds < Self.tuning[isEdit ? "knownEdit" : "known"] { return own() }
+        } else {
+            let named = word.text.first?.isUppercase == true && word.previous != ""
+            if odds < Self.tuning["unknown"] + (named ? Self.tuning["named"] : 0) { return own() }
+        }
+        return Words.matchCase(best.word, to: typed)
+    }
+
+    /// Ours: whether the touches fit another word well enough for it to take the place of the one on the keys that were hit. A tap
+    /// near a border may have meant the key beside it. A letter too many or too few in a word that is one is another matter, and
+    /// an unknown word may be bent only so far for its length: "thx" is not "the", nor is "HD" "had".
+    func reaches(_ other: Candidate, from hit: Candidate, typed: TypedWord, isKnown: Bool) -> Bool {
+        let count = typed.text.count
+        if count > 1, count <= 4, typed.text.allSatisfy(\.isUppercase) { return false }
+        let touch = hit.logLikelihood - other.logLikelihood
+        guard isKnown else { return touch <= Self.tuning["reach"] * Double(count) }
+        return touch < (other.word.count == count ? Self.tuning["border"] : Self.tuning["borderEdit"])
     }
 
     /// `context` is the text before the word, when known.
@@ -258,7 +354,7 @@ public final class Corrector {
             alternatives.append(Suggestion(correction, applying ? .correction : .candidate))
         }
         func add(_ candidates: some Sequence<String>, as kind: Suggestion.Kind) {
-            for candidate in candidates where alternatives.count < 2 {
+            for candidate in candidates where alternatives.count < 2 && mayOffer(candidate) {
                 let text = Words.matchCase(candidate, to: typed)
                 if seen.insert(text.lowercased()).inserted { alternatives.append(Suggestion(text, kind)) }
             }
@@ -284,7 +380,7 @@ public final class Corrector {
         if let lexicon {
             let expected = expected(after: context)
             let predict = languageModel(lexicon).predictor(after: previous, earlier: earlier, expected: expected)
-            let likeliest = (expected?.likeliest(12) ?? []).map { lexicon.canonical($0) ?? $0 }
+            let likeliest = (expected?.likeliest(12, startingWith: "") ?? []).map { lexicon.canonical($0) ?? $0 }
             words = (words + likeliest + lexicon.mostFrequent(count: 6))
                 .map { ($0, predict($0)) }
                 .sorted { $0.1 > $1.1 }
@@ -292,7 +388,7 @@ public final class Corrector {
         }
         return
             words
-            .filter { seen.insert($0.lowercased()).inserted }
+            .filter { mayOffer($0) && seen.insert($0.lowercased()).inserted }
             .prefix(3)
             .map { Suggestion($0, .candidate) }
     }
@@ -328,9 +424,9 @@ public final class Corrector {
             + names(startingWith: typed.text)
         for word in following where fits[word] == nil && word.lowercased() != literal {
             fits[word] = Decoder.logLikelihood(
-                of: word, given: taps, touches: memory.touches, on: letters(lexicon), completing: true)
+                of: word, given: taps, touches: memory.touches, on: letters(lexicon), completing: true, slips: slips)
         }
-        let name = -Math.log(Double(lexicon.wordCount))
+        let name = -Math.log(Double(pairs?.words ?? lexicon.wordCount))
         let frequency = literal.isEmpty || network?.personal == true ? 0 : 0.1
         func score(_ word: String, _ fit: Double) -> Double {
             fit + max(predict(word), names[word.lowercased()] == word ? name : -.infinity) + frequency
@@ -346,7 +442,18 @@ public final class Corrector {
     /// to it, while it has read at most twice `Network.window` tokens since it began, as long as the windows it learned
     /// from, and otherwise begins again at the last `Network.window` tokens, so a long text costs a fresh reading once
     /// every `Network.window` words rather than at every word.
-    func expected(after text: String) -> Network.Next? {
+    func expected(after text: String) -> (any NextWords)? {
+        if let pairs {
+            let context = WordPairs.context(of: text)
+            if let paired, paired.context == context { return paired.next }
+            let next = pairs.next(after: context, usual: memory.languageShares)
+            paired = (context, next)
+            return next
+        }
+        return networkExpects(after: text)
+    }
+
+    private func networkExpects(after text: String) -> Network.Next? {
         guard let network, let lexicon else { return nil }
         let tokens = network.tokens(before: text)
         if let reading, reading.tokens == tokens { return reading.next }
@@ -402,6 +509,8 @@ extension Corrector {
         var logPosterior: Double
         var isCompletion: Bool
         var isLiteral: Bool
+        /// Ours: how likely its accents were left out (`accentsLeftOut`), and what you taught (`taught`), part of `logPosterior`.
+        var accents = 0.0
     }
 
     /// Candidates for what you meant, likeliest first. `alone` leaves out the words you've typed, so only the lexicon
@@ -425,28 +534,43 @@ extension Corrector {
         let taps = evidence(for: typed, touches: memory.touches)
         let literal = typed.text.lowercased()
         var candidates: [Reading: Candidate] = [:]
+        let keys = letters(lexicon)
         func consider(_ word: String, logLikelihood: Double, isCompletion: Bool) {
             let lower = word.lowercased()
             let isLiteral = lower == literal
             let reading = Reading(word: lower, isCompletion: isCompletion && !isLiteral)
-            let score = logLikelihood + model.logProbability(word, after: typed.previous)
+            let accents = pairs == nil ? 0 : accentsLeftOut(of: lower, typed: literal, on: keys) + taught(lower, typed: literal, on: keys)
+            let score = logLikelihood + model.logProbability(word, after: typed.previous) + accents
             guard score > -.infinity, score > candidates[reading]?.logPosterior ?? -.infinity else { return }
             candidates[reading] = Candidate(
                 word: word, logLikelihood: logLikelihood, logPosterior: score, isCompletion: reading.isCompletion,
-                isLiteral: isLiteral)
+                isLiteral: isLiteral, accents: accents)
         }
-        let keys = letters(lexicon)
         func likelihood(_ word: String, completing: Bool = false) -> Double {
-            Decoder.logLikelihood(of: word, given: taps, touches: memory.touches, on: keys, completing: completing)
+            Decoder.logLikelihood(of: word, given: taps, touches: memory.touches, on: keys, completing: completing, slips: slips)
         }
-        for result in Decoder(lexicon: lexicon).decode(taps, budget: inRun ? Decoder.wordBudget : Decoder.budget) {
+        if pairs != nil, !alone {
+            for form in forms(of: literal, in: lexicon) {
+                consider(lexicon.canonical(form) ?? form, logLikelihood: likelihood(form), isCompletion: false)
+            }
+        }
+        let count = pairs == nil || alone ? 4 : Self.readings
+        if pairs != nil, !alone, !inRun {
+            // Ours: the finished words on their own.
+            for result in Decoder(lexicon: lexicon, slips: slips).decode(taps, count: Self.readings, completes: false) {
+                consider(result.word, logLikelihood: likelihood(result.word), isCompletion: false)
+            }
+        }
+        for result in Decoder(lexicon: lexicon, slips: slips).decode(
+            taps, count: count, budget: inRun ? Decoder.wordBudget : Decoder.budget)
+        {
             consider(
                 result.word, logLikelihood: likelihood(result.word, completing: result.isCompletion),
                 isCompletion: result.isCompletion)
         }
         let literalWord = lexicon.canonical(literal) ?? typed.text
         consider(literalWord, logLikelihood: likelihood(literalWord), isCompletion: false)
-        for result in alone ? [] : Decoder(lexicon: ownWords(lexicon)).decode(taps, budget: Decoder.wordBudget) {
+        for result in alone ? [] : Decoder(lexicon: ownWords(lexicon), slips: slips).decode(taps, budget: Decoder.wordBudget) {
             if inRun {
                 if !result.isCompletion {
                     consider(result.word, logLikelihood: likelihood(result.word), isCompletion: false)
@@ -461,15 +585,19 @@ extension Corrector {
 
     /// Candidates weighed on what the network expects after `context` too, as completions are, so "down to eart" reads
     /// "earth" where the word alone reads "heart". The touches' part of each score stays as it was.
-    private func inContext(_ candidates: [Candidate], _ typed: TypedWord, context: String?, _ lexicon: Lexicon)
-        -> [Candidate]
-    {
-        guard let context, let expected = expected(after: context) else { return candidates }
+    func inContext(
+        _ candidates: [Candidate], _ typed: TypedWord, context: String?, _ lexicon: Lexicon, hyphened: Bool = false
+    ) -> [Candidate] {
+        guard let context, var expected = expected(after: context) else { return candidates }
+        if var pairs = expected as? WordPairs.Next {
+            pairs.hyphened = hyphened
+            expected = pairs
+        }
         let earlier = Words.context(before: context[context.endIndex...], in: context).earlier
         let predict = languageModel(lexicon).predictor(after: typed.previous, earlier: earlier, expected: expected)
         return candidates.map { candidate in
             var weighed = candidate
-            weighed.logPosterior = candidate.logLikelihood + predict(candidate.word)
+            weighed.logPosterior = candidate.logLikelihood + predict(candidate.word) + candidate.accents
             return weighed
         }
         .sorted { $0.logPosterior > $1.logPosterior }
@@ -497,9 +625,10 @@ extension Corrector {
             let model = LanguageModel(lexicon: lexicon, memory: TypingMemory(), letters: self.letters(lexicon).letters)
             let predict = model.predictor(after: word.previous, earlier: earlier, expected: expected)
             let contextual = added.logLikelihood + predict(added.word) - literal.logLikelihood - predict(literal.word)
+            let own = (expected as? Network.Next)?.network
             let personal =
-                expected.network.personal && memory.count(of: plain) > 1
-                && expected.network.id(of: plain) != nil && expected.network.id(of: added.word.lowercased()) != nil
+                own?.personal == true && memory.count(of: plain) > 1
+                && own?.id(of: plain) != nil && own?.id(of: added.word.lowercased()) != nil
             odds = ambiguous || personal ? contextual : max(odds, contextual)
         }
         guard odds + memory.apostropheLogOdds(for: plain) >= Self.apostropheLogOdds else { return nil }
@@ -534,7 +663,7 @@ extension Corrector {
             names[plain] == nil, replacements[plain] == nil,
             written == typed || Words.plain(written).lowercased() == added,
             let network, let spelling = lexicon?.canonical(added), let literal = network.id(of: plain),
-            let contraction = network.id(of: added), let expected = expected(after: context), let state = reading?.state
+            let contraction = network.id(of: added), let expected = networkExpects(after: context), let state = reading?.state
         else { return nil }
         let odds =
             Double(expected.logProbabilities[contraction] - expected.logProbabilities[literal])
@@ -601,11 +730,21 @@ extension Corrector {
 
     func isKnown(_ word: TypedWord) -> Bool {
         if memory.isKept(word.text) { return true }
+        // Ours: a name typed small inside a sentence ("you eoin") was most likely another word.
+        if pairs != nil, Self.tuning["smallName"] > 0, word.previous?.isEmpty == false, word.text == word.text.lowercased(),
+            memory.count(of: word.text) == 0, let spelled = lexicon?.canonical(word.text), spelled != word.text, spelled.first?.isUppercase == true
+        {
+            return false
+        }
         if let (_, rest) = elided(word) { return isKnown(rest) }
-        guard lexicon?.isWord(word.text) == true || memory.count(of: word.text) > 1 else { return false }
+        guard
+            lexicon?.isWord(word.text) == true || memory.count(of: word.text) > 1
+                || pairs != nil && lexicon.map({ !forms(of: word.text, in: $0).isEmpty }) == true
+        else { return false }
         guard let lexicon else { return true }
         let keys = letters(lexicon)
         let centers = word.text.map { character in
+            // Ours: a held accent is itself, not a tap on its key.
             let label = keys.key(of: character) ?? String(character).lowercased()
             let frame = grid.frame(of: label)
             return Tap(x: frame?.midX ?? 0, y: frame?.midY ?? 0, key: label)
@@ -624,21 +763,34 @@ extension Corrector {
         let letters = Array(typed.text)
         let tapped = typed.taps.count == letters.count
         let bounds = grid.bounds
-        let stray = -Math.log(bounds.width * bounds.height)
+        let anywhere = -Math.log(bounds.width * bounds.height)
         let keys = touches.layout(grid)
         let held = self.letters(lexicon)
+        let cell = grid.frame(of: "g").map(grid.cell(of:))
+        /// Ours: a finger that bounces types the same letter again, right where it was. Any other tap too many can be anywhere.
+        func stray(_ index: Int) -> Double {
+            guard pairs != nil, Self.tuning["bounce"] > 0, index > 0, letters[index] == letters[index - 1], let cell else { return anywhere }
+            guard tapped else { return Math.logSumExp(anywhere, -Math.log(cell.width * cell.height)) - Math.log(2) }
+            let (one, two, wide) = (typed.taps[index - 1], typed.taps[index], Self.tuning["bounce"] * cell.width)
+            let away = ((one.x - two.x) * (one.x - two.x) + (one.y - two.y) * (one.y - two.y)) / (wide * wide)
+            return Math.logSumExp(anywhere, -away / 2 - Math.log(2 * .pi * wide * wide)) - Math.log(2)
+        }
         return letters.indices.map { index in
             guard let label = held.key(of: letters[index]), grid.frame(of: label) != nil else {
                 return .exact(held.place(of: letters[index]), of: held.letters.count)
             }
+            // Ours: an accent typed by holding its key is that accent.
+            if pairs != nil, !isPlain(letters[index], on: held) {
+                return .exact(held.place(of: letters[index]), of: held.letters.count)
+            }
             guard tapped else {
-                return TapEvidence(letters: Array(shares(of: label).prefix(held.letters.count)), stray: stray)
+                return TapEvidence(letters: Array(shares(of: label).prefix(held.letters.count)), stray: stray(index))
             }
             let tap = typed.taps[index]
             let likelihoods = held.keys.map { key in
                 key.flatMap { keys.logLikelihood(x: tap.x, y: tap.y, for: $0) } ?? -.infinity
             }
-            return TapEvidence(letters: likelihoods, stray: stray, point: Tap(x: tap.x, y: tap.y, key: label))
+            return TapEvidence(letters: likelihoods, stray: stray(index), point: Tap(x: tap.x, y: tap.y, key: label))
         }
     }
 
@@ -693,14 +845,14 @@ extension Corrector {
         self.novel = novel
         return LanguageModel(
             lexicon: lexicon, memory: memory, novel: novel, app: app.flatMap { memory.apps?[$0] },
-            letters: letters(lexicon).letters)
+            letters: letters(lexicon).letters, pairs: pairs)
     }
 }
 
 extension Corrector {
     /// The word a space tap spelled if it meant a letter: between two words ("a out" → "about"), or with one side
     /// missing when it was a stray space before a word ("ut" → "but") or after one ("jo" → "job").
-    func joined(_ first: TypedWord?, space: Tap, _ second: TypedWord?) -> String? {
+    func joined(_ first: TypedWord?, space: Tap, _ second: TypedWord?, context: String? = nil) -> String? {
         let parts = [first, second].compactMap { $0 }
         guard let lexicon, !parts.isEmpty, parts.allSatisfy({ !$0.text.isEmpty && $0.taps.count == $0.text.count }),
             case let keys = memory.touches.layout(grid),
@@ -714,9 +866,12 @@ extension Corrector {
             (first?.text ?? "") + letter + (second?.text ?? ""),
             taps: (first?.taps ?? []) + [space] + (second?.taps ?? []),
             previous: first?.previous ?? second?.previous)
+        if pairs != nil, let context, let first, let second {
+            return joined(first, asSpace, second, as: together, context: context, in: lexicon)
+        }
         guard
             let word = ranked(together).first(where: {
-                !$0.isCompletion && (lexicon.isWord($0.word) || memory.count(of: $0.word) > 1)
+                !$0.isCompletion && (lexicon.isWord($0.word) || memory.count(of: $0.word) > 1) && mayOffer($0.word)
             })
         else { return nil }
         var apart = 0.0
@@ -742,9 +897,49 @@ extension Corrector {
         if parts.allSatisfy(isKnown), word.logLikelihood <= apartLikelihood { return nil }
         return word.word
     }
+
+    /// Ours: with pairs, one word and two are weighed in their sentence: "pro abil" are two words that never meet. Two that are
+    /// words stay two unless one is clearly likelier and the tap nearly fits its letter too.
+    private func joined(
+        _ first: TypedWord, _ space: Double, _ second: TypedWord, as together: TypedWord, context: String, in lexicon: Lexicon
+    ) -> String? {
+        func score(_ words: [String], _ likelihood: Double) -> Double {
+            inContext(Run(words: words, likelihood: likelihood, score: 0), together, context) { _ in 0 }
+        }
+        func readings(_ typed: TypedWord) -> [Candidate] { Array(ranked(typed).lazy.filter { !$0.isCompletion }.prefix(3)) }
+        let one = ranked(together).lazy.filter { [memory] in
+            !$0.isCompletion && (lexicon.isWord($0.word) && !lexicon.isJoined($0.word) || memory.count(of: $0.word) > 1)
+        }.prefix(3).map { (word: $0, score: score([$0.word], $0.logLikelihood)) }.max { $0.score < $1.score }
+        guard let one else { return nil }
+        let (heads, tails) = (readings(first), readings(second))
+        let two = heads.flatMap { head in
+            tails.map { tail in
+                let likelihood = head.logLikelihood + space + tail.logLikelihood
+                return (likelihood: likelihood, score: score([head.word, tail.word], likelihood))
+            }
+        }.max { $0.score < $1.score }
+        guard let two else { return nil }
+        let areWords = isKnown(first) && isKnown(second)
+        guard one.score > two.score + (areWords ? Self.joinLogOdds : 0) else { return nil }
+        if areWords, one.word.logLikelihood <= two.likelihood - Self.borderLogOdds { return nil }
+        return mayOffer(one.word.word) ? one.word.word : nil
+    }
 }
 
 extension Corrector {
+    /// Ours: a name with the word before it, when the space between them was missed: "inBoston", "siAna". The capital says where. Not
+    /// "iPhone" or "userName": one letter is no word here, and what follows has to be a name.
+    private func beforeName(_ typed: TypedWord, context: String?) -> String? {
+        guard let lexicon, !lexicon.isWord(typed.text), let at = typed.text.firstIndex(where: \.isUppercase),
+            case let head = String(typed.text[..<at]), case let name = String(typed.text[at...]), head.count > 1,
+            !name.dropFirst().contains(where: \.isUppercase), lexicon.isName(name.lowercased())
+        else { return nil }
+        let word = TypedWord(
+            head, taps: typed.taps.count == typed.text.count ? Array(typed.taps.prefix(head.count)) : [], previous: typed.previous)
+        guard isKnown(word) else { return nil }
+        return (correction(for: word, context: context) ?? head) + " " + name
+    }
+
     /// The words a run of taps spells when its spaces went astray ("freatvday" → "great day", "iloveyou" → "I love you",
     /// "ab out" → "about", "1hrbut" → "1hr but"), each word read from its own taps after the word before it, with any typo
     /// of its own. Between two words the space may have been typed, missed, or hit as a letter whose key touches the
@@ -771,7 +966,7 @@ extension Corrector {
     /// The split and its log odds over the likeliest reading of the run as one word, a word nobody has typed included;
     /// none when it reads a typo, since only a run of words each spelled out is clearly a missed space, whether the space
     /// was missed or hit as a key touching the space bar.
-    func missedSpaces(_ typed: TypedWord, context: String? = nil) -> (words: String, odds: Double)? {
+    func missedSpaces(_ typed: TypedWord, context: String? = nil, isFinished: Bool = false) -> (words: String, odds: Double)? {
         let letters = Array(typed.text)
         let spaced = letters.contains(" ")
         guard let lexicon, letters.count >= 3, grid.index(of: " ") != nil, spaced || !isKnown(typed),
@@ -789,7 +984,7 @@ extension Corrector {
         let predictUnit = model.predictor(after: nil, earlier: nil, expected: afterNumber)
         func unitPrior(_ unit: String) -> Double { unit.isEmpty ? 0 : predictUnit(unit) }
         func isWord(_ word: String) -> Bool {
-            lexicon.isWord(word) || memory.count(of: word) > 1 || memory.isKept(word)
+            lexicon.isWord(word) && !lexicon.isJoined(word) || memory.count(of: word) > 1 || memory.isKept(word)
         }
         /// A number and the word typed right after it, if any: a unit ("hr", "pm") or the start of a missed space.
         func number(_ range: Range<Int>) -> Candidate? {
@@ -803,7 +998,7 @@ extension Corrector {
                 unit, taps: taps.isEmpty ? [] : Array(taps[(range.upperBound - unit.count)..<range.upperBound]))
             let likelihood = Decoder.logLikelihood(
                 of: unit, given: evidence(for: word, touches: memory.touches), touches: memory.touches,
-                on: self.letters(lexicon))
+                on: self.letters(lexicon), slips: slips)
             guard isWord(unit) else { return nil }
             return Candidate(
                 word: text, logLikelihood: likelihood, logPosterior: likelihood + unitPrior(unit), isCompletion: false,
@@ -849,7 +1044,7 @@ extension Corrector {
                     if end == letters.count {
                         if spaced || !run.words.isEmpty { Run.keep(extended(by: 0), in: &finished) }
                     } else {
-                        Run.keep(extended(by: Decoder.editLogProbability), in: &runs[end, default: []])
+                        Run.keep(extended(by: slips.missing), in: &runs[end, default: []])
                         if end + 1 < letters.count, let space = asSpace(end) {
                             Run.keep(extended(by: space), in: &runs[end + 1, default: []])
                         }
@@ -858,7 +1053,8 @@ extension Corrector {
             }
         }
         let alone = spaced ? nil : numbered ? number(letters.indices) : ranked(typed).first { !$0.isCompletion }
-        let whole = spaced ? nil : numbered ? alone : ranked(typed).first { isWord($0.word) }
+        // Ours: a longer word that begins like this is no reading of a finished one: "nustiuce" kept "eu nustiu" from being split.
+        let whole = spaced ? nil : numbered ? alone : ranked(typed).first { isWord($0.word) && (!isFinished || !$0.isCompletion) }
         func scored(_ run: Run) -> Double { inContext(run, typed, context, unit: unitPrior) }
         func scored(_ word: Candidate) -> Double {
             scored(Run(words: [word.word], likelihood: word.logLikelihood, score: word.logPosterior))
@@ -871,10 +1067,15 @@ extension Corrector {
         let words = best.words.joined(separator: " ")
         guard words.lowercased() != typed.text.lowercased() else { return nil }
         let plain = letters.indices.filter { letters[$0] != "'" }
+        let forms = self.letters(lexicon)
         func spells(_ word: String, at position: Int) -> Bool {
             let spelling = Array(word.lowercased().filter { $0 != "'" })
             return position + spelling.count <= plain.count
-                && zip(plain[position...], spelling).allSatisfy { String(letters[$0]).lowercased() == String($1) }
+                && zip(plain[position...], spelling).allSatisfy {
+                    let typed = letters[$0].lowercased()
+                    // Ours: a letter whose accent was left out is spelled out too.
+                    return typed == String($1) || pairs != nil && forms.key(of: $1) == typed
+                }
         }
         func spelledOut(_ words: ArraySlice<String>, at position: Int) -> Bool {
             guard let word = words.first else { return position == plain.count }
@@ -957,6 +1158,18 @@ extension Corrector {
         let model = languageModel(lexicon)
         var previous = typed.previous
         var earlier = context.flatMap { Words.context(before: $0[$0.endIndex...], in: $0).earlier }
+        if let pairs {
+            var before = context.map { WordPairs.context(of: $0) } ?? []
+            return run.words.reduce(run.likelihood) { total, word in
+                defer {
+                    before.append(word.lowercased())
+                    (earlier, previous) = (previous, word.lowercased())
+                }
+                if Words.isNumberLed(word) { return total + unit(String(word.drop(while: \.isNumber))) }
+                let next = pairs.next(after: before, usual: memory.languageShares)
+                return total + model.predictor(after: previous, earlier: earlier, expected: next)(word)
+            }
+        }
         var state = context.flatMap { expected(after: $0) == nil ? nil : reading?.state }
         var total = run.likelihood
         for word in run.words {
@@ -980,6 +1193,27 @@ extension Corrector {
     }
 
     static let longestWord = 20
+    /// Ours: how many readings the search brings home for the words before to choose from, and how much likelier than a word
+    /// nobody knows one of them must be to replace it.
+    static let readings = 8
+    static let unknownLogOdds = 1.5
+    /// How much worse for each of its letters the touches may fit the word that replaces an unknown one: "thx" is not "the".
+    static let reachLogOdds = 3.5
+    /// A capital in the middle of a sentence is a name more often than not.
+    static let namedLogOdds = 3.0
+    /// With pairs: how much worse the touches may fit another word than the known one typed, and how much likelier it has to be.
+    static let borderLogOdds = 6.0
+    static let pairsLogOdds = 1.0
+    /// With pairs: how much likelier one word must be than the two typed, when they are words too.
+    static let joinLogOdds = 1.5
+    /// With pairs: how likely a letter is left out, typed twice, or swapped with the next.
+    static var slips: Slips { tuning.slips }
+    nonisolated(unsafe) static var tuning = Tuning()
+    struct Tuning {
+        var slips = Slips(missing: -4.5, extra: -5, swapped: -5.5)
+        var values: [String: Double] = ["reach": 3.5, "unknown": 1.5, "border": 6, "borderEdit": 3, "known": 1, "knownEdit": 1, "named": 3, "bounce": 0.15, "smallName": 1, "sentence": 3, "sentenceTyped": 0, "sentenceKeepsApostrophes": 1, "hyphenLeftOut": -1.2, "hyphen": 1, "hyphenKnown": 4, "hyphenLater": 2]
+        subscript(_ name: String) -> Double { values[name]! }
+    }
     /// How much likelier a split must be than the run read as one word for the space to apply it, rather than only offer it.
     static let splitLogOdds = Math.log(100)
     /// How much less likely than the run as one word its split may be, after the word before, for the network to weigh

@@ -1,0 +1,100 @@
+#!/usr/bin/env python3
+"""Reads a correction log sent from the app: Tools/read-log corrections.json [how many of each]
+
+What it shows is somebody's own typing: read it, fix the kind of mistake, and delete the file. Never put any of it in the repository."""
+import json
+import sys
+import unicodedata
+from collections import Counter
+from datetime import datetime, timedelta
+
+
+def plain(word):
+    return "".join(c for c in unicodedata.normalize("NFD", word.lower().replace("’", "'")) if not unicodedata.combining(c))
+
+
+def difference(typed, became):
+    """What kind of slip lies between two words."""
+    a, b = plain(typed), plain(became)
+    if typed.lower() == became.lower():
+        return "capitals"
+    if a == b:
+        return "accents"
+    if a.replace("'", "").replace("-", "") == b.replace("'", "").replace("-", ""):
+        return "apostrophe or hyphen"
+    if a.replace(" ", "") == b.replace(" ", ""):
+        return "a space"
+    if len(a) == len(b):
+        wrong = [i for i in range(len(a)) if a[i] != b[i]]
+        if len(wrong) == 2 and wrong[1] == wrong[0] + 1 and a[wrong[0]] == b[wrong[1]] and a[wrong[1]] == b[wrong[0]]:
+            return "two letters swapped"
+        return "another key" if len(wrong) == 1 else "other keys" if len(wrong) <= len(a) / 2 else "another word"
+    short, long = sorted((a, b), key=len)
+    if len(long) == len(short) + 1 and any(long[:i] + long[i + 1:] == short for i in range(len(long))):
+        return "a letter missing" if long == b else "a letter too many"
+    return "another word"
+
+
+def main():
+    if len(sys.argv) < 2:
+        sys.exit(__doc__)
+    log = json.load(open(sys.argv[1], encoding="utf-8"))
+    most = int(sys.argv[2]) if len(sys.argv) > 2 else 30
+    entries = log["entries"]
+    words, corrected = log["words"], log["corrected"]
+
+    # Apple counts seconds from 2001.
+    def day(seconds):
+        return (datetime(2001, 1, 1) + timedelta(seconds=seconds)).strftime("%d %b %Y")
+
+    def share(part, whole):
+        return f"{100 * part / whole:.1f} %" if whole else "-"
+
+    kinds = Counter(entry["word"]["kind"] for entry in entries)
+    print(f"Since {day(log['started'])}: {words} words, {corrected} corrected ({share(corrected, words)}),")
+    print(f"{log['takenBack']} of them taken back ({share(log['takenBack'], corrected)}), {log['picked']} suggestions used,")
+    print(f"{kinds['byHand']} words changed by hand ({share(kinds['byHand'], words)}). {len(entries)} are listed in the log.")
+
+    titles = {
+        "takenBack": "Wrong corrections, taken back. This should not have been changed",
+        "byHand": "Changed by hand. This we missed, or got wrong",
+        "corrected": "Corrected and kept",
+        "revised": "Corrected once the next word was known",
+        "picked": "Picked from the suggestions",
+    }
+    for kind, title in titles.items():
+        some = [entry["word"] for entry in entries if entry["word"]["kind"] == kind]
+        if not some:
+            continue
+        # A word taken back "became" the correction that was not wanted.
+        slips = Counter(difference(word["typed"], word["became"]) for word in some)
+        print(f"\n{title}: {len(some)}")
+        print("  " + ", ".join(f"{slip} {times}" for slip, times in slips.most_common()))
+        pairs = Counter((word["typed"], word["became"]) for word in some)
+        before = {(word["typed"], word["became"]): word.get("before") for word in some}
+        for (typed, became), times in pairs.most_common(most):
+            after = f"   after “{before[typed, became]}”" if before[typed, became] else ""
+            print(f"  {times:3}  {typed} → {became}{after}")
+
+    # Which key was hit for which letter, where the word that stayed has a letter for each tap.
+    undone = {(entry["word"]["typed"], entry["word"]["became"]) for entry in entries if entry["word"]["kind"] == "takenBack"}
+    for keys in sorted({entry["keys"] for entry in entries}):
+        missed, letters = Counter(), 0
+        for entry in entries:
+            word = entry["word"]
+            meant = plain(word["became"])
+            if entry["keys"] != keys or word["kind"] in ("takenBack", "picked") or len(meant) != len(word["taps"]):
+                continue
+            if (word["typed"], word["became"]) in undone or difference(word["typed"], word["became"]) == "two letters swapped":
+                continue
+            for tap, letter in zip(word["taps"], meant):
+                letters += 1
+                if tap["key"].lower() != letter:
+                    missed[letter, tap["key"].lower()] += 1
+        if missed:
+            print(f"\nOther keys hit, {keys}, of {letters} letters in these words:")
+            print("  " + ", ".join(f"{hit} for {letter} ×{times}" for (letter, hit), times in missed.most_common(most)))
+
+
+if __name__ == "__main__":
+    main()

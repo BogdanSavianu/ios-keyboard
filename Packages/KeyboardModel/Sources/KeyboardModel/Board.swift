@@ -1,3 +1,4 @@
+import Foundation
 import KeyboardCore
 
 /// The room and the field the keyboard is in, as the view reports them on every layout.
@@ -44,12 +45,83 @@ public final class Board {
         }
     }
 
-    private let document: any TextDocument
+    let document: any TextDocument
+    private var counted = TypingTally()
+    /// How much had been typed when a private field began: what is typed in it is not even counted.
+    private var beforePrivate: TypingTally?
 
-    public init(document: any TextDocument, settings: Settings = Settings()) {
+    /// The words arrive after the keys: reading them must not keep the keyboard from showing.
+    public func use(_ corrector: Corrector) {
+        engine.corrector = corrector
+        if !grid.rows.isEmpty { engine.use(grid) }
+        engine.suggestionsChanged()
+        changed()
+    }
+
+    /// There is a place for suggestions above the keys.
+    public var showsSuggestions: Bool { settings.suggests && engine.showsSuggestions }
+
+    public var suggestions: [Suggestion] { engine.suggestions }
+
+    /// A suggestion was tapped: it takes the place of the word being typed.
+    /// - Parameter time: when the finger came down on it.
+    public func accept(_ suggestion: Suggestion, at time: Double = .infinity) {
+        fingers.typeHeld(before: time)
+        if var job = suggestionJob() {
+            // The tap came before the ranking for the last letter: what was tapped counts only if it is still offered.
+            job.run()
+            engine.finish(job)
+        }
+        if engine.accept(suggestion, in: document) { fingers.dropLetters(before: time) }
+        layOut()
+    }
+
+    /// The word the undo button brings back, nil when no correction is near.
+    public var undoable: String? { engine.undoable }
+
+    /// Takes the last correction back, to the word the button showed. What was typed after it stays.
+    public func undoCorrection(to original: String, at time: Double = .infinity) {
+        // Before a key that is still held: a space would finish a word, and that may be corrected.
+        engine.undoChange(to: original, in: document)
+        fingers.typeHeld(before: time)
+        layOut()
+    }
+
+    /// Whether the app still has to show that it took a correction: look with `checkApp` a moment later.
+    public var awaitsApp: Bool { engine.awaitsApp }
+
+    public func checkApp() {
+        let before = engine.text.before
+        engine.checkReplacement(in: document)
+        if engine.text.before != before { changed() }
+    }
+
+    /// Suggestions are ranked by a `SuggestionJob`, on another thread, so that no key waits for them.
+    public var ranksElsewhere: Bool {
+        get { engine.defersSuggestions }
+        set { engine.defersSuggestions = newValue }
+    }
+
+    public func suggestionJob() -> SuggestionJob? { engine.suggestionJob() }
+
+    public func finish(_ job: SuggestionJob) {
+        engine.finish(job)
+        changed()
+    }
+
+    /// - Parameter corrector: without one, letters come out as they are tapped.
+    /// - Parameter clock: seconds, to tell an app that is slow from one that refuses letters.
+    public init(
+        document: any TextDocument, settings: Settings = Settings(), corrector: Corrector? = nil,
+        clock: @escaping @Sendable () -> Double = { ProcessInfo.processInfo.systemUptime }
+    ) {
         self.document = document
         self.settings = settings
         engine = TypingEngine()
+        engine.undoesWithDelete = true
+        engine.correctsOnlyWhenAsked = true
+        engine.clock = clock
+        engine.corrector = corrector
         apply()
         fingers.resolve = { [unowned self] x, y in key(atX: x, y: y) }
         fingers.offer = { [unowned self] key in
@@ -68,11 +140,12 @@ public final class Board {
         own.autoCapitalization = settings.capitalizes
         own.periodShortcut = settings.doubleSpacePeriod
         own.smartPunctuation = settings.smartPunctuation
-        own.autoCorrection = false
-        own.predictiveText = false
+        own.autoCorrection = settings.corrects
+        own.predictiveText = settings.suggests
         own.slideToType = false
         own.snippetPrefix = ""
         if engine.settings != own { engine.settings = own }
+        if engine.keepsOutcomes != settings.keepsLog { engine.keepsOutcomes = settings.keepsLog }
         layOut()
     }
 
@@ -141,7 +214,12 @@ public final class Board {
     /// The field the keyboard is in, and its text. Called whenever the app reports a change, ours or its own.
     public func sync(_ traits: InputTraits) {
         let (layer, kind) = (engine.layer, engine.traits.kind)
+        if traits.isPrivate, beforePrivate == nil { beforePrivate = engine.tally }
         engine.update(traits)
+        if !traits.isPrivate, let before = beforePrivate {
+            counted = counted + (engine.tally - before)
+            beforePrivate = nil
+        }
         engine.documentChanged(document)
         if engine.layer != layer || engine.traits.kind != kind { layOut() } else { changed() }
     }
@@ -155,6 +233,13 @@ public final class Board {
         engine.handle(.down(Key(.delete), tapCount: 1), in: document)
         engine.handle(.up(Key(.delete)), in: document)
         changed()
+    }
+
+    /// For the correction log: what was changed since last time, and how much was typed.
+    public func takeLog() -> (outcomes: [Outcome], tally: TypingTally, keys: String) {
+        let now = beforePrivate ?? engine.tally
+        defer { counted = now }
+        return (engine.takeOutcomes(), now - counted, grid.signature)
     }
 
     public var emojiHistory: EmojiHistory {
@@ -175,11 +260,14 @@ public final class Board {
     public func face(of key: Key, on layer: KeyboardLayer? = nil) -> KeyFace {
         let traits = engine.traits
         let hasText = !engine.text.before.isEmpty || !(engine.text.after ?? "").isEmpty
-        return KeyFace(
+        var face = KeyFace(
             key, trailing: false,
             context: KeyFaceContext(
                 device: .phone, layer: layer ?? engine.layer, kind: .text, shift: engine.shift, returnKind: traits.returnKind,
                 returnEnabled: !traits.returnRequiresText || hasText))
+        let text = settings.spaceText.trimmingCharacters(in: .whitespaces)
+        if key.action == .space, !text.isEmpty { face.corner = text }
+        return face
     }
 
     /// The keyboard is going away.

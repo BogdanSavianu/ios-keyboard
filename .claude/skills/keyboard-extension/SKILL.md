@@ -25,7 +25,8 @@ phone, change its mark and add the date.
 
 - Password fields, and `phonePad` and `namePhonePad` fields, always show the system keyboard [Apple].
 - An app can refuse all custom keyboards (`shouldAllowExtensionPointIdentifier`) [Apple].
-- iOS can fall back to its own keyboard when ours crashes or is killed. The user sees "it disappeared". Treat every crash as severe.
+- **When our process ends while it starts, iOS shows its own keyboard, also when the user never added it** [ours, simulator]. The user sees "the
+  wrong keyboard opened". Treat every crash as severe. The app's health screen counts openings that did not finish.
 - Count crashes by "Terminating app" in the simulator's log; the report files come up to a minute late. A crash in `ExtensionFoundation`
   (`___nsx_pingHost`) right after the extension was killed by force is iOS's own; see [docs/decisions.md](../../../docs/decisions.md) [ours].
 
@@ -67,10 +68,19 @@ phone, change its mark and add the date.
   thread when typing pauses [ours, simulator].
 - Read the proxy never after `viewWillDisappear`: it is torn down while the controller lives on, and reading it crashes [iikb].
 - Respect the field: `keyboardType`, `returnKeyType`, `autocorrectionType`, `autocapitalizationType`, `textContentType`,
-  `isSecureTextEntry`. No autocorrect and no learning in email, URL, one-time-code and no-autocorrect fields.
+  `isSecureTextEntry`. No autocorrect in email, URL, number, one-time-code and no-autocorrect fields, and
+  nothing learned, logged or counted there (`FieldTraits`).
+- **An app can refuse letters or take them away** (a full field, a sent message). A correction made then deletes what was there before. The proxy
+  shows our own edits at once, whether or not the app takes them, and `textDidChange` is not called for them. If the app made something else of
+  them, the truth comes with a `textDidChange` 20 to 35 ms later [ours, measured, simulator 27.3].
+  So nothing is replaced while the proxy shows another text than we think (`TypingEngine.makeSure`), and 0.3 s after a correction we look whether
+  the app took it (`checkReplacement`). Delete after a return never brings a correction back: in a chat it would send [ours, tests].
 - Delete removes a whole visible character (emoji, letters with marks), not one code point.
 - iOS has no API for underlines in the host's text or for corrections beside the cursor [Apple 2017].
-- `UILexicon` (`requestSupplementaryLexicon`) gives the user's text replacements and names from Contacts, without Full Access [Apple].
+- `UILexicon` (`requestSupplementaryLexicon`) gives the user's text replacements and names from Contacts, without Full Access [Apple]. Its closure
+  comes on another queue: where the main actor is the default, write `{ @Sendable lexicon in … }` and pass only strings on, or the keyboard
+  crashes while it starts [ours].
+- iOS may let the controller go while its view or the text's proxy is still asked for something. Never `unowned` [ours].
 
 ## Globe key
 
@@ -100,6 +110,7 @@ phone, change its mark and add the date.
   copy of the font and let it go after a few [Hex, ours, simulator].
 - Word lists are memory-mapped files, never parsed into dictionaries. No large images. Core ML with `.cpuAndNeuralEngine`; a model's
   first load in a process costs more than the ones after it [Hex].
+- Read the words after the keys are shown, off the main thread, once per process [ours].
 - On `didReceiveMemoryWarning` drop caches and the model first. Typing must go on without them.
 - The process outlives the keyboard: hiding it does not end it [Apple]. Stop display links and timers in `viewWillDisappear`.
 
@@ -114,7 +125,13 @@ phone, change its mark and add the date.
 | Network | no [Apple] | yes, and we still do not use it |
 | Key clicks (`playInputClick`) | [check]: Apple's 2017 guide says no | yes |
 
-- `RequestsOpenAccess` is false until something needs it, so nobody is offered a switch for nothing.
+- `RequestsOpenAccess` is true since haptics, and since the app shows what was learned.
+- What the keyboard keeps is written to the shared container when it can be, to its own when not (`KeptFile`). The copy that was saved most often
+  by the keyboard is the one that counts, never the one with the newest date: the app may have changed an old one.
+- The app can't reach the keyboard's own container, nor what the keyboard has in its hands. To delete everything it counts up in the settings,
+  and every copy from before counts as gone. To delete one word it notes that in the shared copy, and the keyboard does the same to its own.
+- Both containers go into backups by default [Apple]. What was typed must not leave the phone, so `KeptFile` marks its files
+  `isExcludedFromBackup`, after each write, since an atomic write makes a new file.
 - **Everything important must work without it.** Check `hasFullAccess` each time the keyboard appears; it can change.
 - The container of an App Group can be nil (wrong signing). Every read on the way to showing keys has a fallback.
 - The extension has no networking code at all. That is a promise to the user that anybody can check in the source.

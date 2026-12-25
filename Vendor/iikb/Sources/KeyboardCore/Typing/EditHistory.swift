@@ -5,16 +5,23 @@ struct EditHistory: Sendable {
     struct Word: Sendable {
         var text: String
         var end: Int
-        let previous: String?
-        let earlier: String?
+        var previous: String?
+        var earlier: String?
         let app: String?
         var apostrophe: Corrector.Apostrophe?
+        /// Ours: what else it could be.
+        var secondLook: Corrector.SecondLook?
+        /// Ours: its readings, for the sentence model to choose among once the next word is typed.
+        var readings: Corrector.SentenceLook? = nil
 
         func record(in corrector: Corrector?) {
+            // Two words with a hyphen are no word to learn.
+            guard !text.contains("-") else { return }
             corrector?.record(text, after: previous, earlier: earlier, in: app)
         }
 
         func forget(in corrector: Corrector?) {
+            guard !text.contains("-") else { return }
             corrector?.forget(text, after: previous, earlier: earlier, in: app)
         }
     }
@@ -40,6 +47,8 @@ struct EditHistory: Sendable {
     private var undos: [Step] = []
     private var redos: [Step] = []
     private var words: [Word] = []
+    /// Ours: the last word that was deleted, until another is typed.
+    private var erased: Word?
     /// The last step takes the writes that follow it, until a space, a return or anything whole ends it.
     private var isOpen = false
 
@@ -51,6 +60,9 @@ struct EditHistory: Sendable {
         return word
     }
 
+    /// Ours: the words that end behind a place, in their order.
+    func words(after end: Int) -> [Word] { words.filter { $0.end > end } }
+
     mutating func count(_ word: Word, in corrector: Corrector?) {
         guard !undos.isEmpty else { return word.record(in: corrector) }
         if words.last?.end == word.end { undos[undos.count - 1].remove(words.removeLast(), in: corrector) }
@@ -60,6 +72,7 @@ struct EditHistory: Sendable {
     }
 
     mutating func choose(_ word: String, over other: String? = nil, keeping: Bool = false, in corrector: Corrector?) {
+        guard corrector?.pairs == nil || TypingMemory.mayKeep(word) else { return }
         corrector?.changeMemory { memory in
             if let choice = memory.choose(word, over: other, keeping: keeping), !undos.isEmpty {
                 undos[undos.count - 1].choices.append(choice)
@@ -77,6 +90,7 @@ struct EditHistory: Sendable {
         while let word = words.last,
             word.end > kept || word.end == kept && string.first.map(Words.isWordCharacter) == true
         {
+            if string.isEmpty { erased = words.last }
             step.remove(words.removeLast(), in: corrector)
         }
         let typed = step.inserted.count
@@ -90,6 +104,11 @@ struct EditHistory: Sendable {
             step.removed != step.inserted || !step.removedWords.isEmpty || !step.insertedWords.isEmpty
             || !step.choices.isEmpty
         if isOpen { undos.append(step) }
+    }
+
+    mutating func takeErased() -> Word? {
+        defer { erased = nil }
+        return erased
     }
 
     /// The next write starts a step of its own.

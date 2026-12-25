@@ -1,0 +1,7 @@
+#!/bin/zsh
+# Draws every picture of one press, exactly as timed: Tools/film <simulator id> <folder> [colors, as cool] [pictures a second]
+set -eu
+cd "$(dirname "$0")/.."
+mkdir -p "$2"
+TEST_RUNNER_FILM_DIR=$(cd "$2" && pwd) TEST_RUNNER_FILM_COLORS=${3:-spectrum} TEST_RUNNER_FILM_RATE=${4:-60} \
+  Tools/test-views "$1" -only-testing:'KeyboardTests/ViewTests/LookTests/film()'

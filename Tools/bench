@@ -1,0 +1,9 @@
+#!/bin/zsh
+# Types sentences on the keyboard, on the Mac, and counts the words that come out wrong: Tools/bench [report] [sentences] [suite ...]
+# Naming a suite ("ro bare") also lists its mistakes. Needs the files of Tools/words.
+set -eu
+cd "$(dirname "$0")/.."
+mkdir -p build
+(cd Packages/KeyboardModel && swift build -c release -Xswiftc -enable-testing --product TypingBench) >build/bench.txt 2>&1 ||
+  { sed 's/\x1b\[[0-9;]*m//g' build/bench.txt | grep -E "error" | sort -u | head -30; exit 1; }
+WORDS=$PWD/build/words exec Packages/KeyboardModel/.build/release/TypingBench "$@"

@@ -27,5 +27,22 @@ Every piece that comes in gets a line here: what, from where, which commit or da
 | Which letters some keys hold, in `Accents.swift` | Hex, see [docs/research.md](docs/research.md) | `cf8a0e9` | MIT, © Christopher Langton | rewritten in our order, more signs |
 | Drawing emoji with a copy of the font that is let go, in `EmojiPictures.swift` | Hex, as above | `cf8a0e9` | MIT, © Christopher Langton | the idea; written anew |
 | How the cursor is moved over emoji, in `ProxyDocument.swift` | iikb, as above | `36c225d` | MIT | shortened |
+| Romanian words, counts and pairs, in `words.lexicon` and `words.pairs` | [FineWeb-2](https://huggingface.co/datasets/HuggingFaceFW/fineweb-2) `ron_Latn`, first file | December 2026 | ODC-By 1.0, © Hugging Face; web pages from [Common Crawl](https://commoncrawl.org/terms-of-use) | counted by `Tools/words`; only words and how often, no text |
+| English pairs and new words in them | [FineWeb](https://huggingface.co/datasets/HuggingFaceFW/fineweb) `100BT` sample, part of its first file | December 2026 | as above | as above |
+| Which Romanian words are spelled right, in `words.lexicon` | [Android's Romanian word list](https://android.googlesource.com/platform/packages/inputmethods/LatinIME/+/refs/heads/main/dictionaries/) | December 2026 | Apache 2.0, © The Android Open Source Project | the words only, cedillas made commas; the counts are ours |
+| English words in `words.lexicon` | `en.lexicon`, as above | as in iikb | as above | counted anew together with Romanian |
+| How haptics are played, in `KeyHaptics.swift` | iikb, as above | `36c225d` | MIT | on its own queue; the kinds of clicks are ours |
+| The sentence model, `sentence.model`, built by `Tools/model` | [mmBERT-small](https://huggingface.co/jhu-clsp/mmBERT-small) | December 2026 | MIT, © Johns Hopkins University CLSP | its vocabulary cut to 48,025 pieces, trained further to choose among a word's readings, weights rounded to 8 bits |
+| What the sentence model was trained on | FineWeb-2 `ron_Latn` and FineWeb's `10BT` sample, one file each, typed by the engine with people's taps (below) | December 2026 | ODC-By 1.0, as above | only the model's weights come out of it, no text |
+| How people's taps are read, in `Tools/words/taps.py` | iikb's `scripts/realtyping.py` | `36c225d` | MIT | rewritten, both sets in one file |
+
+All of these notices are in the app, under Licenses ([Licenses.txt](App/Licenses.txt)): a new line here needs one there. The words' are also in [WORDS-LICENSE](Packages/KeyboardModel/Sources/KeyboardWords/Resources/WORDS-LICENSE).
+
+Only for measuring, downloaded by `Tools/words` and never in this repository or the app: sentences from
+[Common Voice](https://github.com/common-voice/common-voice) (CC0) and [Tatoeba](https://tatoeba.org) (CC BY 2.0), casual ones from
+FineWeb-2's test file and the second file of FineWeb's sample (ODC-By 1.0, as above), and people's taps from
+[Google's tap typing set](https://github.com/google-research-datasets/tap-typing-with-touch-sensing-images) (CC BY 4.0) and
+[Vertanen and Kristensson's noisy typing](https://zenodo.org/records/24225302) (CC BY 4.0), and sentences people typed on phones from
+[Aalto University's typing set](https://zenodo.org/records/12528163) (CC BY 4.0).
 
 Read but not copied: see [docs/research.md](docs/research.md).

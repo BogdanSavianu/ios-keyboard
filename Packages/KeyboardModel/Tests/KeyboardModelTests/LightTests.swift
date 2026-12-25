@@ -52,6 +52,60 @@ struct LightTests {
         #expect(far[h].w < far[l].w * 0.75)
     }
 
+    /// Ring, measured on the reference at 60 pictures a second: a band that runs outward, slowing a little, dark behind it, and
+    /// fainter with every key until nothing is left.
+    @Test func theRingRunsOutwardAndFadesAsItGoes() {
+        let field = Self.field { $0.press = .ring }
+        let g = Self.place("g")
+        let row = ["h", "j", "k", "l"].map(Self.place)
+        let press = [Press(key: g, time: 0, phase: 0)]
+        let times = Array(stride(from: 0, to: 0.9, by: 1.0 / 240))
+        let peaks = row.map { key in times.max { light(field, press, at: $0)[key].w < light(field, press, at: $1)[key].w }! }
+        // From the first picture, as in the reference.
+        #expect(peaks[0] > 0.065 && peaks[0] < 0.105)
+        #expect(peaks[1] > 0.14 && peaks[1] < 0.185)
+        #expect(peaks[3] > 0.3 && peaks[3] < 0.36)
+        #expect(peaks[1] - peaks[0] < peaks[3] - peaks[2])
+        // In the reference two keys out have half the light of the first, three keys a third, four a fifth.
+        let tops = zip(row, peaks).map { light(field, press, at: $1)[$0].w }
+        for (top, wanted) in zip(tops, [1, 0.6, 0.35, 0.2] as [Float]) { #expect(abs(top / tops[0] - wanted) < 0.12) }
+        // The keys it has passed are dark.
+        #expect(light(field, press, at: peaks[1])[row[0]].w < tops[1] * 0.35)
+        #expect(light(field, press, at: peaks[3])[row[0]].w < 0.02)
+        #expect(light(field, press, at: 0.65).enumerated().allSatisfy { $0.offset == g || $0.element.w < 0.08 })
+    }
+
+    /// A phone that needs longer to show the first picture still shows the ring from its beginning, at any speed.
+    @Test(arguments: [0.0, 1]) func theRingBeginsWithItsFirstPicture(speed: Double) {
+        let field = Self.field { ($0.press, $0.speed) = (.ring, speed) }
+        let at = Press(key: Self.place("g"), time: 0, phase: 0)
+        var late = at
+        late.seen = 0.05
+        for age in stride(from: 0, to: 0.3, by: 0.01) { #expect(light(field, [late], at: 0.05 + age)[Self.place("h")] == light(field, [at], at: age)[Self.place("h")]) }
+    }
+
+    /// What makes the ring flow: every key goes through the same colors while the band is over it, near and far.
+    @Test func theRingsColorsRunThroughEveryKey() {
+        let field = Self.field { $0.press = .ring }
+        let press = [Press(key: Self.place("g"), time: 0, phase: 0)]
+        func colors(_ name: String) -> [SIMD3<Float>] {
+            stride(from: 0, to: 0.9, by: 1.0 / 240).compactMap {
+                let light = light(field, press, at: $0)[Self.place(name)]
+                return light.w > 0.02 ? SIMD3(light.x, light.y, light.z) / light.w : nil
+            }
+        }
+        let (near, far) = (colors("h"), colors("l"))
+        for (one, other) in [(near.first!, far.first!), (near.last!, far.last!)] {
+            for part in 0..<3 { #expect(abs(one[part] - other[part]) < 0.35) }
+        }
+        for all in [near, far] {
+            // Red first, green on the way, blue at the end.
+            #expect(all.first!.x > 0.8 && all.first!.z < 0.5)
+            #expect(all.contains { $0.y > 0.8 && $0.x < 0.5 })
+            #expect(all.last!.z > 0.8 && all.last!.x < 0.5)
+        }
+    }
+
     /// Nothing jumps from one picture to the next, 120 a second, but the key under the finger, which is lit at once.
     @Test(arguments: PressEffect.allCases.filter { $0 != .off }) func theLightNeverJumps(_ effect: PressEffect) {
         let field = Self.field { $0.press = effect }
@@ -61,7 +115,11 @@ struct LightTests {
         for step in 1...Int(field.pressDuration * 120) + 2 {
             let next = light(field, press, at: Double(step) / 120)
             for key in next.indices where key != g || effect != .heat {
-                #expect((next[key] - last[key]).max() < 0.36 && (last[key] - next[key]).max() < 0.2, "\(effect) key \(key) at \(step)")
+                // The ring's colors run through each key, as fast as in the reference: there only how much light there is may not jump.
+                let (up, down) = (next[key] - last[key], last[key] - next[key])
+                let (rises, falls) = effect == .ring ? (up.w, down.w) : (up.max(), down.max())
+                #expect(rises < 0.36 && falls < 0.2, "\(effect) key \(key) at \(step)")
+                #expect(up.max() < 0.45 && down.max() < 0.45, "\(effect) color of \(key) at \(step)")
             }
             last = next
         }
@@ -78,7 +136,7 @@ struct LightTests {
 
     @Test func spaceLightsTheRowAboveOverItsWholeWidth() {
         let field = Self.field()
-        let glow = light(field, [Press(key: Self.place("space"), time: 0, phase: 0)], at: 0.09)
+        let glow = light(field, [Press(key: Self.place("space"), time: 0, phase: 0)], at: 0.105)
         for letter in ["c", "v", "b", "n"] { #expect(glow[Self.place(letter)].w > 0.3, "\(letter)") }
     }
 
@@ -108,9 +166,9 @@ struct LightTests {
                 // Nothing is printed on space.
                 for (name, colors) in [("letters", theme.letters), ("sides", theme.sides)] + theme.keys.filter({ $0.key != "space" }).map({ ($0, $1) }) {
                     let isLetter = name == "letters" || name == "sides"
-                    let shine = Look.shine(material, isDark: isDark, isColored: !isLetter)
                     var worst = 100.0
-                    for palette in Palette.allCases {
+                    for (isRing, palette) in [false, true].flatMap({ ring in Palette.allCases.map { (ring, $0) } }) {
+                        let shine = Look.shine(material, isDark: isDark, isColored: !isLetter, isRing: isRing)
                         for stop in palette.stops(custom: Tint(0x7A5CFF)) + [.white, .black] {
                             for amount in [0, 0.25, 0.5, 0.75, 1] {
                                 let seen = Look.seen(colors, on: theme.board, opacity: Look.opacity(material), shine: shine, light: stop, amount: amount, isDark: isDark)

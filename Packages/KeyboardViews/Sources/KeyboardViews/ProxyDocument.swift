@@ -6,23 +6,24 @@ import UIKit
 ///
 /// Nothing here may run after the keyboard went away: iOS takes the proxy down while our controller lives on.
 public final class ProxyDocument: @MainActor TextDocument {
-    private let proxy: () -> any UITextDocumentProxy
+    private let proxy: () -> (any UITextDocumentProxy)?
 
-    public init(_ proxy: @escaping () -> any UITextDocumentProxy) { self.proxy = proxy }
+    /// - Parameter proxy: nil once the controller is gone. A repeating key may still ask.
+    public init(_ proxy: @escaping () -> (any UITextDocumentProxy)?) { self.proxy = proxy }
 
-    public var textBeforeInput: String? { proxy().documentContextBeforeInput }
-    public var textAfterInput: String? { proxy().documentContextAfterInput }
-    public var selectedText: String? { proxy().selectedText }
+    public var textBeforeInput: String? { proxy()?.documentContextBeforeInput }
+    public var textAfterInput: String? { proxy()?.documentContextAfterInput }
+    public var selectedText: String? { proxy()?.selectedText }
 
-    public func insert(_ text: String) { proxy().insertText(text) }
+    public func insert(_ text: String) { proxy()?.insertText(text) }
 
     public func deleteBackward(_ count: Int) {
-        for _ in 0..<count { proxy().deleteBackward() }
+        for _ in 0..<count { proxy()?.deleteBackward() }
     }
 
     /// We count letters as they are seen, iOS in UTF-16 units: an emoji is one for us and two or more for it.
     public func moveCursor(by offset: Int) {
-        let proxy = proxy()
+        guard let proxy = proxy() else { return }
         let crossed =
             offset > 0
             ? (proxy.documentContextAfterInput ?? "").prefix(offset) : (proxy.documentContextBeforeInput ?? "").suffix(-offset)
@@ -64,17 +65,20 @@ public struct FieldTraits {
             smartPunctuation: [.text, .twitter].contains(kind) && proxy.smartQuotesType != .no && proxy.smartDashesType != .no,
             returnRequiresText: proxy.enablesReturnKeyAutomatically ?? false,
             autocorrection: proxy.autocorrectionType != .no && !(content.map(Self.literal.contains) ?? false),
-            isPrivate: proxy.isSecureTextEntry == true || [.email, .url, .webSearch].contains(kind)
-                || (content.map(Self.secret.contains) ?? false))
+            // Numbers may be codes and cards, and a field without autocorrection holds a name to sign in with or a password.
+            isPrivate: proxy.isSecureTextEntry == true || [.email, .url, .webSearch, .number, .decimal].contains(kind)
+                || proxy.autocorrectionType == .no || (content.map(Self.secret.contains) ?? false))
     }
 
     /// Passwords, codes, cards, email and the web: nothing is learned or kept from these.
     private static let secret: Set<UITextContentType> = [
         .password, .newPassword, .username, .oneTimeCode, .creditCardNumber, .creditCardSecurityCode, .emailAddress, .URL,
+        .creditCardExpiration, .creditCardExpirationMonth, .creditCardExpirationYear, .creditCardName, .creditCardGivenName,
+        .creditCardMiddleName, .creditCardFamilyName, .creditCardType, .telephoneNumber,
     ]
 
     /// Typed letter by letter, never corrected.
-    private static let literal: Set<UITextContentType> = secret.union([.telephoneNumber, .postalCode])
+    private static let literal: Set<UITextContentType> = secret.union([.postalCode])
 
     private static let contents: [UITextContentType: InputContent] = [
         .emailAddress: .emailAddress, .URL: .url, .username: .username, .telephoneNumber: .telephoneNumber,

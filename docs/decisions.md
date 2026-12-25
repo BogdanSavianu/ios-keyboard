@@ -94,3 +94,110 @@ changed in web addresses; changing to the numbers took 33 ms; and scrolling thro
 (`ExtensionFoundation`, `___nsx_pingHost`), and the next opening works. 13 of 32 times after a kill, never in 19 openings without one, and
 again when the app was closed while the keyboard was still starting on a busy Mac. No code of
 ours is on the stack. To watch on the phone, where iOS itself kills keyboards that use too much memory.
+
+## Step 2: words
+
+- **One list of words for both languages, and one of pairs for each** (`Tools/words`). Counted in 735 million words of Romanian web pages
+  and an English sample, with clear licenses. Which Romanian words are spelled right comes from Android's list, since slips like "dupa" are
+  among the two thousand most common words. 33 MB in the app, read where they lie, so they cost nearly no memory.
+- **Every correction is a sum of three things**: how well the taps fit a word, how likely it is after the words before it, and what this person
+  does. A word that exists is only replaced when the taps fit another about as well. An unknown one may only be bent so far.
+- **Accents are weighed the same way.** How often this person leaves them out is learned. "as" waits for "vrea" before it becomes "aș".
+- **Casual text is counted apart.** With the pages alone, "vb" became "BVB" and "thx" became "the". The first idea was a list of such words. The
+  better one: also count sentences written as messages are, and take in what is far more common than slips explain ("vb" 337 times more).
+- **Learned from use**: words, what follows what, how much of each language, whether accents are typed, where the thumbs land, corrections that
+  were taken back, and words written anew. Undoing with delete and rewriting later teach the same.
+- **Nobody waits for the ranking.** It runs beside the keys after each letter, so the space bar finds it done.
+- **Haptics need Full Access**, as iOS only plays them for keyboards that have it. So does seeing what was learned in the app. All else works without.
+- **iOS opening its own keyboard was our process ending while it started.** Two causes found and removed: a closure of iOS's that ran on another
+  thread, and a view asked for something after it was gone. The app's health screen counts openings that do not finish.
+
+### Measured on sentences never tuned on
+
+On the Mac, 25 December 2026, 4,000 sentences of each kind, about 30,000 words. Thumbs that land to one side are **simulated**; the last two
+rows are real taps of other people, moved onto our keys. "Learning" is after typing for a while: the keyboard learns as it goes.
+
+| Words right | Ours | Nearest key + Apple's spell checker | Goal |
+|---|---|---|---|
+| English, crooked thumbs | 97.5 % | 82.8 % | 97 % |
+| Romanian, the same thumbs, accents held | 97.9 % | 82.8 % | within a point of English |
+| Romanian, the same thumbs, no accents typed | 96.3 % | | |
+| Mixed, the same thumbs | 96.5 % | | |
+| Romanian typed exactly, without accents | 98.9 % | 82.6 % | 98.5 % |
+| Google's 16 people | 96.2 % | 80.1 % | 95 % |
+| Vertanen and Kristensson's | 96.0 % | 88.2 % | 95 % |
+
+| Right words broken, in 1,000 | Ours | Apple | Goal |
+|---|---|---|---|
+| English | 0.7 | 6.2 | 1 |
+| Romanian, accents held | **1.6** | 2.6 | 1 |
+| Mixed | **1.4** | | 1 |
+| Romanian, no accents typed: a word that is also one without them gets some | 4.7 | 2.9 | |
+
+- **The goal of 1 is missed in Romanian as it is counted**, but the sentences have slips of their own. On the tuning half, 35 of the 58 broken
+  words were slips that the keyboard put right ("Iti promit, ca", "trebuie sa muncească"). Without them it is 0.85 in 1,000 there. Proposal:
+  keep the goal, and count on sentences somebody has corrected.
+- **Without accents typed, 4.7 in 1,000 get one too many** ("turca" for "turcă" and the like). The word before does not decide these. It is what
+  the small model of step 4 would have to win.
+- In casual sentences (37,000 Romanian words, 40,000 English ones) 3.8 and 1.6 in 1,000 words become another word. Nobody marked what is right in
+  them. In the tuning half, fewer than 10 of 50 such changes were wrong; the others put slips right.
+- Suggestions save 45 % of the letters in English and 46 % in Romanian, if every one is taken as soon as it is right.
+- 61 of 26,000 Romanian sentences were left out for missing accents, a handful of them wrongly.
+
+| | Result | Where |
+|---|---|---|
+| Work per touch while typing, with words | half under 0.5 ms, 95 % under 1.9 ms, slowest 3.5 ms | simulator |
+| Main thread frames late, the same letters | 0 of 775 | simulator |
+| Memory in the real extension, words loaded, after typing | 29 MB | simulator |
+| Saving 18,000 learned words / a full log, not on the main thread | about 150 / 60 ms | Mac |
+
+On the phone: not measured yet.
+
+**Found by the reviews of this step**, each now held by a test: codes from number pads were learned; a full field that refuses letters lost
+the word before them; delete after sending a message could send it again; what the app deleted came back from the keyboard's own folder; a tap a
+little above the top row picked a suggestion; changing one's mind taught that a right correction was wrong; every new word took 6 ms once 20,000
+were learned.
+
+### The sentence model, and why its first numbers were wrong
+
+A small network (mmBERT-small, 67 MB, trained further for this) reads the sentence once the next word is finished and may choose again among the
+engine's own readings of the word before. The first one was measured at 1 to 2 points more words right. On the phone it changed next to nothing,
+and it turned "don't" into "dont".
+
+Both faults were in our simulated typing, so no measurement could show them:
+
+- Every sentence was typed into an **empty field**. After another sentence, the model looked at the wrong place in the text.
+- Every **apostrophe was typed**. So the model learned that somebody who types "dont" means it. In sentences with contractions typed as people
+  type them, it made English worse: 83.8 % of words right, 87.9 % without it.
+
+Now the bench types after another sentence, and has suites with apostrophes and hyphens left out. The model leaves alone what got an apostrophe or
+a hyphen, and is being trained further on sentences typed without apostrophes. Keyboard health counts what it changes on the phone and how often that is
+taken back, which is the measurement that counts.
+
+With step 38,000 of the training, on the tuning half, simulated typing with real people's taps, after another sentence:
+
+| Words right | Without the model | With it | Words |
+|---|---|---|---|
+| Romanian | 90.7 % | 93.2 % | 2,780 |
+| Mixed | 91.3 % | 92.7 % | 3,081 |
+| English sentences with contractions, typed without apostrophes | 87.9 % | 89.8 % | 1,078 |
+
+Of words typed right it breaks as many as without it: 4.0 in 1,000 in Romanian (3,460 words), 1.3 in English (3,741).
+
+- **It reads ahead**, beside the ranking after each letter, so that the space finds its answer: at eight letters a second a space waited 0.07 ms
+  for it (simulator), where the work itself takes about 11 ms (Mac).
+- **Hyphens left out come back**: "nam vazut" is "n-am văzut", "intrun" is "într-un", "oamenii sau adunat" is "oamenii s-au adunat". Before, "nam" became
+  "am", which says the opposite. In sentences with such words, never tuned on, simulated typing with real people's taps: Romanian 74.5 % to 83.3 % of
+  words right (1,185 words), mixed 81.7 % to 83.4 %. It costs 3 more changed words in 5,500 typed right (3.6 to 4.2 in 1,000), and none in
+  English.
+  Known: "copiii sau dus" becomes "copiii sau duș", since "dus" gets its accent before "sau" is looked at again.
+- **A button takes back a correction** also after more was typed, one at a time, the last first.
+
+### The look, meanwhile
+
+- **Two rings**: "Ripple", slower now, and "Ring", a narrow band whose colors run through each key and which fades out as it goes.
+- **A pressed key sinks by three quarters of a point**, not by a share of its size: light came through around the space bar when it was held.
+- **A few letters of one's own on the space bar**, which the light passes under.
+- **The light ends at the plate**, at once, with round corners where it meets the edge. It once shone into the suggestions.
+- **One knock for each press.** Two, a few hundredths of a second apart, are what a real switch does, and feel like two haptics on glass. Tactile is
+  round, clicky as sharp as the phone can.

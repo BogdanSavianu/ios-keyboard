@@ -28,7 +28,11 @@ public struct TextState: Hashable, Sendable {
     /// The tails of the states since the host last confirmed one, oldest first: what a late report may still show.
     private var unconfirmed: [Remembered] = []
 
+    /// Ours: the time of the edit that is made now.
+    var time = 0.0
+
     private struct Remembered: Hashable, Sendable {
+        var time: Double
         var tail: String
         var after: String?
         var selected: String
@@ -110,10 +114,31 @@ public struct TextState: Hashable, Sendable {
         return .changed
     }
 
+    /// Ours: how long ago the oldest edit was made that the host does not show, nil when it shows them all, and infinite when it
+    /// shows something else. What was confirmed long ago is let go of: a host need not report our own edits.
+    mutating func missing(before host: String?, after hostAfter: String?, selected hostSelected: String?, now: Double) -> Double? {
+        guard isKnown else { return .infinity }
+        let (host, hostSelected) = (host ?? "", hostSelected ?? "")
+        if hostSelected == selected, Self.agree(host, before, reach: reach), Self.agree(after: hostAfter, after) {
+            unconfirmed.removeAll { now - $0.time > 0.5 }
+            return nil
+        }
+        let shown = unconfirmed.first {
+            Self.agree(host, $0.tail, reach: $0.reach) && Self.agree(after: hostAfter, $0.after) && hostSelected == $0.selected
+        }
+        return shown.map { now - $0.time } ?? .infinity
+    }
+
+    /// Nothing before the caret may be replaced any more.
+    mutating func disown() { owned = 0 }
+
+    /// No report can be late any more.
+    mutating func forgetEdits() { unconfirmed = [] }
+
     private mutating func remember() {
         unconfirmed.append(
             Remembered(
-                tail: String(before.suffix(Self.window)), after: after.map { String($0.prefix(Self.window)) },
+                time: time, tail: String(before.suffix(Self.window)), after: after.map { String($0.prefix(Self.window)) },
                 selected: selected, reach: reach))
     }
 

@@ -8,17 +8,21 @@ import UIKit
 /// The light over the keys. It is drawn on a thread of its own, as often as the screen can show it, so the main thread only
 /// says which key was pressed. While nothing moves, nothing is drawn.
 final class LightPlayer {
-    let layer = CAMetalLayer()
-    private let loop: LightLoop
+    /// Where the light is. What it is drawn on lies in here only while there is light.
+    let layer = CALayer()
+    private var canvas: CAMetalLayer?
+    private var dots = CGSize.zero
+    private let loop = LightLoop()
     private var phase = Double.random(in: 0..<1)
     private var made: Made?
+    private var leaving: Task<Void, Never>?
     /// Whether a held key gets smaller.
     var shrinks = true
 
     /// How long the background goes on after the last key.
     nonisolated static let rest = 10.0
-    /// How large a key is while it is held.
-    nonisolated static let held = 0.965
+    /// How much smaller a key is while it is held, on each side, in points. A share of its size would leave a wide rim around space.
+    nonisolated static let sinking = 0.75
     nonisolated static let rising = 0.14
 
     private struct Made: Equatable {
@@ -30,13 +34,16 @@ final class LightPlayer {
         var scale: Double
     }
 
+    /// How long after the last light its pictures are let go of, in seconds.
+    private static let patience = 3.0
+    /// How many pictures the screen and the drawing pass to each other: 3, or 2 to save one.
+    static var pictures = 3
+
     init() {
-        layer.isOpaque = false
-        layer.pixelFormat = LightDrawing.format
-        layer.colorspace = CGColorSpace(name: CGColorSpace.displayP3)
-        layer.actions = ["contents": NSNull(), "bounds": NSNull(), "position": NSNull(), "hidden": NSNull()]
-        loop = LightLoop(layer)
-        loop.start()
+        layer.actions = ["bounds": NSNull(), "position": NSNull(), "hidden": NSNull(), "sublayers": NSNull()]
+        loop.start { [weak self] in
+            Task { @MainActor in self?.leaveSoon() }
+        }
     }
 
     isolated deinit { loop.finish() }
@@ -51,42 +58,111 @@ final class LightPlayer {
         guard made != self.made else { return }
         let (sameKeys, sameLight) = (made.shown == self.made?.shown, settings == self.made?.settings)
         self.made = made
-        layer.contentsScale = scale
         layer.frame = CGRect(origin: .zero, size: size)
-        let dots = CGSize(width: (size.width * scale).rounded(), height: (size.height * scale).rounded())
-        if layer.drawableSize != dots { layer.drawableSize = dots }
+        dots = CGSize(width: (size.width * scale).rounded(), height: (size.height * scale).rounded())
+        fit()
         let items = grid.rows.flatMap { $0 }
+        let shape = Look.shape(material, metrics)
         let keys = zip(items, prints).map { item, print in
-            LitKeys.Key(
+            var key = LitKeys.Key(
                 frame: Rect(x: item.frame.x, y: item.frame.y + top, width: item.frame.width, height: item.frame.height),
-                shine: Look.shine(material, isDark: theme.isDark, isColored: theme.isColored(item.key, on: shown.request.layer)),
+                shine: Look.shine(
+                    material, isDark: theme.isDark, isColored: theme.isColored(item.key, on: shown.request.layer),
+                    isRing: settings.press == .ring),
                 print: print)
+            if print.corner != nil {
+                // Somebody's own word is there for the light, on a colored key too.
+                key.shine.print = 1
+                key.place = print.place(
+                    on: CGSize(width: item.frame.width - 2 * shape.side, height: item.frame.height - shape.top - shape.bottom))
+            }
+            return key
         }
+        let plate = Caps.plate(under: items.map { CGRect($0.frame) }, in: CGSize(width: size.width, height: size.height - top)) ?? .zero
         loop.use(
             LitKeys(
-                keys: keys, field: LightField(settings, on: grid), size: size, shape: Look.shape(material, metrics),
+                keys: keys, field: LightField(settings, on: grid), size: size, plate: plate.offsetBy(dx: 0, dy: top),
+                plateRadius: metrics.cornerRadius + Caps.plateCorner, shape: shape,
                 radius: metrics.cornerRadius, isDark: theme.isDark), sameKeys: sameKeys)
         // A light just chosen is to be seen.
-        if !sameLight { loop.keepMoving() }
+        if !sameLight { keepMoving() }
     }
 
-    /// iOS keeps three pictures of the light, and they count as the keyboard's memory: each at most 4 MB. Folded that is every
-    /// dot of the screen, open five in six of them across.
+    // MARK: What it is drawn on
+
+    /// iOS keeps three pictures of the light, 12 MB in all, for as long as this layer is there. So it is there only when needed.
+    private func open() {
+        leaving?.cancel()
+        leaving = nil
+        guard canvas == nil, made != nil else { return }
+        let canvas = CAMetalLayer()
+        canvas.isOpaque = false
+        canvas.pixelFormat = LightDrawing.format
+        canvas.colorspace = CGColorSpace(name: CGColorSpace.displayP3)
+        canvas.maximumDrawableCount = Self.pictures
+        canvas.actions = ["contents": NSNull(), "bounds": NSNull(), "position": NSNull()]
+        self.canvas = canvas
+        fit()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        layer.addSublayer(canvas)
+        CATransaction.commit()
+        loop.draw(on: LightLoop.Canvas(layer: canvas))
+    }
+
+    private func close() {
+        leaving?.cancel()
+        leaving = nil
+        guard let canvas else { return }
+        loop.draw(on: nil)
+        canvas.removeFromSuperlayer()
+        self.canvas = nil
+    }
+
+    private func fit() {
+        guard let canvas, let made else { return }
+        canvas.contentsScale = made.scale
+        canvas.frame = CGRect(origin: .zero, size: made.size)
+        if canvas.drawableSize != dots { canvas.drawableSize = dots }
+    }
+
+    /// The last picture had no light in it. A pause between two words is no reason to begin anew.
+    private func leaveSoon() {
+        guard canvas != nil, leaving == nil else { return }
+        leaving = Task { [weak self] in
+            guard (try? await Task.sleep(for: .seconds(Self.patience))) != nil, let self, !Task.isCancelled else { return }
+            leaving = nil
+            if loop.isDark { close() }
+        }
+    }
+
+    var hasCanvas: Bool { canvas != nil }
+
+    /// The pictures of the light count as the keyboard's memory: each at most 4 MB. Folded that is every dot of the screen, open
+    /// five in six of them across.
     static func scale(of size: CGSize, on screen: Double) -> Double {
         min(screen, (1_048_576 / max(size.width * size.height, 1)).squareRoot())
     }
 
     func press(_ key: Int, at now: Double = CACurrentMediaTime()) {
+        if let light = made?.settings, light.press != .off, light.strength > 0 { open() }
         phase = (phase + 0.618_034).truncatingRemainder(dividingBy: 1)
         loop.press(Press(key: key, time: now, phase: phase), shrinks: shrinks)
     }
 
     func rise(_ key: Int, at now: Double = CACurrentMediaTime()) { loop.rise(key, at: now) }
 
-    func stop() { loop.stop() }
+    /// - Parameter forgets: nobody sees it any more, so what it is drawn on goes too.
+    func stop(forgets: Bool = false) {
+        loop.stop()
+        if forgets { close() }
+    }
 
     /// The background goes on for a while.
-    func keepMoving() { loop.keepMoving() }
+    func keepMoving() {
+        if let light = made?.settings, light.background != .off, light.strength > 0 { open() }
+        loop.keepMoving()
+    }
 
     var isPlaying: Bool { loop.hasPresses }
 
@@ -99,7 +175,7 @@ final class LightPlayer {
     func picture(_ presses: [Press], at time: Double) -> CGImage? {
         guard let keys = loop.keys, let drawing = LightDrawing() else { return nil }
         let glow = keys.field.light(presses, at: time, background: time)
-        return drawing.picture(keys, glow: glow, width: Int(layer.drawableSize.width), height: Int(layer.drawableSize.height))
+        return drawing.picture(keys, glow: glow, width: Int(dots.width), height: Int(dots.height))
     }
 }
 
@@ -108,6 +184,9 @@ nonisolated struct LightWatch: Sendable {
     /// Pictures drawn one right after the other, and those that came more than half a frame late.
     private(set) var pictures = 0
     private(set) var late = 0
+    /// Those within a second of a press, and the time they took, in seconds.
+    private(set) var quick = 0
+    private(set) var quickTime = 0.0
     /// From each press until the first picture with its light is on the screen, in milliseconds.
     private(set) var waits: [Double] = []
     /// What drawing took of our time, in milliseconds, without the graphics chip's part.
@@ -127,6 +206,7 @@ nonisolated struct LightWatch: Sendable {
             // The simulator's screen has 60 pictures a second. It shows only about 40 of Metal's, also when they are empty: see how
             // many are late on the phone.
             if time - last > max(frame, 1.0 / 60) * 1.5 { late += 1 }
+            if let newest, last > newest, time - newest < 1 { (quick, quickTime) = (quick + 1, quickTime + time - last) }
         }
         if let newest, newest > seen {
             seen = newest
@@ -147,29 +227,33 @@ private nonisolated final class LightLoop: NSObject, CAMetalDisplayLinkDelegate,
         var movesUntil = 0.0
         var isStopped = false
         var isDone = false
+        /// The last picture had no light in it, and none is wanted.
+        var isDark = true
+        var canvas: Canvas?
         var watch = LightWatch()
     }
 
+    /// Handed from the main thread, which only gives it its place, to the light's, which draws on it.
+    struct Canvas: @unchecked Sendable { var layer: CAMetalLayer }
+
     private let state = Mutex(State())
-    private let layer: CAMetalLayer
     private var thread: Thread?
+    private var wentDark: @Sendable () -> Void = {}
 
     // Only on the light's thread.
     private var drawing: LightDrawing?
     private var link: CAMetalDisplayLink?
+    private var canvas: CAMetalLayer?
     /// The background's own time, which stands still at rest and goes on from there.
     private var clock = 0.0
     private var pace = 0.0
     private var last = 0.0
 
-    init(_ layer: CAMetalLayer) {
-        self.layer = layer
-        super.init()
-    }
-
     // MARK: From the main thread
 
-    func start() {
+    /// - Parameter wentDark: called on the light's thread after a picture without light, when no other follows.
+    func start(_ wentDark: @escaping @Sendable () -> Void) {
+        self.wentDark = wentDark
         let thread = Thread { [self] in run() }
         thread.name = "light"
         thread.qualityOfService = .userInteractive
@@ -187,8 +271,16 @@ private nonisolated final class LightLoop: NSObject, CAMetalDisplayLinkDelegate,
         wake()
     }
 
+    func draw(on canvas: Canvas?) {
+        state.withLock { ($0.canvas, $0.isDark) = (canvas, canvas == nil) }
+        wake()
+    }
+
+    var isDark: Bool { state.withLock { $0.isDark } }
+
     func press(_ press: Press, shrinks: Bool) {
         state.withLock {
+            $0.isDark = false
             if shrinks { $0.held[press.key] = .some(nil) }
             $0.movesUntil = press.time + LightPlayer.rest
             guard let field = $0.keys?.field, field.settings.press != .off, field.settings.strength > 0 else { return }
@@ -239,28 +331,41 @@ private nonisolated final class LightLoop: NSObject, CAMetalDisplayLinkDelegate,
         RunLoop.current.add(NSMachPort(), forMode: .default)
         // Without Metal there is no light, and the keys work as ever.
         drawing = LightDrawing()
-        guard let drawing else {
-            while !state.withLock({ $0.isDone }) { RunLoop.current.run(mode: .default, before: .distantFuture) }
-            return
-        }
-        layer.device = drawing.device
-        let link = CAMetalDisplayLink(metalLayer: layer)
+        go()
+        while !state.withLock({ $0.isDone }) { RunLoop.current.run(mode: .default, before: .distantFuture) }
+        link?.invalidate()
+        (link, canvas) = (nil, nil)
+    }
+
+    private func use(_ canvas: CAMetalLayer?, _ drawing: LightDrawing) {
+        guard canvas !== self.canvas else { return }
+        link?.invalidate()
+        (link, self.canvas) = (nil, canvas)
+        guard let canvas else { return }
+        canvas.device = drawing.device
+        let link = CAMetalDisplayLink(metalLayer: canvas)
         link.delegate = self
         // A picture takes about half a millisecond, so it can be on the screen one frame later rather than two.
         link.preferredFrameLatency = 1
+        link.preferredFrameRateRange = Self.fast
         link.isPaused = true
         link.add(to: .current, forMode: .default)
         self.link = link
-        go()
-        while !state.withLock({ $0.isDone }) { RunLoop.current.run(mode: .default, before: .distantFuture) }
-        link.invalidate()
-        self.link = nil
     }
 
+    /// The most iOS gives. Asked for before the first picture: left alone a link may begin at 60, and
+    /// the ring's first pictures are its fastest.
+    private static let fast = CAFrameRateRange(minimum: 80, maximum: 120, preferred: 120)
+    private static let slow = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
+
     @objc private func go() {
-        guard let link, let drawing else { return }
-        let (keys, isStopped) = state.withLock { ($0.isNew ? $0.keys : nil, $0.isStopped) }
+        guard let drawing else { return }
+        let (keys, isStopped, canvas, pressed) = state.withLock { ($0.isNew ? $0.keys : nil, $0.isStopped, $0.canvas, $0.presses.last?.time) }
         if let keys { drawing.prepare(keys) }
+        use(canvas?.layer, drawing)
+        guard let link else { return }
+        // The last picture may have set the slow rate, and the next one would come at it.
+        if let pressed, CACurrentMediaTime() - pressed < 1, link.preferredFrameRateRange != Self.fast { link.preferredFrameRateRange = Self.fast }
         if link.isPaused, !isStopped {
             last = 0
             link.isPaused = false
@@ -272,6 +377,7 @@ private nonisolated final class LightLoop: NSObject, CAMetalDisplayLinkDelegate,
         let now = state.withLock { state in
             state.isNew = false
             state.watch.note(time, last: last, newest: state.presses.last?.time, frame: 1 / Double(link.preferredFrameRateRange.maximum))
+            for i in state.presses.indices where state.presses[i].seen == nil { state.presses[i].seen = max(time, state.presses[i].time) }
             state.held = state.held.filter { $0.value.map { time - $0 < LightPlayer.rising } ?? true }
             return state
         }
@@ -285,18 +391,23 @@ private nonisolated final class LightLoop: NSObject, CAMetalDisplayLinkDelegate,
         let isPlaying = now.presses.contains { time - $0.time < field.pressDuration }
         let glow = field.light(isPlaying ? now.presses : [], at: time, background: clock)
         // The rings are fast. What glows on after them is slow.
-        let rate: Float = now.presses.last.map { time - $0.time < 1 } ?? false ? 120 : 60
-        if link.preferredFrameRateRange.maximum != rate {
-            link.preferredFrameRateRange = CAFrameRateRange(minimum: rate / 2, maximum: rate, preferred: rate)
-        }
+        let rate = now.presses.last.map { time - $0.time < 1 } ?? false ? Self.fast : Self.slow
+        if link.preferredFrameRateRange != rate { link.preferredFrameRateRange = rate }
         guard let buffer = drawing.queue.makeCommandBuffer() else { return }
-        drawing.draw(keys, glow: glow, sizes: now.held.mapValues { Self.size($0, at: time) }, into: update.drawable.texture, with: buffer)
+        drawing.draw(keys, glow: glow, down: now.held.mapValues { Self.down($0, at: time) }, into: update.drawable.texture, with: buffer)
         buffer.present(update.drawable)
         buffer.commit()
         state.withLock { $0.watch.drew(CACurrentMediaTime() - start) }
         // This picture stays on the screen.
         if !isPlaying, !moves, now.held.values.allSatisfy({ $0 == nil }) {
-            state.withLock { if !$0.isNew, $0.presses.count == now.presses.count { link.isPaused = true } }
+            let isDark = !glow.contains { $0.w > 0 }
+            let rests = state.withLock {
+                guard !$0.isNew, $0.presses.count == now.presses.count, $0.presses.last == now.presses.last else { return false }
+                link.isPaused = true
+                $0.isDark = isDark
+                return isDark
+            }
+            if rests { wentDark() }
         }
     }
 
@@ -310,10 +421,10 @@ private nonisolated final class LightLoop: NSObject, CAMetalDisplayLinkDelegate,
     }
 
     /// The same curve as the key's own picture has.
-    private static func size(_ risen: Double?, at time: Double) -> Float {
-        guard let risen else { return Float(LightPlayer.held) }
+    private static func down(_ risen: Double?, at time: Double) -> Float {
+        guard let risen else { return 1 }
         let share = min(max((time - risen) / LightPlayer.rising, 0), 1)
-        return Float(LightPlayer.held + (1 - LightPlayer.held) * (1 - (1 - share) * (1 - share)))
+        return Float((1 - share) * (1 - share))
     }
 }
 

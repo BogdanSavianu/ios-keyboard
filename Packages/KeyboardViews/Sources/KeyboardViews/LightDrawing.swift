@@ -10,11 +10,16 @@ nonisolated struct LitKeys: Sendable {
         var frame: Rect
         var shine: Look.Shine
         var print: Print
+        /// Where the print's middle is, from the middle of the key's flat top.
+        var place = CGPoint.zero
     }
 
     var keys: [Key]
     var field: LightField
     var size: CGSize
+    /// What the keys stand on, and its corners. There is no light outside it.
+    var plate: CGRect
+    var plateRadius: Double
     var shape: Look.Shape
     var radius: Double
     var isDark: Bool
@@ -40,14 +45,15 @@ nonisolated final class LightDrawing {
         var scale, radius: Float
         var inset: SIMD4<Float>
         var printSize: SIMD2<Float>
-        var isDark, reach: Float
+        var isDark, reach, even, plateRadius: Float
+        var plate: SIMD4<Float>
     }
 
     private struct Key {
         var frame, light, shine: SIMD4<Float>
-        var size: Float
+        var down: Float
         var print: Int32
-        var unused = SIMD2<Float>()
+        var place: SIMD2<Float>
     }
 
     init?() {
@@ -81,11 +87,11 @@ nonisolated final class LightDrawing {
 
     /// Fetches the shapes of these prints, so that a press never waits for one.
     func prepare(_ keys: LitKeys) {
-        for key in keys.keys where key.print.content != .none { _ = place(of: key.print) }
+        for key in keys.keys where !key.print.isEmpty { _ = place(of: key.print) }
     }
 
-    /// - Parameter sizes: how large each key is while it goes down and comes up, 1 at rest.
-    func draw(_ keys: LitKeys, glow: [Glow], sizes: [Int: Float], into texture: any MTLTexture, with buffer: any MTLCommandBuffer) {
+    /// - Parameter down: how far down each key is held, 1 being all the way.
+    func draw(_ keys: LitKeys, glow: [Glow], down: [Int: Float], into texture: any MTLTexture, with buffer: any MTLCommandBuffer) {
         let pass = MTLRenderPassDescriptor()
         pass.colorAttachments[0].texture = texture
         pass.colorAttachments[0].loadAction = .clear
@@ -100,13 +106,17 @@ nonisolated final class LightDrawing {
             radius: Float(keys.radius),
             inset: SIMD4(Float(keys.shape.side), Float(keys.shape.top), Float(keys.shape.bottom), Float(Look.printLift)),
             printSize: SIMD2(Float(Self.printSize.width), Float(Self.printSize.height)), isDark: keys.isDark ? 1 : 0,
-            reach: Float(smallest * 0.5))
+            // Ring: a wide soft haze on the plate, as in the reference, so the band reads as light moving under the keys.
+            reach: Float(smallest * (keys.field.settings.press == .ring ? 0.6 : 0.5)),
+            even: keys.field.settings.press == .ring ? 1 : 0, plateRadius: Float(keys.plateRadius),
+            plate: SIMD4(Float(keys.plate.midX), Float(keys.plate.midY), Float(keys.plate.width / 2), Float(keys.plate.height / 2)))
         let items = zip(keys.keys, glow).enumerated().map { place, item in
             let (key, light) = item
             return Key(
                 frame: SIMD4(Float(key.frame.x), Float(key.frame.y), Float(key.frame.width), Float(key.frame.height)), light: light,
                 shine: SIMD4(Float(key.shine.gap), Float(key.shine.sides), Float(key.shine.cap), Float(key.shine.print)),
-                size: sizes[place] ?? 1, print: key.print.content != .none ? Int32(self.place(of: key.print)) : -1)
+                down: Float(LightPlayer.sinking) * (down[place] ?? 0), print: key.print.isEmpty ? -1 : Int32(self.place(of: key.print)),
+                place: SIMD2(Float(key.place.x), Float(key.place.y)))
         }
         let length = MemoryLayout<Key>.stride * items.count
         guard let data = device.makeBuffer(bytes: items, length: length) else { return }
@@ -132,7 +142,7 @@ nonisolated final class LightDrawing {
         descriptor.usage = [.renderTarget, .shaderRead]
         descriptor.storageMode = .shared
         guard let texture = device.makeTexture(descriptor: descriptor), let buffer = queue.makeCommandBuffer() else { return nil }
-        draw(keys, glow: glow, sizes: [:], into: texture, with: buffer)
+        draw(keys, glow: glow, down: [:], into: texture, with: buffer)
         buffer.commit()
         buffer.waitUntilCompleted()
         var bytes = [UInt8](repeating: 0, count: width * height * 4)

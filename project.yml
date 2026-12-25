@@ -55,7 +55,12 @@ targets:
   KeyboardExtension:
     type: app-extension
     platform: iOS
-    sources: [Keyboard]
+    sources:
+      - Keyboard
+      # Built by Tools/model, not in git: without it the keyboard corrects as before.
+      - path: build/model/sentence.model
+        buildPhase: resources
+        optional: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.savianu.keyboard.extension
@@ -76,12 +81,14 @@ targets:
             IsASCIICapable: true
             PrefersRightToLeft: false
             PrimaryLanguage: ro-RO
-            RequestsOpenAccess: false
+            # Only for haptics, and so that the app can show what was learned. Everything else works without.
+            RequestsOpenAccess: true
     entitlements:
       path: Keyboard/Keyboard.entitlements
       properties: { com.apple.security.application-groups: [$(APP_GROUP)] }
     dependencies:
       - { package: KeyboardModel, product: KeyboardModel }
+      - { package: KeyboardModel, product: KeyboardWords }
       - { package: KeyboardViews, product: KeyboardViews }
       - { package: iikb, product: KeyboardCore }
   KeyboardTests:
@@ -97,6 +104,7 @@ targets:
     dependencies:
       - target: KeyboardApp
       - { package: KeyboardModel, product: KeyboardModel }
+      - { package: KeyboardModel, product: KeyboardWords }
       - { package: KeyboardViews, product: KeyboardViews }
       - { package: iikb, product: KeyboardCore }
 schemes:

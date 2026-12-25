@@ -1,11 +1,12 @@
 /// What a press does to the light.
 public enum PressEffect: String, Codable, CaseIterable, Sendable {
-    case off, ripple, burst, key, cross, row, heat
+    case off, ripple, ring, burst, key, cross, row, heat
 
     public var title: String {
         switch self {
         case .off: "Off"
         case .ripple: "Ripple"
+        case .ring: "Ring"
         case .burst: "Burst"
         case .key: "Single key"
         case .cross: "Crosshair"
@@ -43,11 +44,12 @@ public enum BackgroundEffect: String, Codable, CaseIterable, Sendable {
 }
 
 public enum Palette: String, Codable, CaseIterable, Sendable {
-    case spectrum, sunset, ember, forest, ocean, aurora, candy, ice, white, custom
+    case spectrum, cool, sunset, ember, forest, ocean, aurora, candy, ice, white, custom
 
     public var title: String {
         switch self {
         case .spectrum: "Rainbow"
+        case .cool: "Cool"
         case .sunset: "Sunset"
         case .ember: "Ember"
         case .forest: "Forest"
@@ -64,6 +66,8 @@ public enum Palette: String, Codable, CaseIterable, Sendable {
     public func stops(custom: Tint) -> [Tint] {
         switch self {
         case .spectrum: [0xFF2A3C, 0xFF8A00, 0xFFD400, 0x1EEB5A, 0x00D5FF, 0x2F62FF, 0xB036FF, 0xFF2FA8].map { Tint($0) }
+        // Deep green to violet and back, without passing through red.
+        case .cool: [0x0E8A3E, 0x22C25E, 0x1FD8C0, 0x3A86FF, 0x8C5BFF, 0x3A86FF, 0x1FD8C0, 0x1BA34F].map { Tint($0) }
         case .sunset: [0xFF5E3A, 0xFF9A3C, 0xFF3D81, 0x8A3DFF].map { Tint($0) }
         case .ember: [0xFF2200, 0xFF6A00, 0xFFB300, 0xFF3C00].map { Tint($0) }
         case .forest: [0x1FD65F, 0xA6E22E, 0x00B08B, 0x3DFF9E].map { Tint($0) }

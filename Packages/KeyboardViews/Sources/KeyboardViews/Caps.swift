@@ -2,7 +2,7 @@ import KeyboardCore
 import KeyboardModel
 import UIKit
 
-/// Everything one key's picture depends on.
+/// Everything one key's pictures depend on.
 struct Cap: Hashable {
     var size: CGSize
     var print: Print
@@ -14,24 +14,76 @@ struct Cap: Hashable {
     var shape: Look.Shape
     var isDark: Bool
     var radius: Double
+
+    /// The key without its print: the same for most letters.
+    fileprivate var blank: Cap {
+        var blank = self
+        (blank.print, blank.isDimmed, blank.colors.legend) = (.none, false, colors.cap)
+        return blank
+    }
+
+    fileprivate var legend: Legend {
+        Legend(print: print, color: colors.legend, alpha: isDimmed ? 0.4 : print.corner != nil ? 0.5 : 1)
+    }
+
+    /// The flat top, where the print is.
+    fileprivate var face: CGRect {
+        CGRect(origin: .zero, size: size)
+            .inset(by: UIEdgeInsets(top: shape.top, left: shape.side, bottom: shape.bottom, right: shape.side))
+    }
+
+    fileprivate struct Legend: Hashable {
+        var print: Print
+        var color: Tint
+        var alpha: Double
+    }
 }
 
-/// Draws the keys once each, as they are without light, and keeps the pictures.
+/// Draws the keys once each, as they are without light, and keeps the pictures. A key and its print are two pictures: whole keys
+/// for all letters in both sizes took 5 MB, and more on the open phone.
 struct Caps {
-    private var pictures: [Cap: CGImage] = [:]
-    var scale = 3.0 { didSet { if scale != oldValue { pictures = [:] } } }
+    private var blanks: [Cap: CGImage] = [:]
+    private var prints: [Cap.Legend: CGImage] = [:]
+    var scale = 3.0 { didSet { if scale != oldValue { (blanks, prints) = ([:], [:]) } } }
 
-    mutating func picture(of cap: Cap) -> CGImage? {
-        if let made = pictures[cap] { return made }
-        let made = draw(cap)
-        pictures[cap] = made
+    mutating func blank(of cap: Cap) -> CGImage? {
+        let blank = cap.blank
+        if let made = blanks[blank] { return made }
+        let made = draw(blank)
+        blanks[blank] = made
         return made
     }
 
-    /// Keeps only these. The letters stay in both sizes, so shift never waits for them.
-    mutating func keep(_ wanted: Set<Cap>) { pictures = pictures.filter { wanted.contains($0.key) } }
+    /// The print, and where it is on the key.
+    mutating func print(of cap: Cap) -> (picture: CGImage, frame: CGRect)? {
+        let legend = cap.legend
+        guard !legend.print.isEmpty, let picture = prints[legend] ?? draw(legend) else { return nil }
+        prints[legend] = picture
+        let (face, at) = (cap.face, cap.print.place(on: cap.face.size))
+        let size = CGSize(width: Double(picture.width) / scale, height: Double(picture.height) / scale)
+        // On whole dots, or the letters would be soft.
+        func whole(_ value: Double) -> Double { (value * scale).rounded() / scale }
+        return (
+            picture,
+            CGRect(origin: CGPoint(x: whole(face.midX + at.x - size.width / 2), y: whole(face.midY + at.y - size.height / 2)), size: size)
+        )
+    }
 
-    func has(_ cap: Cap) -> Bool { pictures[cap] != nil }
+    /// Keeps only these. The letters stay in both sizes, so shift never waits for them.
+    mutating func keep(_ wanted: Set<Cap>) {
+        let (keys, legends) = (Set(wanted.map(\.blank)), Set(wanted.map(\.legend)))
+        blanks = blanks.filter { keys.contains($0.key) }
+        prints = prints.filter { legends.contains($0.key) }
+    }
+
+    func has(_ cap: Cap) -> Bool { blanks[cap.blank] != nil && (cap.print.isEmpty || prints[cap.legend] != nil) }
+
+    private func draw(_ legend: Cap.Legend) -> CGImage? {
+        guard let image = legend.print.image(legend.color.ui.withAlphaComponent(legend.alpha)) else { return nil }
+        let format = UIGraphicsImageRendererFormat()
+        (format.scale, format.opaque, format.preferredRange) = (scale, false, .standard)
+        return UIGraphicsImageRenderer(size: image.size, format: format).image { _ in image.draw(at: .zero) }.cgImage
+    }
 
     private func draw(_ cap: Cap) -> CGImage? {
         let format = UIGraphicsImageRendererFormat()
@@ -39,8 +91,7 @@ struct Caps {
         format.opaque = false
         format.preferredRange = .standard
         let bounds = CGRect(origin: .zero, size: cap.size)
-        let (shape, colors) = (cap.shape, cap.colors)
-        let face = bounds.inset(by: UIEdgeInsets(top: shape.top, left: shape.side, bottom: shape.bottom, right: shape.side))
+        let (shape, colors, face) = (cap.shape, cap.colors, cap.face)
         return UIGraphicsImageRenderer(size: cap.size, format: format).image { context in
             let context = context.cgContext
             // The sides fall away from the top, darkest at the foot.
@@ -52,8 +103,29 @@ struct Caps {
                 !isWhite
                 ? [(colors.cap.mixed(with: .black, deep * 0.45), 0), (colors.cap.mixed(with: .black, deep * 0.64), foot), (colors.cap.mixed(with: .black, deep), 1)]
                 : [(colors.cap.mixed(with: Self.shade, 0.16), 0), (colors.cap.mixed(with: Self.shade, 0.26), foot), (colors.cap.mixed(with: Self.shade, 0.62), 1)]
-            fill(context, UIBezierPath(roundedRect: bounds, cornerRadius: cap.radius), sides, alpha: cap.opacity)
             let top = UIBezierPath(roundedRect: face, cornerRadius: max(cap.radius - shape.side * 0.8, 2))
+            if isWhite, cap.opacity == 1 {
+                // White keys: a light base with a sharp darker edge and a lip at the foot, and a flat, nearly white top.
+                let outline = UIBezierPath(roundedRect: bounds, cornerRadius: cap.radius)
+                fill(context, outline, [(colors.cap.mixed(with: Self.shade, 0.54), 0), (colors.cap.mixed(with: Self.shade, 0.64), 1)], alpha: 1)
+                let line = 0.7
+                let lip = max(3.5 * shape.bottom / 8, 1.5)
+                let base = bounds.inset(by: UIEdgeInsets(top: 0, left: line, bottom: lip, right: line))
+                fill(context, UIBezierPath(roundedRect: base, cornerRadius: max(cap.radius - line, 1)), [(colors.cap.mixed(with: Self.shade, 0.3), 0), (colors.cap.mixed(with: Self.shade, 0.32), 1)], alpha: 1)
+                fill(context, top, [(colors.cap.mixed(with: Self.shade, 0.01), 0), (colors.cap.mixed(with: Self.shade, 0.1), 1)], alpha: 1)
+                return
+            }
+            if cap.isDark, cap.opacity == 1, colors.cap.luminance < 0.05 {
+                // Dark keys: a base hardly darker than the top, which runs into it at the foot, and under it a thin dark lip. No bright
+                // edge: what shows the key's shape is the light around it.
+                let outline = UIBezierPath(roundedRect: bounds, cornerRadius: cap.radius)
+                fill(context, outline, [(colors.cap.mixed(with: .black, 0.36), 0), (colors.cap.mixed(with: .black, 0.36), 0.93), (colors.cap.mixed(with: .black, 0.56), 1)], alpha: 1)
+                let base = bounds.inset(by: UIEdgeInsets(top: 0, left: 0, bottom: max(3 * shape.bottom / 8, 1.5), right: 0))
+                fill(context, UIBezierPath(roundedRect: base, cornerRadius: cap.radius), [(colors.cap.mixed(with: .black, 0.18), 0), (colors.cap.mixed(with: .black, 0.21), 1)], alpha: 1)
+                fill(context, top, [(colors.cap.mixed(with: .white, 0.02), 0), (colors.cap.mixed(with: .black, 0.16), 1)], alpha: 1)
+                return
+            }
+            fill(context, UIBezierPath(roundedRect: bounds, cornerRadius: cap.radius), sides, alpha: cap.opacity)
             if cap.opacity < 1 {
                 context.saveGState()
                 top.addClip()
@@ -78,7 +150,6 @@ struct Caps {
                     gradient, start: CGPoint(x: 0, y: face.minY), end: CGPoint(x: 0, y: face.minY + cap.radius), options: [])
             }
             context.restoreGState()
-            cap.print.draw(colors.legend.ui.withAlphaComponent(cap.isDimmed ? 0.4 : 1), in: face)
             if let ground = cap.ground {
                 ground.ui.setFill()
                 UIBezierPath(roundedRect: bounds, cornerRadius: cap.radius).fill(with: .destinationOver, alpha: 1)
@@ -101,7 +172,18 @@ struct Caps {
         context.restoreGState()
     }
 
-    /// The soft shadow all keys throw on what is under them. It has no edge of its own, so the keyboard has none either.
+    /// The plate the keys stand on, a little larger than they reach. The light ends where it does.
+    static func plate(under frames: [CGRect], in size: CGSize) -> CGRect? {
+        guard let first = frames.first else { return nil }
+        return frames.reduce(first) { $0.union($1) }.inset(by: UIEdgeInsets(top: -6, left: -4, bottom: -6, right: -4))
+            .intersection(CGRect(origin: .zero, size: size))
+    }
+
+    /// How much rounder the plate is than the keys, in points.
+    static let plateCorner = 6.0
+
+    /// The soft shadow all keys throw on what is under them. It has no edge of its own, so the keyboard has none either. It goes on
+    /// a little under each key, or a key held down, which is smaller, would have a light rim.
     static func shadow(of frames: [CGRect], size: CGSize, radius: Double, isDark: Bool) -> CGImage? {
         let format = UIGraphicsImageRendererFormat()
         // Soft things need few dots.
@@ -110,15 +192,25 @@ struct Caps {
         format.preferredRange = .standard
         return UIGraphicsImageRenderer(size: size, format: format).image { context in
             let context = context.cgContext
-            let color = isDark ? UIColor(white: 0, alpha: 0.6) : UIColor(red: 0.36, green: 0.39, blue: 0.47, alpha: 0.42)
+            // Light keys have an edge of their own, and need only a breath of shadow.
+            if let plate = plate(under: frames, in: size) {
+                // Lighter than the board under white keys, nearly black under dark ones, where the light in the gaps shows best.
+                (isDark ? UIColor(red: 0x09 / 255, green: 0x08 / 255, blue: 0x0B / 255, alpha: 1)
+                    : UIColor(red: 0xE7 / 255, green: 0xE9 / 255, blue: 0xED / 255, alpha: 1)).setFill()
+                UIBezierPath(roundedRect: plate, cornerRadius: radius + plateCorner).fill()
+            }
+            let color = isDark ? UIColor(white: 0, alpha: 0.6) : UIColor(red: 0.36, green: 0.39, blue: 0.47, alpha: 0.12)
             // Nothing under the keys themselves: see-through ones would turn darker.
             let around = UIBezierPath(rect: CGRect(origin: .zero, size: size))
             let shapes = UIBezierPath()
-            for frame in frames { shapes.append(UIBezierPath(roundedRect: frame, cornerRadius: radius)) }
-            around.append(shapes)
+            for frame in frames {
+                around.append(UIBezierPath(roundedRect: frame.insetBy(dx: LightPlayer.sinking, dy: LightPlayer.sinking), cornerRadius: radius))
+                // The keys themselves are drawn out of sight, so that only their shadow is here.
+                shapes.append(UIBezierPath(roundedRect: frame.offsetBy(dx: size.width + 50, dy: 0), cornerRadius: radius))
+            }
             around.usesEvenOddFillRule = true
             around.addClip()
-            context.setShadow(offset: CGSize(width: 0, height: 1.4), blur: 3.6, color: color.cgColor)
+            context.setShadow(offset: CGSize(width: -(size.width + 50), height: isDark ? 1.4 : 0.6), blur: isDark ? 3.6 : 1.2, color: color.cgColor)
             color.withAlphaComponent(1).setFill()
             shapes.fill()
         }.cgImage

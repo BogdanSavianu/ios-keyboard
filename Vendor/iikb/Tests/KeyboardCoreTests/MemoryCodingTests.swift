@@ -64,7 +64,9 @@ struct MemoryCodingTests {
         for i in 0..<TypingMemory.capacity { memory.record("w\(i)", after: i == 0 ? nil : "w\(i - 1)") }
         for _ in 0..<3 { memory.record("often", after: "w0") }
         memory.keep("w5")
-        #expect(memory.counts.count == TypingMemory.capacity)
+        #expect(memory.counts.count == TypingMemory.capacity + 1)
+        for i in 0..<TypingMemory.spare - 1 { memory.record("x\(i)", after: nil) }
+        #expect(memory.counts.count == TypingMemory.capacity + TypingMemory.spare)
         memory.record("fresh", after: "often")
         #expect(memory.counts.count == TypingMemory.capacity)
         #expect(memory.counts["fresh"] == 1)
@@ -73,5 +75,11 @@ struct MemoryCodingTests {
         #expect(memory.total == memory.counts.values.reduce(0, +))
         #expect(memory.predictions(after: "w0").contains("often"))
         #expect(memory.following.values.allSatisfy { $0.keys.allSatisfy { memory.counts[$0] != nil } })
+        memory.makeRoom()
+        #expect(memory.counts.count == TypingMemory.capacity)
+        memory.record("fresher", after: nil)
+        memory.makeRoom()
+        #expect(memory.counts.count == TypingMemory.capacity - TypingMemory.spare)
+        #expect(memory.counts["often"] == 3 && memory.isKept("w5"))
     }
 }

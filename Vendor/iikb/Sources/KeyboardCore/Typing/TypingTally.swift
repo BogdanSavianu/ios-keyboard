@@ -14,8 +14,24 @@ public struct TypingTally: Codable, Hashable, Sendable {
     /// Words picked from the bar: completions, corrections and next words.
     public var picked = 0
     public var emoji = 0
+    /// Ours: words the sentence model read again, those it changed, and its changes you took back.
+    public var reread = 0
+    public var revised = 0
+    public var revisedUndone = 0
+    /// Ours: the time that took, in microseconds, and how many times it was over 50 milliseconds.
+    public var rereadTime = 0
+    public var rereadSlowly = 0
+
+    /// Ours are never saved with it, so what was saved before can still be read.
+    private enum CodingKeys: String, CodingKey { case keys, characters, deletes, words, corrected, undone, picked, emoji }
 
     public init() {}
+
+    mutating func reread(in time: Duration) {
+        reread += 1
+        rereadTime += Int(time / .microseconds(1))
+        if time > .milliseconds(50) { rereadSlowly += 1 }
+    }
 
     public static func - (lhs: Self, rhs: Self) -> Self {
         lhs.combined(with: rhs, by: -)
@@ -35,6 +51,11 @@ public struct TypingTally: Codable, Hashable, Sendable {
         result.undone = operation(undone, other.undone)
         result.picked = operation(picked, other.picked)
         result.emoji = operation(emoji, other.emoji)
+        result.reread = operation(reread, other.reread)
+        result.revised = operation(revised, other.revised)
+        result.revisedUndone = operation(revisedUndone, other.revisedUndone)
+        result.rereadTime = operation(rereadTime, other.rereadTime)
+        result.rereadSlowly = operation(rereadSlowly, other.rereadSlowly)
         return result
     }
 }

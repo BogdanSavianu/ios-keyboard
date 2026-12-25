@@ -1,0 +1,153 @@
+import Foundation
+import KeyboardCore
+
+/// How the keyboard itself is doing: how fast it opens, and whether iOS closed it while it was open. Numbers and times only.
+public struct Health: Codable, Hashable, Sendable {
+    public struct Start: Codable, Hashable, Sendable {
+        public var date: Date
+        /// From the moment iOS started the keyboard to its first picture.
+        public var seconds: Double
+        public var megabytes: Double
+        /// What iOS still allowed it.
+        public var megabytesLeft: Double
+
+        public init(date: Date = .now, seconds: Double, megabytes: Double, megabytesLeft: Double) {
+            (self.date, self.seconds, self.megabytes, self.megabytesLeft) = (date, seconds, megabytes, megabytesLeft)
+        }
+    }
+
+    /// The keyboard is starting or open. Taken away when it leaves, so one that stays belongs to a keyboard that iOS ended.
+    public struct Mark: Codable, Hashable, Sendable {
+        public var process: String
+        public var date: Date
+        public var isOpen: Bool
+
+        public init(process: String, date: Date = .now, isOpen: Bool) {
+            (self.process, self.date, self.isOpen) = (process, date, isOpen)
+        }
+    }
+
+    /// The moments at which the memory is read, in their order.
+    public enum Moment: String, CaseIterable, Sendable {
+        /// Before any of our own work: what iOS gives every keyboard.
+        case begun
+        case shown, words, typed
+
+        public var title: String {
+            switch self {
+            case .begun: "Before our keys"
+            case .shown: "Keys shown"
+            case .words: "Words loaded"
+            case .typed: "After typing"
+            }
+        }
+    }
+
+    public struct Memory: Codable, Hashable, Sendable {
+        public var megabytes: Double
+        /// The part that iOS counts as graphics. The simulator counts none.
+        public var graphics: Double
+
+        public init(megabytes: Double, graphics: Double) { (self.megabytes, self.graphics) = (megabytes, graphics) }
+    }
+
+    /// Pictures of the light that were drawn, and those that came late.
+    public struct Light: Codable, Hashable, Sendable {
+        public var pictures = 0
+        public var late = 0
+        /// Those within a second of a press, when the light moves fast, and the seconds they took.
+        public var quick: Int?
+        public var quickTime: Double?
+
+        /// How many pictures a second the screen gave the light while it moved fast.
+        public var rate: Double? { quickTime.flatMap { $0 > 0 ? Double(quick ?? 0) / $0 : nil } }
+    }
+
+    /// What the sentence model did when it read words again with the one that follows. Counts only, never a word.
+    public struct Rereading: Codable, Hashable, Sendable {
+        public var words = 0
+        public var changed = 0
+        public var takenBack = 0
+        public var seconds = 0.0
+        public var slow = 0
+
+        /// The time for one word.
+        public var usual: Double { words > 0 ? seconds / Double(words) : 0 }
+    }
+
+    // These came later. They are optional, so that what was saved before can still be read.
+    private var memory: [String: Memory]?
+    private var light: [String: Light]?
+    public private(set) var rereading: Rereading?
+
+    public mutating func typed(_ tally: TypingTally) {
+        guard tally.reread > 0 || tally.revisedUndone > 0 else { return }
+        var sum = rereading ?? Rereading()
+        sum.words += tally.reread
+        sum.changed += tally.revised
+        sum.takenBack += tally.revisedUndone
+        sum.seconds += Double(tally.rereadTime) / 1_000_000
+        sum.slow += tally.rereadSlowly
+        rereading = sum
+    }
+
+    public func memory(at moment: Moment) -> Memory? { memory?[moment.rawValue] }
+
+    public mutating func note(_ now: Memory, at moment: Moment) { memory = (memory ?? [:]).merging([moment.rawValue: now]) { $1 } }
+
+    /// - Parameter passed: how many pictures the screen and we pass to each other.
+    public func light(passed: Int) -> Light? { light?[String(passed)] }
+
+    public mutating func drew(_ pictures: Int, late: Int, quick: Int = 0, quickTime: Double = 0, passed: Int) {
+        guard pictures > 0 else { return }
+        var sum = light(passed: passed) ?? Light()
+        sum.pictures += pictures
+        sum.late += late
+        (sum.quick, sum.quickTime) = ((sum.quick ?? 0) + quick, (sum.quickTime ?? 0) + quickTime)
+        light = (light ?? [:]).merging([String(passed): sum]) { $1 }
+    }
+
+    public private(set) var opened = 0
+    public private(set) var starts: [Start] = []
+    /// It was starting, or open, and came to an end.
+    public private(set) var failedToStart: [Date] = []
+    public private(set) var ended: [Date] = []
+    public private(set) var memoryWarnings = 0
+    public private(set) var marks: [Mark] = []
+
+    /// Why no haptics were felt the last time, nil when they were. A few words of ours and iOS's number.
+    public var hapticsProblem: String?
+
+    static let capacity = 50
+
+    public init() {}
+
+    public mutating func open() { opened += 1 }
+
+    public mutating func started(_ start: Start) { starts = (starts + [start]).suffix(Self.capacity) }
+
+    public mutating func warned() { memoryWarnings += 1 }
+
+    public mutating func mark(_ mark: Mark) {
+        marks.removeAll { $0.process == mark.process }
+        marks.append(mark)
+    }
+
+    public mutating func unmark(process: String) { marks.removeAll { $0.process == process } }
+
+    /// - Parameter found: the marks of other processes when this one started. Those still there a while later were left behind.
+    public mutating func settle(_ found: [Mark]) {
+        for mark in found where marks.contains(mark) {
+            unmark(process: mark.process)
+            if mark.isOpen {
+                ended = (ended + [mark.date]).suffix(Self.capacity)
+            } else {
+                failedToStart = (failedToStart + [mark.date]).suffix(Self.capacity)
+            }
+        }
+    }
+
+    /// The middle one, and the slowest of the last fifty.
+    public var usualStart: Double? { starts.isEmpty ? nil : starts.map(\.seconds).sorted()[starts.count / 2] }
+    public var slowestStart: Double? { starts.map(\.seconds).max() }
+}

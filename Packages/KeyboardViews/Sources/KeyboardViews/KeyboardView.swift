@@ -8,13 +8,14 @@ public final class KeyboardView: UIView {
     public let board: Board
     public var showsGlobe = false { didSet { if showsGlobe != oldValue { setNeedsLayout() } } }
     public var pad: Pad? { didSet { if pad != oldValue { setNeedsLayout() } } }
-    /// The strip above the keys, for suggestions. Without any it is not there.
-    public var showsBar = false { didSet { if showsBar != oldValue { setNeedsLayout() } } }
+    /// The strip above the keys, for suggestions. It is there from the start where there will be some, so the keys stay put.
+    public var allowsBar = true { didSet { if allowsBar != oldValue { setNeedsLayout() } } }
     /// iOS puts its own gray behind a keyboard. In the app there is none, so we draw it.
     public var drawsBoard = false { didSet { if drawsBoard != oldValue { setNeedsLayout() } } }
     /// The app asks for a dark or light keyboard, whatever the phone is set to.
     public var hostIsDark = false { didSet { if hostIsDark != oldValue { render() } } }
     public var clicks: () -> Void = {}
+    public var haptics: KeyHaptics? { didSet { if haptics !== oldValue { oldValue?.stop() } } }
     public var isActive = true
     /// A key was touched; how long until everything was handed to the system.
     public var measured: ((Double) -> Void)?
@@ -24,7 +25,8 @@ public final class KeyboardView: UIView {
     private let keysLayer = CALayer()
     private let light = LightPlayer()
     private let choices = ChoicesView()
-    private var keys: [(layer: CALayer, cap: Cap?)] = []
+    let bar = SuggestionBar()
+    private var keys: [(layer: CALayer, print: CALayer, cap: Cap?)] = []
     private let flash = CALayer()
     private var caps = Caps()
     private var theme = Theme.standard(dark: true, accents: false)
@@ -38,7 +40,7 @@ public final class KeyboardView: UIView {
     private weak var globeTarget: AnyObject?
     private var listKeyboards: Selector?
     private var leftGlobe = false
-    private var elements: (shown: Shown, keys: [KeyElement])?
+    private var elements: (shown: Shown, top: Double, keys: [KeyElement])?
     private var emoji: EmojiPanel?
     private var kept: (shown: Shown, theme: Theme)?
 
@@ -53,6 +55,15 @@ public final class KeyboardView: UIView {
         keysLayer.addSublayer(flash)
         flash.zPosition = 1
         for sublayer in [shadow, keysLayer, light.layer, choices.layer] { layer.addSublayer(sublayer) }
+        addSubview(bar)
+        // The letters a held key offers may reach over the bar.
+        choices.layer.zPosition = 2
+        bar.pressed = { [weak self] in
+            self?.clicks()
+            self?.haptics?.press(.character(""))
+        }
+        bar.pick = { [weak self] in self?.pick($0, at: $1) }
+        board.ranksElsewhere = true
         board.changed = { [weak self] in self?.render() }
         board.fingers.feedback = { [weak self] in self?.show($0) }
         registerForTraitChanges([UITraitUserInterfaceStyle.self, UITraitDisplayScale.self]) { (view: Self, _) in view.render() }
@@ -79,7 +90,7 @@ public final class KeyboardView: UIView {
         render()
     }
 
-    private var barHeight: Double { showsBar ? board.metrics.barHeight : 0 }
+    var barHeight: Double { allowsBar && pad == nil && board.showsSuggestions ? board.metrics.barHeight : 0 }
 
     private var isDark: Bool {
         switch board.settings.appearance {
@@ -110,10 +121,10 @@ public final class KeyboardView: UIView {
         keysLayer.frame = CGRect(x: 0, y: barHeight, width: bounds.width, height: metrics.keysHeight)
         let items = grid.rows.flatMap { $0 }
         while keys.count < items.count {
-            let layer = CALayer()
-            layer.actions = ["contents": NSNull()]
+            let (layer, print) = (CALayer(), CALayer())
+            layer.addSublayer(print)
             keysLayer.addSublayer(layer)
-            keys.append((layer, nil))
+            keys.append((layer, print, nil))
         }
         var prints: [Print] = []
         for (place, key) in keys.enumerated() {
@@ -128,7 +139,10 @@ public final class KeyboardView: UIView {
                 key.layer.position = CGPoint(x: frame.midX, y: frame.midY)
             }
             if key.cap != cap {
-                key.layer.contents = caps.picture(of: cap)
+                key.layer.contents = caps.blank(of: cap)
+                let print = caps.print(of: cap)
+                key.print.contents = print?.picture
+                key.print.frame = print?.frame ?? .zero
                 keys[place].cap = cap
             }
         }
@@ -140,13 +154,81 @@ public final class KeyboardView: UIView {
                 reduceMotion: UIAccessibility.isReduceMotionEnabled, lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled),
             size: CGSize(width: bounds.width, height: barHeight + metrics.keysHeight), top: barHeight, scale: caps.scale)
         layGlobe(over: items)
+        showBar()
         showEmoji()
+        rank()
         if kept.map({ $0.shown != shown || $0.theme != theme }) ?? true {
             if kept?.shown != shown, UIAccessibility.isVoiceOverRunning {
                 UIAccessibility.post(notification: .layoutChanged, argument: nil)
             }
             kept = (shown, theme)
             trimLater()
+        }
+    }
+
+    // MARK: Suggestions
+
+    private func showBar() {
+        bar.isHidden = barHeight == 0 || board.showsEmoji
+        guard !bar.isHidden else { return }
+        bar.frame = CGRect(x: 0, y: 0, width: bounds.width, height: barHeight)
+        // The words lie on what iOS draws, not on our keys: a dark keyboard in a light app needs dark ones.
+        let reads = drawsBoard || theme.isDark == panelIsDark ? theme : Theme.standard(dark: panelIsDark, accents: false)
+        bar.show(board.suggestions, undo: board.undoable, theme: reads, metrics: board.metrics)
+    }
+
+    private func pick(_ choice: SuggestionBar.Choice, at time: Double) {
+        guard isActive else { return }
+        let start = CACurrentMediaTime()
+        switch choice {
+        case .word(let suggestion): board.accept(suggestion, at: time)
+        case .undo(let original): board.undoCorrection(to: original, at: time)
+        }
+        schedule()
+        measured?(CACurrentMediaTime() - start)
+    }
+
+    private static let ranking = DispatchQueue(label: "dev.savianu.keyboard.ranking", qos: .userInteractive)
+    private var isRanking = false
+
+    /// One at a time, and always the latest: letters typed meanwhile are ranked together.
+    private func rank() {
+        guard !isRanking, let job = board.suggestionJob() else { return }
+        isRanking = true
+        Self.ranking.async { [weak self] in
+            var job = job
+            job.run()
+            let done = job
+            let ahead = job.rereading()
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.isRanking = false
+                let start = CACurrentMediaTime()
+                self.board.finish(done)
+                self.measured?(CACurrentMediaTime() - start)
+                self.read(ahead)
+            }
+        }
+    }
+
+    private static let reading = DispatchQueue(label: "dev.savianu.keyboard.reading", qos: .userInitiated)
+    private var isReading = false
+    private var toRead: Rereading?
+
+    /// The sentence model reads what a space would ask it. On a queue of its own, as the ranking of the next letter must not wait for
+    /// it, and only the latest: a letter more makes another sentence.
+    private func read(_ next: Rereading?) {
+        toRead = next
+        guard !isReading, var now = next else { return }
+        toRead = nil
+        isReading = true
+        Self.reading.async { [weak self] in
+            now.run()
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.isReading = false
+                self.read(self.toRead)
+            }
         }
     }
 
@@ -167,8 +249,7 @@ public final class KeyboardView: UIView {
         let (shape, opacity) = (Look.shape(material, metrics), Look.opacity(material))
         return Cap(
             size: CGSize(width: frame.width, height: frame.height),
-            print: Print(
-                content: face.content, letterSize: metrics.letterSize, labelSize: metrics.labelSize, width: frame.width - 2 * shape.side),
+            print: Print(face, letterSize: metrics.letterSize, labelSize: metrics.labelSize, width: frame.width - 2 * shape.side),
             isDimmed: face.isDimmed, colors: theme.colors(of: key, on: layer), opacity: opacity,
             ground: opacity < 1 && !drawsBoard && theme.isDark != panelIsDark ? theme.board : nil, shape: shape,
             isDark: theme.isDark, radius: metrics.cornerRadius)
@@ -205,7 +286,8 @@ public final class KeyboardView: UIView {
         }
         for layer in [KeyboardLayer.letters, .numbers] { _ = shadowPicture(under: board.keys(on: layer).map { CGRect($0.frame) }) }
         for cap in wanted where !caps.has(cap) {
-            _ = caps.picture(of: cap)
+            _ = caps.blank(of: cap)
+            _ = caps.print(of: cap)
             // A few at a time: a finger may land any moment.
             if CACurrentMediaTime() - start > 0.004 { return trimLater(after: 0.02) }
         }
@@ -215,10 +297,11 @@ public final class KeyboardView: UIView {
 
     // MARK: Feedback
 
-    private func show(_ feedback: Fingers.Feedback) {
+    func show(_ feedback: Fingers.Feedback) {
         switch feedback {
         case .pressed(let row, let key):
             clicks()
+            haptics?.press(board.grid.rows[row][key].key.action)
             light(row, key)
         case .moved(let row, let key): light(row, key)
         case .choices(let open):
@@ -233,7 +316,9 @@ public final class KeyboardView: UIView {
             for key in keys { key.layer.opacity = isMoving ? 0.45 : 1 }
             light.layer.opacity = isMoving ? 0.45 : 1
             CATransaction.commit()
-        case .deleted: clicks()
+        case .deleted:
+            clicks()
+            haptics?.press(.delete)
         }
     }
 
@@ -252,7 +337,10 @@ public final class KeyboardView: UIView {
     private func sink(_ place: Int) {
         let layer = keys[place].layer
         withoutActions {
-            if light.shrinks { layer.transform = CATransform3DMakeScale(LightPlayer.held, LightPlayer.held, 1) }
+            if light.shrinks, layer.bounds.width > 0 {
+                let (width, height) = (layer.bounds.width, layer.bounds.height)
+                layer.transform = CATransform3DMakeScale(1 - 2 * LightPlayer.sinking / width, 1 - 2 * LightPlayer.sinking / height, 1)
+            }
             guard board.settings.light.press == .off || board.settings.light.strength <= 0 else { return }
             flash.frame = layer.frame
             flash.cornerRadius = board.metrics.cornerRadius
@@ -290,7 +378,7 @@ public final class KeyboardView: UIView {
         for touch in new.sorted(by: { $0.timestamp < $1.timestamp }) {
             let at = touch.location(in: self)
             // The bar above the keys is not theirs, apart from its lowest part: thumbs land a little high.
-            guard at.y > barHeight - 8 else { continue }
+            guard at.y > barHeight - SuggestionBar.edge else { continue }
             lastTouch += 1
             touches[touch] = (lastTouch, nil)
             board.fingers.land(lastTouch, x: at.x, y: at.y - barHeight, at: touch.timestamp)
@@ -317,7 +405,10 @@ public final class KeyboardView: UIView {
             guard let known = touches.removeValue(forKey: touch) else { continue }
             let at = touch.location(in: self)
             board.fingers.lift(known.id, x: at.x, y: at.y - barHeight, at: touch.timestamp)
-            if let key = known.key { rise(key) }
+            if let key = known.key {
+                rise(key)
+                haptics?.release()
+            }
         }
         schedule()
         measured?(CACurrentMediaTime() - start)
@@ -336,6 +427,10 @@ public final class KeyboardView: UIView {
     private func schedule() {
         timer?.invalidate()
         timer = nil
+        if board.awaitsApp {
+            NSObject.cancelPreviousPerformRequests(withTarget: self, selector: #selector(checkApp), object: nil)
+            perform(#selector(checkApp), with: nil, afterDelay: 0.3)
+        }
         guard let deadline = board.fingers.deadline else { return }
         let wait = deadline - ProcessInfo.processInfo.systemUptime
         let timer = Timer(timeInterval: max(wait, 0.001), target: self, selector: #selector(due), userInfo: deadline, repeats: false)
@@ -343,6 +438,9 @@ public final class KeyboardView: UIView {
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
     }
+
+    /// The app had time to take a correction, or to refuse it.
+    @objc private func checkApp() { if isActive { board.checkApp() } }
 
     /// If we were busy, the finger may have lifted meanwhile: its touch is let in first.
     @objc private func due(_ timer: Timer) {
@@ -397,6 +495,7 @@ public final class KeyboardView: UIView {
     @objc private func globeDown() {
         board.fingers.cancelAll()
         clicks()
+        haptics?.press(.nextKeyboard)
         guard let place = globePlace else { return }
         light.press(place)
         sink(place)
@@ -437,7 +536,7 @@ public final class KeyboardView: UIView {
             return
         }
         for layer in [keysLayer, shadow, light.layer] { layer.isHidden = true }
-        light.stop()
+        light.stop(forgets: true)
         let panel = emoji ?? EmojiPanel(history: board.emojiHistory, scale: traitCollection.displayScale)
         if emoji == nil {
             panel.pick = { [weak self] in
@@ -465,14 +564,15 @@ public final class KeyboardView: UIView {
         get {
             if let emoji { return [emoji] }
             guard let shown = board.shown else { return nil }
-            if elements?.shown != shown {
+            if elements?.shown != shown || elements?.top != barHeight {
                 let keys = board.grid.rows.joined().enumerated().filter { $1.key.action != .nextKeyboard }.map { place, item in
                     KeyElement(
                         item.key, place: place, frame: CGRect(item.frame).offsetBy(dx: 0, dy: barHeight), on: board.engine.layer, in: self)
                 }
-                elements = (shown, keys)
+                elements = (shown, barHeight, keys)
             }
-            return (elements?.keys ?? []) + [globeButton].compactMap { $0?.isHidden == false ? $0 : nil }
+            let words: [Any] = bar.isHidden ? [] : ([bar.undo] + bar.slots).filter { $0.choice != nil }
+            return words + (elements?.keys ?? []) + [globeButton].compactMap { $0?.isHidden == false ? $0 : nil }
         }
         set {}
     }
@@ -499,6 +599,8 @@ public final class KeyboardView: UIView {
         timer = nil
         touches = [:]
         light.stop()
+        bar.letGo()
+        haptics?.stop()
         withoutActions {
             choices.layer.isHidden = true
             for key in keys {
@@ -523,10 +625,21 @@ public final class KeyboardView: UIView {
     }
 
     var lightIsPlaying: Bool { light.isPlaying }
+    var lightHasCanvas: Bool { light.hasCanvas }
     var lightWatch: LightWatch {
         get { light.watch }
         set { light.watch = newValue }
     }
+
+    /// Pictures of the light so far, how many of them came late, and how many the screen and we pass to each other.
+    /// Asked again, only those since.
+    public func takeLightCount() -> (pictures: Int, late: Int, quick: Int, quickTime: Double, passed: Int) {
+        let watch = lightWatch
+        lightWatch = LightWatch()
+        return (watch.pictures, watch.late, watch.quick, watch.quickTime, LightPlayer.pictures)
+    }
+    /// Two save 4 MB; whether they keep up only the phone can tell. For keyboards made after this.
+    public static func passes(_ pictures: Int) { LightPlayer.pictures = pictures }
 
     /// How the light keeps up, for the log of builds made for measuring.
     public var lightReport: String {
@@ -538,11 +651,11 @@ public final class KeyboardView: UIView {
     }
 
     /// The keyboard as it looks `age` seconds after these keys were pressed one after another, `apart` seconds between them.
-    func picture(pressed: [String] = [], apart: Double = 0, age: Double = 0, scale: Double = 3) -> UIImage? {
+    func picture(pressed: [String] = [], apart: Double = 0, age: Double = 0, phase: Double = 0, scale: Double = 3) -> UIImage? {
         layoutIfNeeded()
         let names = board.grid.rows.joined().map { Theme.name(of: $0.key, on: board.engine.layer) }
         let presses = pressed.enumerated().compactMap { place, name in
-            names.firstIndex(of: name).map { Press(key: $0, time: Double(place) * apart, phase: Double(place) * 0.618) }
+            names.firstIndex(of: name).map { Press(key: $0, time: Double(place) * apart, phase: phase + Double(place) * 0.618) }
         }
         let time = Double(max(pressed.count - 1, 0)) * apart + age
         guard let image = light.picture(presses, at: time) else { return nil }

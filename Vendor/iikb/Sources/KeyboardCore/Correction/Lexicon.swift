@@ -15,7 +15,7 @@ public final class Lexicon: Sendable {
     let apostrophe: UInt8?
     /// Where the first node starts.
     let nodes: Int
-    private let nodeCount: Int
+    let nodeCount: Int
     private let ascii: [UInt8]
     private let others: [Character: UInt8]
 
@@ -97,6 +97,17 @@ public final class Lexicon: Sendable {
 
     func isCapitalized(_ node: Node) -> Bool { bytes[node.offset + 3] & 2 != 0 }
 
+    /// Ours: written all in capitals ("TV"), and known but never offered.
+    func isShouted(_ node: Node) -> Bool { bytes[node.offset + 3] & 4 != 0 }
+    func isQuiet(_ node: Node) -> Bool { bytes[node.offset + 3] & 8 != 0 }
+
+    /// Romanian endings that only stand after a hyphen ("croissant-ului").
+    func isJoined(_ word: some StringProtocol) -> Bool { node(for: word).map { bytes[$0.offset + 3] & 16 != 0 } ?? false }
+    func isQuiet(_ word: some StringProtocol) -> Bool { node(for: word).map(isQuiet) ?? false }
+
+    /// A name, and "I", also when many write it small.
+    func isName(_ word: some StringProtocol) -> Bool { node(for: word).map { bytes[$0.offset + 3] & 32 != 0 } ?? false }
+
     func children(_ node: Node) -> Children {
         let o = node.offset + 4
         let first = Int(bytes[o]) | Int(bytes[o + 1]) << 8 | Int(bytes[o + 2]) << 16 | Int(bytes[o + 3]) << 24
@@ -128,8 +139,30 @@ public final class Lexicon: Sendable {
     /// The word as the lexicon spells it ("I'm" for "im"), if it is one.
     public func canonical(_ word: some StringProtocol) -> String? {
         guard let node = node(for: word), logWord(node) != nil else { return nil }
-        let lower = String(word).lowercased()
-        return isCapitalized(node) ? lower.prefix(1).uppercased() + lower.dropFirst() : lower
+        return spelled(String(word).lowercased(), as: node)
+    }
+
+    private func spelled(_ lower: String, as node: Node) -> String {
+        isShouted(node) ? lower.uppercased() : isCapitalized(node) ? lower.prefix(1).uppercased() + lower.dropFirst() : lower
+    }
+
+    /// Ours: the word that ends at a node, as the lexicon spells it. Nodes lie level by level, so a node's parent is the last
+    /// one whose children begin at it or before it.
+    func spelling(at node: Node) -> String {
+        var letters: [UInt8] = []
+        var index = node.index
+        while index > 0 {
+            letters.append(letter(Node(index, at: nodes)))
+            var (low, high) = (0, index)
+            while high - low > 1 {
+                let middle = (low + high) / 2
+                // Nodes without children say nothing: the next one with some decides.
+                let parent = (middle..<high).first { children(Node($0, at: nodes)).upcoming != 0 }
+                if let parent, children(Node(parent, at: nodes)).upcoming <= index { low = parent } else { high = middle }
+            }
+            index = low
+        }
+        return spelled(spelling(letters.reversed()), as: node)
     }
 
     struct Children: Sequence, IteratorProtocol {
@@ -237,7 +270,7 @@ extension Lexicon: CandidateSource {
         var words: [String] = []
         while words.count < count, let (node, spelling, terminal) = heap.pop() {
             if terminal {
-                words.append(canonical(spelling) ?? "")
+                if !isQuiet(node) { words.append(canonical(spelling) ?? "") }
                 continue
             }
             if let word = logWord(node) { heap.push((node, spelling, true), priority: word) }

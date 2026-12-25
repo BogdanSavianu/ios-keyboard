@@ -74,8 +74,8 @@ extension KeyFace {
                 secondaryIsDimmed = !key.isPair
             }
         case .space:
+            // Ours: empty, unless you write something for it in the app.
             self.init(content: .none)
-            corner = "iikb"
         case .delete:
             self.init(content: .symbol("delete.left"), alignment: edge)
         case .shift:

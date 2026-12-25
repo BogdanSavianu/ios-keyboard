@@ -192,7 +192,7 @@ public final class Network: Sendable {
 
     /// What the network expects after some words: P(word) for the words it knows, and for any other its share of what it
     /// leaves to words it doesn't know, in proportion to `below`, P(word) from a model that knows them.
-    struct Next {
+    struct Next: NextWords {
         let network: Network
         let logProbabilities: [Float]
         /// The share of the lexicon's words the network doesn't know.
@@ -206,7 +206,7 @@ public final class Network: Sendable {
         }
 
         /// The words it finds likeliest that start with `prefix`, likeliest first.
-        func likeliest(_ count: Int, startingWith prefix: String = "") -> [String] {
+        func likeliest(_ count: Int, startingWith prefix: String) -> [String] {
             let ids =
                 prefix.isEmpty
                 ? Array(Network.specials.count..<network.words)

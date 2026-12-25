@@ -1,0 +1,33 @@
+# Words the keyboard knows and leaves alone, but never offers. One pattern a line, for the whole word, in both languages:
+# "cum", "fag" and "spic" are everyday Romanian, so they are not here.
+pul(a|ă|e|ii|i)
+pizd(a|ă|e|ei|ele|elor)
+cur(v[aăeă].*|vele|vă|vei)
+fut(e|em|eți|i|ut|ută|uți|ute|ai|ere|erea|u|ă|ea|elniță)?
+muie|muist(ul|a|ă|i|e)?
+căca(t|tul|ți|tă|ții|re)|caca(t|tul|ti)
+labag(iu|iul|ii)
+poponar(ul|i|ii)?
+țig[aă]n(cio.*)
+jidan(ul|i|ii|ca)?
+bozgor(ul|i|ii)?
+.*fuck.*
+(bull|horse|dip)?shit(s|ty|ting|ted|head|heads|hole)?
+cunts?
+(cock|dick)(s|sucker|suckers|head|heads)?
+puss(y|ies)
+bitch(es|y|ing)?
+whor(e|es|ing)
+sluts?|slutty
+(ass|arse)hole?s?
+bastards?
+wank(er|ers|ing)?
+twats?
+(porn|porno|pornographic|pornography|pornstar|pornstars|pornhub|xxx|milf|milfs|blowjob|blowjobs|handjob|cumshot|cumshots|dildo|dildos|hentai|gangbang)
+cumming
+(penis|penises|vagina|vaginas|vaginal|tits|titties|boobs|boobies)
+(n[i1]gg(er|ers|a|as|az))
+(fags|faggot|faggots)
+(retard|retards|retarded)
+(spics|kike|kikes|chink|chinks|gook|gooks|wetback|wetbacks|coon|coons|tranny|trannies)
+(rape|rapes|raped|raping|rapist|rapists)
