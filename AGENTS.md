@@ -1,4 +1,4 @@
-# iOS keyboard
+# Firefly Keyboard
 
 A custom keyboard for iPhone, first of all the iPhone Duo: Romanian and English together, lit keys, autocorrect, and touch areas that learn
 where the thumbs land. The task is in [PROMPT.md](PROMPT.md), what others do in [docs/research.md](docs/research.md).

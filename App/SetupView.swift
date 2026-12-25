@@ -7,8 +7,8 @@ struct SetupView: View {
         List {
             Section {
                 Label("Open Settings, then Keyboards", systemImage: "1.circle.fill")
-                Label("Turn on Keyboard", systemImage: "2.circle.fill")
-                Label("In any app, hold the globe and pick Keyboard", systemImage: "3.circle.fill")
+                Label("Turn on Firefly", systemImage: "2.circle.fill")
+                Label("In any app, hold the globe and pick Firefly", systemImage: "3.circle.fill")
                 Button("Open Settings") {
                     if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                 }

@@ -37,7 +37,14 @@ video and a picture, look at them frame by frame before building the lighting. T
    before. Beside that only counts. Never whole sentences, nothing from private fields. I can read and delete it in the app, and only I
    send it anywhere.
 
-Not now: swiping over letters, dictation, GIFs, clipboard history, other languages, iPad, the App Store.
+9. **Asked for later: more above the keys.** A row of actions of my choice (calculator, clipboard history, closing the keyboard, and others), a row
+   of numbers if I want one, or the numbers small in the corner of the top letters. Clipboard history is off until I switch it on, stays on the
+   phone, and I can delete it.
+10. **Asked for later: looks rebuilt from real keyboards** I like: the case behind the keys, the shape of the keys, and the colors change together.
+
+The name is Firefly Keyboard.
+
+Not now: swiping over letters, dictation, GIFs, other languages, iPad, the App Store.
 
 ## Decide this first
 
@@ -108,7 +115,6 @@ the baseline beside it: nearest key plus Apple's spell checker.
 
 ## Ask me
 
-- For the keyboard's name, before step 5. Until then call it "Keyboard".
 - Before you install or use anything on my phone, and tell me what for.
 - Before paying for anything, using private iOS functions, or adding data whose license is unclear.
 

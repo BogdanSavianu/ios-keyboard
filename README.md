@@ -1,4 +1,4 @@
-# iOS keyboard
+# Firefly Keyboard
 
 An open source iPhone keyboard for people who write Romanian and English in the same sentence.
 

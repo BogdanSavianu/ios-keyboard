@@ -105,7 +105,7 @@ struct HomeView: View {
                     NavigationLink("Licenses") { LicensesView() }
                 }
             }
-            .navigationTitle("Keyboard")
+            .navigationTitle("Firefly")
             .navigationBarTitleDisplayMode(.inline)
             .scrollDismissesKeyboard(.interactively)
             // The real keyboard is up while trying it, and needs the room.
