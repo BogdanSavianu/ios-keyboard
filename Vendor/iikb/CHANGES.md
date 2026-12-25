@@ -32,7 +32,9 @@ For two languages at once (all of it only where a corrector has `WordPairs`; wit
   from the file. When the next word is typed, `reconsider` lets it choose again among the readings of the word before (`sentenceReadings`,
   `sentenceChoice`); when it isn't sure, the pairs look as before. One delete takes it back, as any correction.
   It leaves words alone that got an apostrophe or a hyphen. `Rereading` asks it ahead on another thread, with a space typed into a copy of the
-  engine; it keeps its last four answers, until the field is emptied or private.
+  engine, in a private field too, as the space asks the same there; it keeps its last four answers, until the field is emptied or left. What
+  was packed before that is not read any more after it, or its answer is dropped.
+  A word whose hyphen may be missing ("sau") is among the readings with it ("s-au"), so the sentence decides (`sentenceHyphens`).
 - `Corrector.Tuning`: the slips' costs and the margins found by `Tools/bench`, in one place.
 - `KeyFace`: the space key no longer says "iikb".
 - `Corrector.isOwn`: words that are in the lists but that this person writes far more often than anybody ("idk", "npc") are looked for as their
@@ -56,4 +58,8 @@ For everybody:
   40 characters). `write` drops each correction whose text is replaced, so only one that still stands can be taken back.
 - `TypingTally` also counts what the sentence model read, changed and had taken back, and its time.
 - `Typing/Outcome.swift` (new): what the correction log keeps, only when it is on and never from a private field.
+- `KeyMap`: the middle of a key always means that key, a rule that was in our `Board` before. A public `init` gives the borders at rest, without
+  the next letter, for the app's picture of them.
+- `TouchModel.Hits`: how many taps were on the right key as drawn, and with the borders as they were just before each was learned. `recent(on:)`
+  gives the last taps to the app, and `forget(_:)` forgets those of one layout. Files saved before have no hits and are read as they are.
 - `NetworkTests.swift`: two casts, since `expected(after:)` now gives either kind of prediction.

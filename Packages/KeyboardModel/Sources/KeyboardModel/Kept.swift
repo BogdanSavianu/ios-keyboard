@@ -98,12 +98,16 @@ public struct KeptFile<Value: Codable & Sendable & Forgetting>: Sendable {
 extension TypingMemory: Forgetting {
     public static func word(_ word: String) -> String { "word " + word }
     public static func fixes(of typed: String) -> String { "fix " + typed }
+    /// Where the taps landed on one layout.
+    public static func taps(_ signature: String) -> String { "taps " + signature }
 
     public mutating func forget(_ part: String) {
         let word = String(part.drop { $0 != " " }.dropFirst())
         if part.hasPrefix("word ") {
             forgetUsage(of: word)
             stopKeeping(word)
+        } else if part.hasPrefix("taps ") {
+            touches.forget(word)
         } else {
             forgetFixes(of: word)
         }

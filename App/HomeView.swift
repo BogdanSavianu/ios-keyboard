@@ -99,6 +99,7 @@ struct HomeView: View {
                 }
                 Section {
                     NavigationLink("Learned words") { LearnedView() }
+                    NavigationLink("Where you tap") { TapsView() }
                     NavigationLink("Correction log") { LogView() }
                     NavigationLink("Keyboard health") { HealthView() }
                     NavigationLink("Licenses") { LicensesView() }

@@ -47,6 +47,18 @@ struct SentenceModelTests {
         }
     }
 
+    /// The pairs of words alone can't tell these apart.
+    @Test(arguments: [
+        ("copiii sau dus ", "copiii s-au dus "), ("ei sau dus la mare ", "ei s-au dus la mare "), ("cafea sau dus ", "cafea sau duș "),
+        ("trimis sau primit ", "trimis sau primit "), ("mancat sau baut ceva ", "mâncat sau băut ceva "),
+    ])
+    func theSentenceTellsWhereAHyphenWas(text: String, wanted: String) {
+        let field = Field("Bine. ")
+        var time = 0.0
+        board(field).type(text, at: &time)
+        #expect(field.string == "Bine. " + wanted)
+    }
+
     /// Words that are right only with the one after them. Which of these the model is sure enough of changes when it is trained again.
     static let choices = ["as putea ", "were going ", "its not ", "fata ta ", "as vrea ", "tara mea "]
 
@@ -71,14 +83,15 @@ struct SentenceModelTests {
     }
 
     /// On another thread after each letter, so that no space waits: the same words, and nothing learned or typed by it.
-    @Test(arguments: ["as vrea sa merg acasa si apoi la magazin ", "i think that teh cat is on the mat ", "nu stiu dar i dont care ", "ma duc azi la ei "])
-    func whatWasWeighedAheadIsTheSame(text: String) throws {
+    @Test(arguments: ["as vrea sa merg acasa si apoi la magazin ", "i think that teh cat is on the mat ", "nu stiu dar i dont care ", "ma duc azi la ei "], [false, true])
+    func whatWasWeighedAheadIsTheSame(text: String, onPage: Bool) throws {
         // One of its own: other tests ask the shared one meanwhile.
         let model = try #require(SentenceModel(url: sentenceModelFile))
         func typed(ahead: Bool) throws -> (String, Data, found: Int) {
             let field = Field("Bine. ")
             let board = board(field)
             board.engine.corrector!.sentence = model
+            board.sync(InputTraits(autocapitalization: .none, smartPunctuation: false, isPrivate: onPage))
             var time = 0.0
             model.forget()
             let before = model.foundAhead
@@ -148,6 +161,25 @@ struct SentenceModelTests {
         }
         // On a busy Mac the reading may begin after it was told to forget.
         #expect(left < 4)
+    }
+
+    /// The keyboard went away while the last letter was being ranked: the sentence is not read any more.
+    @Test func nothingIsReadAfterTheKeyboardLeft() throws {
+        let model = try #require(SentenceModel(url: sentenceModelFile))
+        for leaves in [false, true] {
+            let board = board(Field("Bine. "))
+            board.engine.corrector!.sentence = model
+            board.sync(InputTraits(autocapitalization: .none, smartPunctuation: false, isPrivate: true))
+            var time = 0.0
+            board.type("as vrea", at: &time)
+            var job = try #require(board.suggestionJob())
+            if leaves { board.leave() }
+            job.run()
+            var rereading = try #require(job.rereading())
+            rereading.run()
+            #expect((model.answered == 0) == leaves)
+            model.forget()
+        }
     }
 
     /// For Keyboard health: what it read, changed and had taken back.

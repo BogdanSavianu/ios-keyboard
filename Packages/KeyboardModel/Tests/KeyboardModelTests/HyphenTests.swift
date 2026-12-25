@@ -60,7 +60,7 @@ struct HyphenTests {
         ("cafea sau dus ", "cafea sau duș "), ("baie sau dus ", "baie sau duș "),
     ])
     func theTwoWordsAreChosenTogether(text: String, wanted: String) {
-        // The pairs of words can't tell this one. The sentence model is being trained for it.
+        // The pairs of words can't tell this one, only the sentence model can.
         withKnownIssue(isIntermittent: true) { #expect(typed(text) == wanted) } when: { text == "copiii sau dus " }
     }
 

@@ -82,6 +82,19 @@ phone, change its mark and add the date.
   crashes while it starts [ours].
 - iOS may let the controller go while its view or the text's proxy is still asked for something. Never `unowned` [ours].
 
+**Web pages teach nothing, since a private window can't be told from a normal one** [ours, iOS 27.3, Safari in the simulator: every trait the
+same, in both, dark and light]. WebKit's "don't learn from this" is not public, and is only set for fields that once held a password. What tells a
+page from an app, the same in Safari and in an app's `WKWebView`:
+
+| | `autocorrectionType` | `keyboardAppearance` |
+|---|---|---|
+| Field on a page | always `.yes` or `.no` | always `.default` |
+| UIKit, SwiftUI, Messages | mostly `.default` | always `.light` or `.dark` |
+
+`FieldTraits` needs both, so an app that asks for autocorrection still teaches. Between two fields of a page iOS says `.default` to both for a moment, so
+after a private field that counts as private still. Mail and other apps that write in a web view count as pages too. Look at both again on every new iOS: were pages to say light or dark, they would
+teach, and no test of ours would see it.
+
 ## Globe key
 
 - Show it when `needsInputModeSwitchKey` is true. It can change; read it on every layout pass [Apple].
@@ -143,5 +156,8 @@ phone, change its mark and add the date.
 
 ## Microphone
 
-Apple's guide says keyboards have none [Apple 2017]. Hex reports dictating inside its keyboard on iOS 26 and later. Out of scope
+Apple's guide says keyboards have none [Apple 2017], and iOS refuses to record from one directly. Hex does it on iOS 26 and later: a hidden
+`WKWebView` records with `getUserMedia` under the app's own microphone permission, and Apple's speech recognition turns it into text on the phone
+(`ios/HEXKeyboard/KeyboardWebCapture.swift`, `KeyboardLocalDictation.swift`, `ios/docs/dictation.md`). It needs 32 MB free to begin, and Lockdown
+Mode turns it off. On macOS 27 `DictationTranscriber` has `ro-RO`, `SpeechTranscriber` only English of our two [ours]. Not tried here. Out of scope
 until the typing is good.

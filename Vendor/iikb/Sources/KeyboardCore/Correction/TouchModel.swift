@@ -23,6 +23,22 @@
 public struct TouchModel: Codable, Hashable, Sendable {
     private var layouts: [String: [String: KeyTouches]] = [:]
     private(set) var recent: [String: [String: [Offset]]] = [:]
+    private var hits: [String: Hits] = [:]
+
+    /// Ours: of the taps learned on a layout, how many landed on the key they were meant for: as the keys are drawn, and by the
+    /// borders as they were before each word was learned.
+    public struct Hits: Codable, Hashable, Sendable {
+        public var taps = 0
+        public var drawn = 0
+        public var learned = 0
+
+        mutating func count(_ sample: TapSample, _ map: KeyMap, on grid: KeyGrid) {
+            func isMeant(_ at: (row: Int, key: Int)?) -> Bool { at.map { grid.rows[$0.row][$0.key].key.label == sample.intended } ?? false }
+            taps += 1
+            if isMeant(grid.index(atX: sample.tap.x, y: sample.tap.y)) { drawn += 1 }
+            if isMeant(map.key(atX: sample.tap.x, y: sample.tap.y, in: grid)) { learned += 1 }
+        }
+    }
 
     static let priorSpread = 0.2
     static let priorWeight = 10.0
@@ -37,6 +53,7 @@ public struct TouchModel: Codable, Hashable, Sendable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         layouts = try container.decode([String: [String: KeyTouches]].self, forKey: .layouts)
         recent = try container.decodeIfPresent([String: [String: [Offset]]].self, forKey: .recent) ?? [:]
+        hits = try container.decodeIfPresent([String: Hits].self, forKey: .hits) ?? [:]
     }
 
     public var isEmpty: Bool { layouts.isEmpty }
@@ -51,6 +68,24 @@ public struct TouchModel: Codable, Hashable, Sendable {
         return model
     }
 
+    public func hits(on grid: KeyGrid) -> Hits { hits[grid.signature] ?? Hits() }
+
+    /// Ours: the last taps for every key of a layout, where they landed on this grid.
+    public func recent(on grid: KeyGrid) -> [(x: Double, y: Double)] {
+        (recent[grid.signature] ?? [:]).flatMap { label, taps in
+            // A key that is there twice, on a split keyboard, shows its taps on the first.
+            grid.frame(of: label).map { frame in
+                let cell = grid.cell(of: frame)
+                return taps.map { (cell.midX + $0.x * cell.width, cell.midY + $0.y * cell.height) }
+            } ?? []
+        }
+    }
+
+    /// Ours: everything learned on one layout goes.
+    public mutating func forget(_ signature: String) {
+        (layouts[signature], recent[signature], hits[signature]) = (nil, nil, nil)
+    }
+
     public func taps(for label: String, on grid: KeyGrid) -> Int {
         Int(layouts[grid.signature]?[label]?.count ?? 0)
     }
@@ -58,9 +93,11 @@ public struct TouchModel: Codable, Hashable, Sendable {
     /// A letter with no key of its own is learned as the key it's under on a long-press (`KeyGrid.key(holding:)`).
     public mutating func learn(_ samples: some Sequence<TapSample>, on grid: KeyGrid) {
         var model = layout(grid)
+        let map = KeyMap(grid: grid, touches: model, next: nil)
         for var sample in samples {
             sample.intended = grid.key(holding: sample.intended) ?? sample.intended
             guard let (u, v) = model.learn(sample) else { continue }
+            hits[grid.signature, default: Hits()].count(sample, map, on: grid)
             var taps = recent[grid.signature, default: [:]][sample.intended, default: []]
             taps.append(Offset(x: (u * 1000).rounded() / 1000, y: (v * 1000).rounded() / 1000))
             recent[grid.signature, default: [:]][sample.intended] = Array(taps.suffix(Self.recentTaps))

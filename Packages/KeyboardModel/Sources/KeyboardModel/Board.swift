@@ -169,15 +169,15 @@ public final class Board {
         layOut()
     }
 
+    /// Taps are learned apart for each way of holding the phone.
+    static func signature(_ posture: Posture, split: Bool, _ layer: KeyboardLayer = .letters) -> String {
+        "\(posture.rawValue)\(split ? "-split" : "")-\(layer)"
+    }
+
     /// The key a touch means. What was learned moves the borders between keys, never past a key's middle: a tap there is
     /// always that key.
     public func key(atX x: Double, y: Double) -> (row: Int, key: Int)? {
-        guard let nearest = grid.index(atX: x, y: y) else { return nil }
-        let frame = grid.rows[nearest.row][nearest.key].frame
-        if abs(x - frame.midX) < frame.width * 0.25, abs(y - frame.midY) < frame.height * 0.25 { return nearest }
-        guard let learned = engine.key(atX: x, y: y, in: grid) else { return nearest }
-        // The globe is iOS's own button, and its borders stay where that is.
-        return grid.rows[learned.row][learned.key].key.action == .nextKeyboard ? nearest : learned
+        engine.key(atX: x, y: y, in: grid)
     }
 
     public func layOut(_ place: Place) {
@@ -198,8 +198,7 @@ public final class Board {
         let shown = Shown(request: request, metrics: metrics, width: place.width)
         guard shown != self.shown else { return changed() }
         self.shown = shown
-        // Taps are learned apart for each way of holding the phone.
-        let signature = "\(posture.rawValue)\(split ? "-split" : "")-\(engine.layer)"
+        let signature = Self.signature(posture, split: split, engine.layer)
         grid = KeyGrid(KeyLayouts.layout(request), width: place.width, metrics: metrics.grid(), signature: signature)
         fingers.use(grid)
         engine.use(grid)

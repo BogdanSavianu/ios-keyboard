@@ -171,18 +171,29 @@ Both faults were in our simulated typing, so no measurement could show them:
   type them, it made English worse: 83.8 % of words right, 87.9 % without it.
 
 Now the bench types after another sentence, and has suites with apostrophes and hyphens left out. The model leaves alone what got an apostrophe or
-a hyphen, and is being trained further on sentences typed without apostrophes. Keyboard health counts what it changes on the phone and how often that is
+a hyphen, and was trained further on sentences typed without apostrophes and hyphens. Keyboard health counts what it changes on the phone and how often that is
 taken back, which is the measurement that counts.
 
-With step 48,000 of the training, on the tuning half, simulated typing with real people's taps, after another sentence:
+With the last step of the training, on the reporting half, simulated typing with real people's taps, after another sentence:
 
 | Words right | Without the model | With it | Words |
 |---|---|---|---|
-| Romanian | 91.1 % | 93.2 % | 2,780 |
-| Mixed | 91.6 % | 92.9 % | 3,081 |
-| English sentences with contractions, typed without apostrophes | 88.9 % | 91.7 % | 1,078 |
+| Romanian | 89.6 % | 91.3 % | 6,852 |
+| Romanian, casual | 90.5 % | 92.2 % | 9,447 |
+| English | 92.2 % | 93.9 % | 7,649 |
+| Mixed | 90.5 % | 91.4 % | 7,727 |
+| Romanian sentences with hyphens, typed without them | 82.0 % | 85.2 % | 1,006 |
+| English sentences with contractions, typed without apostrophes | 87.2 % | 89.5 % | 1,959 |
+| Mixed, the same | 83.6 % | 85.6 % | 1,593 |
 
-Of words typed right it breaks as many as without it: 4.0 in 1,000 in Romanian (3,460 words), 1.3 in English (3,741).
+| Right words broken, in 1,000 | Without | With it | Words |
+|---|---|---|---|
+| Romanian, accents held | 4.4 | 4.7 | 6,852 |
+| English | 0.8 | **1.7** | 7,649 |
+
+- **The model costs right words in English**, more than the goal of 1 in 1,000: 13 instead of 6 here, 36 instead of 31 of 24,396 on the tuning half.
+  There, six were real words typed exactly and changed to others ("snare" to "share"). Asking for more certainty the better the taps fit
+  prevented three of the six and cost 17 useful corrections in 10,500 words, so it stayed as it is. One delete takes each back.
 
 - **It reads ahead**, beside the ranking after each letter, so that the space finds its answer: at eight letters a second a space waited 0.07 ms
   for it (simulator), where the work itself takes about 11 ms (Mac).
@@ -190,7 +201,9 @@ Of words typed right it breaks as many as without it: 4.0 in 1,000 in Romanian (
   "am", which says the opposite. In sentences with such words, never tuned on, simulated typing with real people's taps: Romanian 74.5 % to 83.3 % of
   words right (1,185 words), mixed 81.7 % to 83.4 %. It costs 3 more changed words in 5,500 typed right (3.6 to 4.2 in 1,000), and none in
   English.
-  Known: "copiii sau dus" becomes "copiii sau duș". The pairs of words can't tell it from "cafea sau duș"; the sentence model is being trained for it.
+  Where the pairs of words can't tell, the sentence model does since it was trained on such sentences: "copiii sau dus" is "copiii s-au dus", "cafea
+  sau dus" is "cafea sau duș". On the tuning half, exactly typed sentences without their hyphens went from 95.2 % to 96.3 % right (1,531 words). The
+  step before, without that training done, gained nothing by it.
 - **A button takes back a correction** also after more was typed, one at a time, the last first.
 
 ### Learning from what is changed by hand
@@ -226,3 +239,34 @@ Of words typed right it breaks as many as without it: 4.0 in 1,000 in Romanian (
   second.
 - **One knock for each press.** Two, a few hundredths of a second apart, are what a real switch does, and feel like two haptics on glass. Tactile is
   round, clicky as sharp as the phone can.
+
+## Step 3: taps
+
+- **The borders between the keys go to where somebody taps**, apart for each way the phone is held. The keys drawn never move, and the middle of a
+  key always types that key. This is iikb's and was in use all along. Now it is measured by itself: the same sentences typed twice, with and without
+  learning the borders. Words are learned both times. Simulated thumbs type the tuning half.
+
+| Words right | Without | With | Taps |
+|---|---|---|---|
+| Google's people, their first 100 words (627 words, 6 people) | 91.1 % | 96.0 % | real, in their order |
+| the same people, words 100 to 500 (1,941) | 90.5 % | 94.8 % | real |
+| Vertanen and Kristensson's (36 people) | 96.6 % | 96.6 % | real |
+| Thumbs that miss each key in a way of its own, their second thousand words | 89.5 % | 90.8 % | simulated, 8 people |
+| Thumbs that land to one side, the same | 96.3 % | 97.6 % | simulated |
+| Thumbs that land in the middle, the same (in the first thousand 98.0 % and 97.9 %) | 98.2 % | 98.6 % | simulated |
+
+- With their own borders, Google's people hit the right key with 97.9 % of their taps. Without learning it is 96.2 %, and by the drawn keys 92.9 %.
+- **The goal should be another one.** The plan wanted clearly more words right in the second thousand than in the first. Most is learned within the
+  first hundred words, so the two hardly differ. Proposal: more words right with learning than without, on real people's taps.
+- **A new grip costs about 50 words.** After 3,000 words in one grip (a longer run: `Tools/bench taps` now changes it after 1,000 and stops at 1,500), its mirror image had 90.6 % right in its first 20 words, against 98.0 %
+  without learning (simulated, 149 words). By word 50 both were equal, after 100 the learned borders were ahead. Not tried: a shift that all
+  keys share, so that a few taps move the rare keys too.
+- A tap meant for m that lands on delete, or for a on shift, is never learned: those keys keep what lands on them.
+- **The app shows where the taps land and where the borders went**, on a white empty keyboard, with how many taps hit the right key as drawn and with
+  the borders. The heat shows the last 48 taps of each key, so a rare key shows as well as a frequent one. Each layout's taps can be forgotten.
+- **Web pages teach nothing.** Asked for was that private windows teach nothing, but in Safari a private window and a normal one give a keyboard
+  the same (checked field by field, dark and light), so no page does. Correcting works there with what was learned elsewhere: with the first 20
+  of 100 sentences typed in an app and the rest on a page, 93.1 % of the words in mixed sentences came out right, beside 93.0 % with all of them in an app
+  (3,081 words). In Romanian without hyphens it was 85.0 % beside 86.1 % (360 words). Simulated typing with real people's taps, tuning half.
+  It costs what could be learned from writing in a browser and in apps that write in a web view.
+- Known: on a split keyboard, G, V and space are there twice, and learn as one key. The app shows their taps on the first of the two.

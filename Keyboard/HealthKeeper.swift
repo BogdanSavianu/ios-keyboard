@@ -28,12 +28,13 @@ final class HealthKeeper {
     }
 
     /// - Parameter again: it was never closed, only the app was away.
-    func opened(again: Bool = false) {
+    func opened(again: Bool = false, showsGlobe: Bool) {
         let start = isStarted ? nil : Health.Start(
             seconds: Self.age, megabytes: Self.memory, megabytesLeft: Double(os_proc_available_memory()) / 1_048_576)
         isStarted = true
         change { [process] in
             if !again { $0.open() }
+            $0.showsGlobe = showsGlobe
             if let start { $0.started(start) }
             $0.mark(Health.Mark(process: process, isOpen: true))
         }

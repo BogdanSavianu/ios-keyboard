@@ -17,6 +17,8 @@ final class KeyboardViewController: UIInputViewController {
     private let health = HealthKeeper.shared
     /// How much was typed when it was last saved.
     private var saved = TypingTally()
+    /// Whether the last field we were told of was private.
+    private var wasPrivate = false
     private var saving: Timer?
     /// A keyboard was here before in this process.
     private static var hasBegun = false
@@ -80,7 +82,7 @@ final class KeyboardViewController: UIInputViewController {
     @objc private func hostCame() {
         guard isShown else { return }
         startHaptics()
-        health.opened(again: true)
+        health.opened(again: true, showsGlobe: keyboard.showsGlobe)
     }
 
     /// iOS keeps the input view of every keyboard it has shown, with all that is in it (3 MB each time, on iOS 27.3). So nothing is
@@ -98,6 +100,7 @@ final class KeyboardViewController: UIInputViewController {
         readSettings()
         keyboard.come()
         startHaptics()
+        wasPrivate = false
         sync()
         if keyboard.board.engine.corrector != nil { learning.ready {} }
         // iOS can end a keyboard at any time without a word: not much may be lost.
@@ -110,7 +113,7 @@ final class KeyboardViewController: UIInputViewController {
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         health.note(.shown)
-        health.opened()
+        health.opened(showsGlobe: keyboard.showsGlobe)
     }
 
     /// In a keyboard iOS plays haptics only with Full Access.
@@ -184,7 +187,8 @@ final class KeyboardViewController: UIInputViewController {
 
     private func sync() {
         guard isShown else { return }
-        let field = FieldTraits(textDocumentProxy)
+        let field = FieldTraits(textDocumentProxy, afterPrivate: wasPrivate)
+        wasPrivate = field.traits.isPrivate
         keyboard.hostIsDark = textDocumentProxy.keyboardAppearance == .dark
         keyboard.pad = field.pad
         keyboard.board.sync(field.traits)

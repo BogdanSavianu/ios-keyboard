@@ -1,0 +1,117 @@
+import Foundation
+@testable import KeyboardCore
+import Testing
+
+@testable import KeyboardModel
+
+/// What the app shows of the taps, and what the borders may never do.
+struct TapMapTests {
+    private static let spacing = Spacing()
+
+    /// Taps on every letter, each off by this much of a key.
+    private func touches(_ posture: Posture = .folded, off: (String) -> (x: Double, y: Double), times: Int = 40) throws -> (TouchModel, KeyGrid) {
+        let board = Board.plain(Field(), Place(width: posture.usualWidth, isShort: posture == .foldedTurned))
+        #expect(board.posture == posture)
+        var touches = TouchModel()
+        var random = SplitMix(3)
+        for _ in 0..<times {
+            for item in board.grid.rows.joined() {
+                guard let label = item.key.label else { continue }
+                let (cell, off) = (board.grid.cell(of: item.frame), off(label))
+                let at = (
+                    x: cell.midX + (off.x + Double.random(in: -0.08...0.08, using: &random)) * cell.width,
+                    y: cell.midY + (off.y + Double.random(in: -0.08...0.08, using: &random)) * cell.height
+                )
+                touches.learn([TapSample(tap: Tap(x: at.x, y: at.y, key: label), intended: label)], on: board.grid)
+            }
+        }
+        return (touches, board.grid)
+    }
+
+    @Test(arguments: Posture.allCases) func theMapIsOfTheKeysThatWereTapped(posture: Posture) throws {
+        let (touches, grid) = try touches(posture, off: { _ in (0, 0) }, times: 3)
+        let maps = TapMap.all(touches, spacing: Self.spacing)
+        let map = try #require(maps.first)
+        #expect(maps.count == 1 && map.posture == posture)
+        #expect(map.grid.rows.map { $0.map(\.frame) } == grid.rows.map { $0.map(\.frame) })
+        #expect(map.taps.count == map.hits.taps && map.hits.drawn == map.hits.taps && map.hits.learned == map.hits.taps)
+        // Tapped in the middle, the borders run between the keys and through none of their middles.
+        #expect(map.borders.count > 100)
+        for (from, to) in map.borders {
+            for point in [from, to] {
+                #expect(!grid.rows.joined().contains { abs(point.x - $0.frame.midX) < $0.frame.width * 0.25 && abs(point.y - $0.frame.midY) < $0.frame.height * 0.25 })
+            }
+        }
+    }
+
+    @Test func aBorderGoesWhereTheTapsAre() throws {
+        let (touches, grid) = try touches(off: { $0 == "m" ? (-0.5, 0) : (0, 0) })
+        let (n, m) = (try #require(grid.frame(of: "n")), try #require(grid.frame(of: "m")))
+        let map = KeyMap(touches, on: grid)
+        func key(_ x: Double) -> String? { map.key(atX: x, y: m.midY, in: grid).flatMap { grid.rows[$0.row][$0.key].key.label } }
+        // A little to the left of m's edge is m now, and was n.
+        let between = m.x - 8
+        #expect(grid.key(atX: between, y: m.midY)?.label == "n" && key(between) == "m")
+        #expect(key(n.midX) == "n")
+        let hits = touches.hits(on: grid)
+        #expect(hits.learned > hits.drawn)
+        let border = try #require(TapMap.all(touches, spacing: Self.spacing).first).borders.flatMap { [$0.from, $0.to] }
+            .filter { abs($0.y - m.midY) < 4 && $0.x > n.midX && $0.x < m.midX }
+        #expect(!border.isEmpty && border.allSatisfy { $0.x < between })
+    }
+
+    /// However somebody taps, no key can become impossible to hit.
+    @Test(arguments: [(0.7, 0.0), (-0.7, 0.2), (0.0, 0.8), (0.9, -0.9)]) func theMiddleOfAKeyIsAlwaysThatKey(x: Double, y: Double) throws {
+        let (touches, grid) = try touches(off: { _ in (x, y) })
+        let map = KeyMap(touches, on: grid)
+        for item in grid.rows.joined() {
+            for (dx, dy) in [(0.0, 0.0), (0.24, 0.24), (-0.24, 0.24), (0.24, -0.24), (-0.24, -0.24)] {
+                let at = try #require(map.key(atX: item.frame.midX + dx * item.frame.width, y: item.frame.midY + dy * item.frame.height, in: grid))
+                #expect(grid.rows[at.row][at.key].frame == item.frame)
+            }
+        }
+    }
+
+    @Test func eachWayOfHoldingThePhoneIsForgottenAlone() throws {
+        var memory = TypingMemory()
+        memory.touches = try touches(.folded, off: { _ in (0.1, 0) }).0
+        let open = Board.plain(Field(), Place(width: Posture.open.usualWidth, isShort: false)).grid
+        let a = try #require(open.frame(of: "a"))
+        memory.touches.learn([TapSample(tap: Tap(x: a.midX, y: a.midY, key: "a"), intended: "a")], on: open)
+        memory.record("casa", after: nil)
+        #expect(TapMap.all(memory.touches, spacing: Self.spacing).map(\.posture) == [.folded, .open])
+        memory.forget(TypingMemory.taps("folded-letters"))
+        #expect(TapMap.all(memory.touches, spacing: Self.spacing).map(\.posture) == [.open])
+        #expect(memory.touches.hits(on: open).taps == 1 && memory.count(of: "casa") == 1)
+    }
+
+    @Test func theHeatIsWhereTheTapsWere() throws {
+        let (touches, grid) = try touches(off: { _ in (0, 0) }, times: 3)
+        let map = try #require(TapMap.all(touches, spacing: Self.spacing).first)
+        let heat = map.heat(step: 2)
+        #expect(heat.values.count == heat.columns * heat.rows && heat.values.max() == 1 && heat.values.min()! >= 0)
+        let q = try #require(grid.frame(of: "q"))
+        func value(_ x: Double, _ y: Double) -> Double { heat.values[Int(y / 2) * heat.columns + Int(x / 2)] }
+        #expect(value(q.midX, q.midY) > 0.3 && value(q.x + q.width + 2, q.midY) < 0.1)
+    }
+
+    /// A finger that slid lifts anywhere, and with narrower margins an old tap can lie beside the keys.
+    @Test(arguments: [(0.0, 1.4), (0.0, -1.4), (1.4, 0.0), (-1.4, 0.0), (1.4, 1.4)]) func tapsOutsideTheKeysAreNoTrouble(x: Double, y: Double) throws {
+        let (touches, _) = try touches(off: { _ in (x, y) }, times: 3)
+        let map = try #require(TapMap.all(touches, spacing: Self.spacing).first)
+        #expect(map.taps.contains { !(0...map.grid.width).contains($0.x) || !(0...map.metrics.keysHeight).contains($0.y) })
+        #expect(map.heat().values.allSatisfy { (0...1).contains($0) })
+        #expect(map.borders.allSatisfy { $0.from.x.isFinite && $0.to.y.isFinite })
+    }
+
+    /// What was saved before it counted.
+    @Test func olderTapsCanStillBeRead() throws {
+        let (touches, grid) = try touches(off: { _ in (0, 0) }, times: 2)
+        var saved = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(touches)) as? [String: Any])
+        #expect(saved.removeValue(forKey: "hits") != nil)
+        let read = try JSONDecoder().decode(TouchModel.self, from: JSONSerialization.data(withJSONObject: saved))
+        #expect(read.taps(for: "a", on: grid) == 2 && read.hits(on: grid).taps == 0)
+        let map = try #require(TapMap.all(read, spacing: Self.spacing).first)
+        #expect(map.learned > 0 && map.hits.taps == 0)
+    }
+}

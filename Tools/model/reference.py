@@ -91,7 +91,7 @@ def main():
             end = spans[min(k + 1, len(spans) - 1)][1]
             sentence = written[:end]
             got = scores(model, vocab, sentence, k, readings[k], words[k], pattern is train.JOINED)
-            cases.append({"sentence": sentence, "hidden": k, "written": words[k], "readings": readings[k], "scores": got})
+            cases.append({"sentence": sentence, "hidden": spans[k], "written": words[k], "readings": readings[k], "scores": got})
     json.dump(cases, open(f"{BUILD}/check.json", "w", encoding="utf-8"), ensure_ascii=False)
     print(len(cases), "cases")
 

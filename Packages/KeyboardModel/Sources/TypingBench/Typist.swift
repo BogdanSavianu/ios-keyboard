@@ -70,6 +70,7 @@ struct Typist {
     var thumbs: Thumbs?
     /// Holds a key for ă, â, î, ș and ț. Otherwise types the plain letter.
     var holds: Bool
+    var hits = Taps.Hits()
     private var time = 0.0
     private var letters: [Character: Rect] = [:]
     private var space = Rect(x: 0, y: 0, width: 0, height: 0)
@@ -82,7 +83,7 @@ struct Typist {
         self.thumbs = thumbs
         self.holds = holds
         board.layOut(Place(width: width, isShort: false))
-        board.sync(InputTraits(autocapitalization: .sentences, smartPunctuation: false))
+        board.sync(traits)
         for (key, frame) in board.grid.rows.joined() {
             switch key.action {
             case .character(let letter): letters[Character(letter)] = frame
@@ -92,12 +93,26 @@ struct Typist {
         }
     }
 
+    /// `PAGE=40` types all after the first 40 sentences on a web page, where nothing is learned.
+    private static let elsewhere = ProcessInfo.processInfo.environment["PAGE"].flatMap(Int.init) ?? .max
+    private var sentences = 0
+    private var traits: InputTraits {
+        InputTraits(autocapitalization: .sentences, smartPunctuation: false, isPrivate: sentences > Self.elsewhere)
+    }
+
     static let plain: [Character: Character] = ["ă": "a", "â": "a", "î": "i", "ș": "s", "ț": "t"]
 
     mutating func tap(x: Double, y: Double) {
         board.fingers.land(1, x: x, y: y, at: time)
         board.fingers.lift(1, x: x, y: y, at: time + 0.05)
         time += 1
+    }
+
+    private mutating func count(_ x: Double, _ y: Double, _ meant: String) {
+        func label(_ at: (row: Int, key: Int)?) -> String? { at.flatMap { board.grid.rows[$0.row][$0.key].key.label } }
+        hits.taps += 1
+        if label(board.grid.index(atX: x, y: y)) == meant { hits.drawn += 1 }
+        if label(board.key(atX: x, y: y)) == meant { hits.learned += 1 }
     }
 
     private mutating func press(where matches: (KeyAction) -> Bool) -> Bool {
@@ -119,6 +134,7 @@ struct Typist {
                 y: space.midY + (thumbs.others.y + thumbs.random.gaussian() * thumbs.noise) * (space.height + board.metrics.rowGap)
             )
             self.thumbs = thumbs
+            count(at.x, at.y, " ")
             return tap(x: at.x, y: at.y)
         }
         let lower = Character(character.lowercased())
@@ -131,6 +147,7 @@ struct Typist {
         let pitch = (x: frame.width + board.metrics.keyGap, y: frame.height + board.metrics.rowGap)
         var off = thumbs.miss(base)
         defer { self.thumbs = thumbs }
+        count(frame.midX + off.x * pitch.x, frame.midY + off.y * pitch.y, String(base))
         guard let person = thumbs.person else { return tap(x: frame.midX + off.x * pitch.x, y: frame.midY + off.y * pitch.y) }
         let chance = Double.random(in: 0..<1, using: &thumbs.random)
         if chance < person.missing { return }
@@ -143,11 +160,14 @@ struct Typist {
     }
 
     /// A tap of somebody's own, in key pitches from the middle of q, or for a space from the middle of the space bar.
-    mutating func tap(person at: (x: Double, y: Double), isSpace: Bool) {
+    mutating func tap(person at: (x: Double, y: Double), isSpace: Bool, meant: Character? = nil) {
         let (q, w, a) = (letters["q"]!, letters["w"]!, letters["a"]!)
         let row = a.midY - q.midY
-        if isSpace { return tap(x: space.midX + at.x * space.width / 2, y: space.midY + at.y * row) }
-        tap(x: q.midX + at.x * (w.midX - q.midX), y: q.midY + at.y * row)
+        let place = isSpace
+            ? (x: space.midX + at.x * space.width / 2, y: space.midY + at.y * row)
+            : (x: q.midX + at.x * (w.midX - q.midX), y: q.midY + at.y * row)
+        if let meant, meant == " " || letters[meant] != nil { count(place.x, place.y, String(meant)) }
+        tap(x: place.x, y: place.y)
     }
 
     private mutating func hold(_ frame: Rect, for letter: Character) {
@@ -179,8 +199,8 @@ struct Typist {
 
     /// The next sentence, in a field with nothing in it, or with a sentence before.
     mutating func clear(after before: String = "") {
-        let traits = InputTraits(autocapitalization: .sentences, smartPunctuation: false)
         field.deleteBackward(.max)
+        sentences += 1
         board.sync(traits)
         // Emptied first: a text the field had a moment ago reads as a late report of the app, and the next word stays as typed.
         guard !before.isEmpty else { return }

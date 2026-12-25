@@ -27,7 +27,7 @@ for part in (ProcessInfo.processInfo.environment["TUNE"] ?? "").split(separator:
         Corrector.tuning.values[name] = value
     }
 }
-let width = 452.0
+let width = ProcessInfo.processInfo.environment["WIDTH"].flatMap(Double.init) ?? 452.0
 
 struct Sentence {
     var text: String
@@ -387,6 +387,11 @@ if arguments.first == "try" {
 
 if arguments.first == "habits" {
     Habits.run(Array(arguments.dropFirst()))
+    exit(0)
+}
+
+if arguments.first == "taps" {
+    Taps.run(Array(arguments.dropFirst()))
     exit(0)
 }
 

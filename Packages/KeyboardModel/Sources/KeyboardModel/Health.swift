@@ -131,6 +131,9 @@ public struct Health: Codable, Hashable, Sendable {
     /// Why no haptics were felt the last time, nil when they were. A few words of ours and iOS's number.
     public var hapticsProblem: String?
 
+    /// Whether iOS wanted a globe key of ours: with it the keys beside it are elsewhere.
+    public var showsGlobe: Bool?
+
     static let capacity = 50
 
     public init() {}

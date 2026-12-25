@@ -13,6 +13,16 @@ public enum Posture: String, Codable, CaseIterable, Sendable {
             : width < 740 ? .open
             : .openTurned
     }
+
+    /// What iOS gives a keyboard on the Duo.
+    public var usualWidth: Double {
+        switch self {
+        case .folded: 452
+        case .foldedTurned: 528
+        case .open: 669
+        case .openTurned: 801
+        }
+    }
 }
 
 /// The space around the keys and between them, from 0, nearly none. The rows stay where they are.

@@ -1235,7 +1235,7 @@ extension Corrector {
     nonisolated(unsafe) static var tuning = Tuning()
     struct Tuning {
         var slips = Slips(missing: -4.5, extra: -5, swapped: -5.5)
-        var values: [String: Double] = ["reach": 3.5, "unknown": 1.5, "border": 6, "borderEdit": 3, "known": 1, "knownEdit": 1, "named": 3, "bounce": 0.15, "smallName": 1, "sentence": 3, "sentenceTyped": 0, "sentenceKeepsApostrophes": 1, "sentenceHyphens": 0, "habit": 10, "hyphenLeftOut": -1.2, "hyphen": 1, "hyphenKnown": 4, "hyphenLater": 2]
+        var values: [String: Double] = ["reach": 3.5, "unknown": 1.5, "border": 6, "borderEdit": 3, "known": 1, "knownEdit": 1, "named": 3, "bounce": 0.15, "smallName": 1, "sentence": 3, "sentenceTyped": 0, "sentenceKeepsApostrophes": 1, "sentenceHyphens": 1, "habit": 10, "hyphenLeftOut": -1.2, "hyphen": 1, "hyphenKnown": 4, "hyphenLater": 2]
         subscript(_ name: String) -> Double { values[name]! }
     }
     /// How much likelier a split must be than the run read as one word for the space to apply it, rather than only offer it.

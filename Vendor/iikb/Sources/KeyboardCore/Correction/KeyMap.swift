@@ -24,11 +24,16 @@ public struct KeyMap: Sendable {
         self.keys = keys
     }
 
+    /// The borders as they rest, wherever nothing is known of the next letter.
+    public init(_ touches: TouchModel, on grid: KeyGrid) { self.init(grid: grid, touches: touches.layout(grid), next: nil) }
+
     /// The touch model's likelihood for each key the tap reaches, times how likely that key is next. Keys without a
-    /// label (shift, delete, return…) keep exactly the taps that land on them.
+    /// label (shift, delete, return…) keep exactly the taps that land on them. Ours: so does the middle of every key.
     public func key(atX x: Double, y: Double, in grid: KeyGrid) -> (row: Int, key: Int)? {
         guard let nearest = grid.index(atX: x, y: y) else { return nil }
         guard grid.signature == signature, grid.rows[nearest.row][nearest.key].key.label != nil else { return nearest }
+        let frame = grid.rows[nearest.row][nearest.key].frame
+        if abs(x - frame.midX) < frame.width * 0.25, abs(y - frame.midY) < frame.height * 0.25 { return nearest }
         var best = nearest
         var bestScore = -Double.infinity
         for (r, row) in grid.rows.enumerated() {

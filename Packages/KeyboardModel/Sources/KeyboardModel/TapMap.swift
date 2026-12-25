@@ -1,0 +1,105 @@
+import Foundation
+import KeyboardCore
+
+/// Where somebody taps on one layout, and where the borders between its keys went for it: what the app shows.
+public struct TapMap: Sendable {
+    public struct Point: Hashable, Sendable {
+        public var x, y: Double
+    }
+
+    public let posture: Posture
+    public let isSplit: Bool
+    public let grid: KeyGrid
+    public let metrics: Metrics
+    /// How many taps were learned.
+    public let learned: Int
+    /// How many of those counted hit the key they were meant for. Counting began later than learning.
+    public let hits: TouchModel.Hits
+    /// The last taps for each key.
+    public let taps: [Point]
+    /// Pieces of line, each from one point to another.
+    public let borders: [(from: Point, to: Point)]
+
+    public var signature: String { grid.signature }
+
+    /// - Returns: nil where nothing was typed yet.
+    public init?(_ touches: TouchModel, _ posture: Posture, split: Bool, spacing: Spacing, showsGlobe: Bool = true) {
+        let width = posture.usualWidth
+        let metrics = Metrics(posture, split: split, spacing: spacing, width: width)
+        let request = KeyLayoutRequest(layer: .letters, kind: .text, showsGlobe: showsGlobe, isSplit: split)
+        let grid = KeyGrid(
+            KeyLayouts.layout(request), width: width, metrics: metrics.grid(), signature: Board.signature(posture, split: split))
+        let taps = touches.recent(on: grid)
+        guard !taps.isEmpty else { return nil }
+        (self.posture, isSplit, self.grid, self.metrics) = (posture, split, grid, metrics)
+        self.taps = taps.map { Point(x: $0.x, y: $0.y) }
+        hits = touches.hits(on: grid)
+        learned = touches.signatures.first { $0.signature == grid.signature }?.taps ?? 0
+        borders = Self.borders(of: KeyMap(touches, on: grid), on: grid, height: metrics.keysHeight)
+    }
+
+    /// One for each way the phone was held while typing, the most used first.
+    public static func all(_ touches: TouchModel, spacing: Spacing, showsGlobe: Bool = true) -> [TapMap] {
+        let used = touches.signatures
+        return Posture.allCases.flatMap { posture in [false, true].map { (posture, $0) } }
+            .filter { posture, split in used.contains { $0.signature == Board.signature(posture, split: split) } }
+            .compactMap { TapMap(touches, $0, split: $1, spacing: spacing, showsGlobe: showsGlobe) }
+            .sorted { $0.learned > $1.learned }
+    }
+
+    /// Asks which key each point of a lattice means and goes between those that differ, as close as a sixteenth of a point.
+    static func borders(of map: KeyMap, on grid: KeyGrid, height: Double, step: Double = 4) -> [(from: Point, to: Point)] {
+        // Within a point of the edge another key may answer, which no finger will ever find.
+        func key(_ point: Point) -> Int {
+            map.key(atX: min(max(point.x, 1), grid.width - 1), y: point.y, in: grid).map { $0.row * 100 + $0.key } ?? -1
+        }
+        let (columns, rows) = (Int((grid.width / step).rounded(.up)), Int((height / step).rounded(.up)))
+        func at(_ column: Int, _ row: Int) -> Point { Point(x: min(Double(column) * step, grid.width), y: min(Double(row) * step, height)) }
+        let keys = (0...rows).map { row in (0...columns).map { key(at($0, row)) } }
+        func crossing(_ a: Point, _ b: Point, from: Int) -> Point {
+            var (a, b) = (a, b)
+            for _ in 0..<6 {
+                let middle = Point(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2)
+                if key(middle) == from { a = middle } else { b = middle }
+            }
+            return Point(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2)
+        }
+        var lines: [(from: Point, to: Point)] = []
+        for row in 0..<rows {
+            for column in 0..<columns {
+                let corners = [(column, row), (column + 1, row), (column + 1, row + 1), (column, row + 1)]
+                let crossings = corners.indices.compactMap { corner -> Point? in
+                    let (a, b) = (corners[corner], corners[(corner + 1) % 4])
+                    let (from, to) = (keys[a.1][a.0], keys[b.1][b.0])
+                    return from == to ? nil : crossing(at(a.0, a.1), at(b.0, b.1), from: from)
+                }
+                if crossings.count == 2 { lines.append((crossings[0], crossings[1])) }
+                guard crossings.count > 2 else { continue }
+                // Three keys or more meet here.
+                let middle = Point(
+                    x: crossings.map(\.x).reduce(0, +) / Double(crossings.count), y: crossings.map(\.y).reduce(0, +) / Double(crossings.count))
+                lines += crossings.map { ($0, middle) }
+            }
+        }
+        return lines
+    }
+
+    /// How close together the taps are around each point, from 0 to 1, row after row.
+    public func heat(step: Double = 2, blur: Double = 6) -> (columns: Int, rows: Int, values: [Double]) {
+        let (columns, rows) = (Int(grid.width / step), Int(metrics.keysHeight / step))
+        var values = [Double](repeating: 0, count: columns * rows)
+        let reach = Int(blur * 3 / step)
+        for tap in taps {
+            let (column, row) = (Int(tap.x / step), Int(tap.y / step))
+            // A finger that slid may lift outside the keys, and with narrower margins an old tap can lie there.
+            for y in (row - reach...row + reach) where (0..<rows).contains(y) {
+                for x in (column - reach...column + reach) where (0..<columns).contains(x) {
+                    let (dx, dy) = ((Double(x) + 0.5) * step - tap.x, (Double(y) + 0.5) * step - tap.y)
+                    values[y * columns + x] += exp(-(dx * dx + dy * dy) / (2 * blur * blur))
+                }
+            }
+        }
+        let most = values.max() ?? 0
+        return (columns, rows, most > 0 ? values.map { $0 / most } : values)
+    }
+}

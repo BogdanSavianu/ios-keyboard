@@ -6,9 +6,10 @@ An open source iPhone keyboard for people who write Romanian and English in the 
 - **Romanian and English at once.** No switching, and accents put in for you.
 - **Learns your thumbs.** The keys stay where they are, their invisible borders move to where you really tap.
 - **Private.** The keyboard has no networking code. What you type stays on the phone.
+- **Learns nothing on web pages.** iOS doesn't tell a keyboard that a window is private, so none of them teach it.
 
-**Where it is:** it types, lights up, has Romanian letters under held keys, emoji, and layouts for the iPhone Duo folded, open and turned.
-Autocorrect, suggestions and learning come next.
+**Where it is:** it types, lights up, corrects and suggests in both languages, learns your words and taps, has emoji with a search, and layouts for the
+iPhone Duo folded, open and turned.
 
 ## Build it
 

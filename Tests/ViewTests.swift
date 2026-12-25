@@ -462,6 +462,25 @@ import UIKit
         #expect(FieldTraits(Proxy(.default, isSecure: true)).traits.isPrivate)
     }
 
+    /// As measured on iOS 27.3 in Safari, private and not, in an app's web view, and in fields of UIKit and SwiftUI.
+    @Test func webPagesArePrivateAndAppsAreNot() {
+        func traits(_ correction: UITextAutocorrectionType, _ look: UIKeyboardAppearance) -> InputTraits {
+            FieldTraits(Proxy(.default, correction: correction, look: look)).traits
+        }
+        #expect(traits(.yes, .default).isPrivate)
+        #expect(traits(.yes, .default).autocorrection)
+        #expect(traits(.no, .default).isPrivate)
+        for look in [UIKeyboardAppearance.light, .dark] {
+            #expect(!traits(.yes, look).isPrivate)
+            #expect(!traits(.default, look).isPrivate)
+        }
+        // An app that draws its own text says nothing at all. So does iOS for a moment between two fields, when the page's text may still be there.
+        #expect(!traits(.default, .default).isPrivate)
+        let between = Proxy(.default, correction: .default, look: .default)
+        #expect(FieldTraits(between, afterPrivate: true).traits.isPrivate)
+        #expect(!FieldTraits(Proxy(.default, correction: .default, look: .dark), afterPrivate: true).traits.isPrivate)
+    }
+
     @Test func nothingStaysAfterItIsClosed() {
         weak var gone: KeyboardView?
         autoreleasepool {
@@ -492,9 +511,15 @@ import UIKit
     var smartDashesType: UITextSmartDashesType
     var textContentType: UITextContentType!
     var isSecureTextEntry: Bool
+    var autocorrectionType: UITextAutocorrectionType
+    var keyboardAppearance: UIKeyboardAppearance
 
-    init(_ type: UIKeyboardType, dashes: UITextSmartDashesType = .default, content: UITextContentType? = nil, isSecure: Bool = false) {
+    init(
+        _ type: UIKeyboardType, dashes: UITextSmartDashesType = .default, content: UITextContentType? = nil, isSecure: Bool = false,
+        correction: UITextAutocorrectionType = .default, look: UIKeyboardAppearance = .default
+    ) {
         (keyboardType, smartDashesType, textContentType, isSecureTextEntry) = (type, dashes, content, isSecure)
+        (autocorrectionType, keyboardAppearance) = (correction, look)
     }
 
     var documentContextBeforeInput: String? { nil }

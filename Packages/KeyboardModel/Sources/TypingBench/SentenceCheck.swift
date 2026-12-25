@@ -5,7 +5,8 @@ import Foundation
 enum SentenceCheck {
     struct Case: Decodable {
         var sentence: String
-        var hidden: Int
+        /// Where the word begins and ends, in Unicode scalars.
+        var hidden: [Int]
         var written: String
         var readings: [[ReadingField]]
         var scores: [Double]
@@ -27,6 +28,7 @@ enum SentenceCheck {
         guard let model = SentenceModel(url: modelURL) else { return print("no model at \(modelURL.path)") }
         let cases = try! JSONDecoder().decode([Case].self, from: Data(contentsOf: file))
         var worst = 0.0
+        var apart: [(Double, String)] = []
         var sameBest = 0
         var times: [Double] = []
         let clock = ContinuousClock()
@@ -36,15 +38,19 @@ enum SentenceCheck {
                 else { fatalError() }
                 return SentenceModel.Reading(word: word, taps: taps, score: score)
             }
-            let words = SentenceModel.pieces(of: item.sentence).filter(\.isWord)
+            let scalars = item.sentence.unicodeScalars
+            let hidden = scalars.index(scalars.startIndex, offsetBy: item.hidden[0])..<scalars.index(scalars.startIndex, offsetBy: item.hidden[1])
             let start = clock.now
-            let got = model.weigh(readings, at: words[item.hidden].range, in: item.sentence, written: item.written)
+            let got = model.weigh(readings, at: hidden, in: item.sentence, written: item.written)
             times.append((clock.now - start) / .milliseconds(1))
-            worst = max(worst, zip(got, item.scores).map { abs($0 - $1) }.max() ?? 0)
+            let off = zip(got, item.scores).map { abs($0 - $1) }.max() ?? 0
+            worst = max(worst, off)
+            if off > 0.1 { apart.append((off, item.sentence)) }
             if got.indices.max(by: { got[$0] < got[$1] }) == item.scores.indices.max(by: { item.scores[$0] < item.scores[$1] }) {
                 sameBest += 1
             }
         }
+        for (off, what) in apart.sorted(by: { $0.0 > $1.0 }).prefix(5) { print(String(format: "%.2f", off), what) }
         times.sort()
         print(
             String(

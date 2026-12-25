@@ -631,6 +631,7 @@ public final class KeyboardView: UIView {
     /// The keyboard goes away: nothing may move or run until it is back.
     public func leave() {
         board.leave()
+        toRead = nil
         timer?.invalidate()
         timer = nil
         touches = [:]

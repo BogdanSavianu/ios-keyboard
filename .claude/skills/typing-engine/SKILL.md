@@ -38,7 +38,7 @@ Most bad fixes come from changing one stage to repair another. Say which stage f
 ## What teaches it
 
 Only taps whose meaning is known [iikb, Hex]: letters of a word that was kept, a letter deleted and typed again as its neighbor, a
-suggestion that was picked. Never: a swipe, a paste, a word taken back, a password, code, email or web field.
+suggestion that was picked. Never: a swipe, a paste, a word taken back, a password, code or email field, or any field on a web page.
 
 Words are taught by keeping them, by picking them, by undoing a correction, and by **writing a word again**, right away or by going back into it:
 all four are the same lesson (`Retyping.swift`, `TypingMemory.fixes`). What was refused once at a place is not put in there again.
@@ -98,8 +98,9 @@ number of broken ones. Typing is complete without it.
 - In Python: `train.py`, then `export.py <name>`. Beside Swift: `reference.py <name>`, then `Tools/bench sentence-check build/model/check.json`.
 - `SENTENCE=build/model/sentence.model Tools/bench …` types with it, and without the variable without it. Always show both.
 - It reads ahead, on a queue of its own after each letter (`Rereading`: a space typed into a copy of the engine), so the space finds its
-  answer. Only the latest is read, and nothing in a private field. Keyboard health in the app counts how long a space waited, how often a word was changed, and how often that was taken back.
-- It never touches a word the engine gave an apostrophe or a hyphen: "don't" became "dont" again, and "n-am" would become "am".
+  answer. Only the latest is read. Keyboard health in the app counts how long a space waited, how often a word was changed, and how often that was taken back.
+- It never touches a word the engine gave an apostrophe or a hyphen: "don't" became "dont" again, and "n-am" would become "am". It may put a
+  hyphen in ("copiii sau dus" is "copiii s-au dus"), only since it was trained on sentences typed without them: an older step gained nothing by it.
 - **A good score is no good typing.** The first run looked very good, and on the phone it changed next to nothing and made "don't" worse. Both
   times the simulated typing was to blame, not the training:
   - it typed every sentence into an empty field, and after another sentence the model looked at the wrong place in the text;

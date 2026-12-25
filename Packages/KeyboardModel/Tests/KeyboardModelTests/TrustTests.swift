@@ -304,6 +304,38 @@ struct TrustTests {
         #expect(board.takeLog().tally.words == 1)
     }
 
+    /// Between two fields of a page iOS says for a moment that the field is an ordinary one.
+    @Test func aWebPageIsCorrectedAndTeachesNothing() throws {
+        let field = Field()
+        let board = board(field) { $0.keepsLog = true }
+        let page = InputTraits(autocapitalization: .none, isPrivate: true)
+        let between = InputTraits(autocapitalization: .none)
+        func memory() throws -> String {
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = .sortedKeys
+            return String(decoding: try encoder.encode(board.engine.corrector!.memory), as: UTF8.self)
+        }
+        let before = try memory()
+        var time = 0.0
+        for sentence in ["nu stiu blorfa ", "blorfa stiu"] {
+            board.sync(page)
+            board.type(sentence, at: &time)
+            #expect(field.string.contains("știu") || sentence.last != " ")
+            field.deleteBackward(.max)
+            board.sync(between)
+        }
+        board.sync(page)
+        for _ in 0..<3 { board.type("blorfa ", at: &time) }
+        for _ in 0..<7 { board.tap("delete", at: &time) }
+        board.type("glorfa ", at: &time)
+        field.deleteBackward(.max)
+        board.sync(between)
+        #expect(try memory() == before)
+        #expect(board.takeLog().outcomes.isEmpty)
+        board.type("blorfa ", at: &time)
+        #expect(try memory() != before)
+    }
+
     // MARK: What is offered
 
     @Test func rudeWordsAreNotOfferedUnlessUsed() throws {

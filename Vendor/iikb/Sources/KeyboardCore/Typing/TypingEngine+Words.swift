@@ -381,13 +381,13 @@ extension TypingEngine {
         copy.log = nil
         copy.corrector = corrector.snapshot()
         copy.corrector?.sentence = corrector.sentence
-        return SuggestionJob(engine: copy)
+        return SuggestionJob(engine: copy, since: corrector.sentence?.timesForgotten)
     }
 
     /// Ours: what a space now would have the sentence model weigh, packed for another thread. A space never waits for an answer that is
     /// there already. Nil when the model has nothing to look at again.
-    fileprivate func rereading() -> Rereading? {
-        guard correcting, !traits.isPrivate, panel == nil, let corrector, let sentence = corrector.sentence else { return nil }
+    fileprivate func rereading(since: Int?) -> Rereading? {
+        guard correcting, panel == nil, let corrector, let sentence = corrector.sentence else { return nil }
         let word = Words.current(in: text.before)
         guard !word.isEmpty, text.owned > word.count, history.word(endingAt: text.owned - word.count - 1)?.readings != nil
         else { return nil }
@@ -395,7 +395,7 @@ extension TypingEngine {
         copy.log = nil
         copy.corrector = corrector.snapshot()
         copy.corrector?.sentence = sentence
-        return Rereading(engine: copy)
+        return Rereading(engine: copy, since: since)
     }
 
     public mutating func finish(_ job: SuggestionJob) {
@@ -837,6 +837,7 @@ final class SuggestionRevision: Sendable {}
 /// A copy of the engine with a corrector of its own: nothing else references it, so it may rank on any thread.
 public struct SuggestionJob: @unchecked Sendable {
     fileprivate var engine: TypingEngine
+    fileprivate let since: Int?
 
     public mutating func run() {
         engine.refreshSuggestions()
@@ -844,12 +845,14 @@ public struct SuggestionJob: @unchecked Sendable {
     }
 
     /// After `run`: the sentence model's part, which takes longer and which no suggestion waits for.
-    public func rereading() -> Rereading? { engine.rereading() }
+    public func rereading() -> Rereading? { engine.rereading(since: since) }
 }
 
 /// Ours: a space typed into a copy of the engine and of the text. Only the sentence model's answer is kept, by the model.
 public struct Rereading: @unchecked Sendable {
     fileprivate var engine: TypingEngine
+    /// How often the model had been told to forget when the text was copied. A field that was left since leaves no answer.
+    fileprivate let since: Int?
 
     private final class Copy: TextDocument {
         var textBeforeInput: String? { nil }
@@ -859,5 +862,9 @@ public struct Rereading: @unchecked Sendable {
         func moveCursor(by offset: Int) {}
     }
 
-    public mutating func run() { engine.commitWord(in: Copy()) }
+    public mutating func run() {
+        guard let model = engine.corrector?.sentence, model.timesForgotten == since else { return }
+        engine.commitWord(in: Copy())
+        if model.timesForgotten != since { model.forget() }
+    }
 }

@@ -71,6 +71,7 @@ public final class SentenceModel: @unchecked Sendable {
     private let answersLock = NSLock()
     /// Goes up when all is forgotten: what was being read then is not kept.
     private var forgotten = 0
+    var timesForgotten: Int { answersLock.withLock { forgotten } }
     private struct Answer {
         var ids: [Int32]
         var hidden: Int

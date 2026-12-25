@@ -37,7 +37,9 @@ public struct FieldTraits {
     public var traits: InputTraits
     public var pad: Pad?
 
-    public init(_ proxy: any UITextDocumentProxy) {
+    /// - Parameter afterPrivate: whether the field before was private. Between two fields iOS says nothing for a moment, while the text
+    ///   may still be the private one.
+    public init(_ proxy: any UITextDocumentProxy, afterPrivate: Bool = false) {
         let type = proxy.keyboardType ?? .default
         let content = proxy.textContentType ?? nil
         let kind: InputKind =
@@ -66,8 +68,11 @@ public struct FieldTraits {
             returnRequiresText: proxy.enablesReturnKeyAutomatically ?? false,
             autocorrection: proxy.autocorrectionType != .no && !(content.map(Self.literal.contains) ?? false),
             // Numbers may be codes and cards, and a field without autocorrection holds a name to sign in with or a password.
+            // A web page is private too: no browser tells a keyboard that its window is. WebKit always says yes or no to autocorrection
+            // and never says light or dark. The fields of iOS always say one of the two.
             isPrivate: proxy.isSecureTextEntry == true || [.email, .url, .webSearch, .number, .decimal].contains(kind)
-                || proxy.autocorrectionType == .no || (content.map(Self.secret.contains) ?? false))
+                || proxy.autocorrectionType == .no || (content.map(Self.secret.contains) ?? false)
+                || (proxy.keyboardAppearance ?? .default) == .default && (proxy.autocorrectionType == .yes || afterPrivate))
     }
 
     /// Passwords, codes, cards, email and the web: nothing is learned or kept from these.
