@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 xcodegen generate --quiet
 mkdir -p build
 xcodebuild -project Keyboard.xcodeproj -scheme Keyboard -configuration Release -destination 'generic/platform=iOS Simulator' \
-  -derivedDataPath build/DerivedData ARCHS=arm64 'SWIFT_ACTIVE_COMPILATION_CONDITIONS=MEASURE' "$@" build >build/build.txt 2>&1 ||
+  -derivedDataPath build/DerivedData.noindex ARCHS=arm64 'SWIFT_ACTIVE_COMPILATION_CONDITIONS=MEASURE' "$@" build >build/build.txt 2>&1 ||
   { grep -E "error:|warning: unre" build/build.txt | sort -u | head -30; tail -3 build/build.txt; exit 1; }
 grep -E "warning:" build/build.txt | grep -v "Metadata extraction\|appintents" | sort -u | head -10 || true
-echo build/DerivedData/Build/Products/Release-iphonesimulator/Keyboard.app
+echo build/DerivedData.noindex/Build/Products/Release-iphonesimulator/Keyboard.app

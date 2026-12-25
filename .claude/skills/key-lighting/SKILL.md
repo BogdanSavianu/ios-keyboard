@@ -20,32 +20,37 @@ It is inspiration, not a template: our own colors, key shape, icons and name. Ne
 
 ## How it is built
 
-**The system plays the light.** Typing runs on the main thread, and light must never make a letter late.
+**Typing runs on the main thread, and light must never make a letter late.** So the main thread only says "this key, now".
 
 1. `LightField` is one plain function: key and time in, color out. Every effect is a few lines there, and the keyboard, the preview and the
    tests all use it.
-2. On a press, `LightSheet` draws all pictures of the next half second ahead, about four dots per key, one under the other in a single small
-   image (some 40 × 800 dots, under 0.3 ms on a Mac).
-3. `LightPlayer` puts it in one layer under the keys and moves `contentsRect` down the image, one step per frame, with a discrete keyframe
-   animation. No timer, no display link. The dots are stretched softly, so four per key are enough.
-4. A new press draws the presses still going on again, from now. Rings add up, and nothing jumps.
-5. The background is the same: one whole turn as an image, repeated by the system. It goes on for ten seconds after the last
-   key and then to the end of its turn, which for the slowest one makes 38 seconds.
-6. The caps are pictures drawn once, partly clear (`Look`): the light comes through the gaps, the sides, and the letters cut into them.
+2. `LightPlayer` hands presses to `LightLoop`, which has its own thread and a `CAMetalDisplayLink`. Each frame it asks the field for every key's
+   color (under 0.01 ms) and draws. 120 frames a second in the first second after a press, 60 while a background moves, none at rest.
+3. `LightDrawing` and `Light.metal` draw into one clear layer **over** the keys: first the glow in the gaps, then away with it under the keys,
+   then the light on each key's sides, top and letter. Key edges are distances to a round box, so they are sharp at any size. Letters come from
+   a small atlas, each with a soft copy of itself for the glow around it.
+4. The keys below are pictures drawn once (`Caps`). Without Metal they still work, without light.
+5. Presses add up in the field. Nothing is ever restarted, so nothing jumps.
+6. The background goes on for ten seconds after the last key, then slows down and stops where it is.
 
-Each picture needs a copy of its first and last line around it, or stretching mixes in the next one.
+Memory: iOS keeps three pictures of the layer, each width × height × 4 bytes. `scale(of:on:)` holds each under 4 MB, so open the light has five
+dots for every six of the screen.
 
-Metal only if this cannot look right. Its buffers count against the keyboard's memory: width × height × 4 bytes × 2 or 3 (by calculation 11 MB
-folded, 17 MB open), and it would draw every frame in our own process, beside the typing.
+The first way was one small picture, four dots per key, stretched and moved by the system. Cheap, and never late, but on the phone it was blurry
+and moved in steps. **Judge light at full size and full speed**, on the phone, next to the reference, before building on it.
 
 Things that go wrong:
 
 - `.shadow` or blur on something that moves is drawn again each frame. Bake the glow once.
 - A layer mask per key forces drawing offscreen. Prefer plain images and corner radii.
+- Light that only makes darker colors brighter turns muddy (yellow becomes olive) on black. `lively` in the shader lifts weak light in dark mode.
+- iOS cuts off all that is outside our view. A glow that reaches the edge ends in a straight line: the shader fades it out before.
+- White light in a gap looks like fog. The pressed key turns white, its glow in the gaps keeps the color.
+- A colored letter on a colored key can fall under the contrast limit. `printLift` moves it toward white (or black).
 - SwiftUI steps its animations on the main thread. The keys and their light are UIKit and Core Animation; the app's settings can be
   SwiftUI.
-- iPhones run Core Animation at 60 Hz unless the Info.plist has `CADisableMinimumFrameDurationOnPhone` and the animation asks for
-  more with `preferredFrameRateRange`. Whether an extension's own plist is enough has to be checked on the phone.
+- iPhones draw at 60 Hz unless the Info.plist has `CADisableMinimumFrameDurationOnPhone` and `preferredFrameRateRange` asks for more. It is in
+  the app's and the extension's. Whether the extension then gets 120 has to be checked on the phone.
 
 ## Idle and battery
 
@@ -55,13 +60,14 @@ Things that go wrong:
 - Low Power Mode: no idle effect. `accessibilityReduceMotion`: the key lights and fades in place, no ring. Increase Contrast: not built
   yet (step 5).
 - Letters stay readable at the brightest moment of any color: at least 4.5 to 1 against the cap, and 3 to 1 for the signs on colored keys (a
-  test tries every palette, theme and material). For see-through keys that means letting at most half the light through, and dimming the light to 65 %.
+  test tries every palette, theme and material, and `aLitLetterIsReadable` measures it in drawn pictures).
 - Light and dark appearance both need a look. The light belongs to the keyboard, never to meaning: nothing is told by color alone.
 
 ## Measuring
 
-- Touch to light: `touchesBegan` to the commit that lights the key, signposted. Goal: the next frame, and under 4 ms of
-  main-thread work at the 95th percentile, on the phone, in a Release build.
-- A fast test: eight presses a second for 20 seconds, with autocorrect on. No missed frame on the main thread, no letter lost.
-- A frame counter in our process cannot see the render server. Judge smoothness from a 120 fps screen recording or Instruments.
+- `Tools/look <simulator id> <folder>` draws every look at chosen moments. Look at them after each change.
+- Goal: touch to light in the next frame, and under 4 ms of main-thread work at the 95th percentile, on the phone, in a Release build.
+- `fastTypingStaysSmooth` types eight letters a second and prints the main thread's late frames and the light's. **The simulator shows only about
+  40 Metal pictures a second, also empty ones**, about two frames after they were drawn, so its numbers for the light say nothing about ours.
+- Builds with `MEASURE` write the same numbers to the phone's log every 50 touches (`SPEED light`).
 - Compare with the reference by laying frames side by side at the same moment after the press: 0, 50, 100, 200, 300, 450 ms.

@@ -66,4 +66,12 @@ struct LayoutTests {
         #expect(!settings.sound)
         #expect(settings.split == .turned)
     }
+
+    /// Solid keys were what everybody had before the keys were drawn anew. A choice made since, or another one before, stays.
+    @Test(arguments: [
+        (#"{"material":"solid"}"#, Settings.Material.clearEdges), (#"{"material":"clear"}"#, .clear), ("{}", .clearEdges),
+        (#"{"material":"solid","accentKeys":false}"#, .solid),
+    ]) func theMaterialChosenStays(_ saved: String, _ material: Settings.Material) throws {
+        #expect(try Foundation.JSONDecoder().decode(Settings.self, from: Foundation.Data(saved.utf8)).material == material)
+    }
 }

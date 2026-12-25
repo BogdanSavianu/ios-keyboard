@@ -31,8 +31,8 @@ phone, change its mark and add the date.
 
 ## Touches
 
-- **iOS does not deliver touches that land on fully transparent pixels** [iikb]. A third of a keyboard is gaps. Give the view
-  under the keys a fill, such as `UIColor(white: 0, alpha: 0.001)`, and test a tap in every gap.
+- **iOS does not deliver touches that land on fully transparent pixels** [iikb]. About a fifth of ours is gaps. Give the view
+  under the keys a fill of at least 1 in 255 (`UIColor(white: 0, alpha: 0.004)`; 0.001 rounds to nothing), and test a tap in every gap [ours].
 - Use one touch surface that finds the key itself, not a button per key. The nearest key gets the tap; no tap is lost.
 - A second finger landing finishes the key still held (rollover), before the new key is chosen. Otherwise fast typing comes out
   in the wrong order [iikb].
@@ -47,6 +47,8 @@ phone, change its mark and add the date.
 - **What a key does can end every finger before the call returns**: emoji close the keys, a layer key changes them. End a finger first, then
   act, and look it up by its id afterwards, never by its place in the list. A key pressed at random in the middle of anything is the test
   (`anyKeyAtAnyMoment`) [ours: the emoji key crashed the keyboard].
+- **A touch that no subview takes comes to us**, also between the buttons of a panel that covers the keys. Beside the emoji's delete it pressed
+  the hidden return [ours].
 - System gesture recognizers delay touches near the bottom and side edges [check on the Duo in each posture].
 
 ## The text field
@@ -59,6 +61,8 @@ phone, change its mark and add the date.
 - Double spaces and eaten letters come from exactly this. Write those tests first.
 - **Nothing may keep the controller alive.** iOS makes a new controller each time the keyboard comes back, in the same process. One kept by its
   own view (a stored `target`) made iOS talk to freed objects, and the next opening crashed in `viewWillAppear` [ours, simulator].
+- **iOS keeps the input view of every controller it has shown**, on 27.3 through its own cached traits, with all that is in it: 3 MB each time
+  the keyboard came up, 27 to 60 MB after twelve. So the controller takes everything out of its input view in `deinit` [ours, simulator].
 - What a process shows for the first time is slow: ten SF Symbols took 125 ms, the first page of emoji 66 ms. Ask for them once off the main
   thread when typing pauses [ours, simulator].
 - Read the proxy never after `viewWillDisappear`: it is torn down while the controller lives on, and reading it crashes [iikb].
@@ -78,11 +82,13 @@ phone, change its mark and add the date.
 
 ## Size
 
-- On iOS 27 the system draws a round panel around our view, 7 points wider on each side when folded (452 of 466). Our background needs round
-  top corners of its own, about 26 points, or it sticks out [ours, simulator].
+- On iOS 27 the system draws a round gray panel around our view, 7 points wider on each side when folded (452 of 466). **Nothing we draw outside
+  our view shows**, not even with `clipsToBounds` off on every view above it, so the panel keeps its color. Leave our background clear and lay
+  the keys on it [ours, simulator].
 - The height comes from the Auto Layout constraints of what is inside the input view. Do not set a frame. iikb found a plain
   height constraint on the input view ignored; Apple's documentation says to use one. [check]
-- Nothing can be drawn above the keyboard's top edge [Apple 2017], so the top row's pop-up needs room inside: the suggestion bar.
+- Nothing can be drawn above the keyboard's top edge [Apple 2017]. Without a suggestion bar the top row's pop-up opens beside the key, or the
+  thumb hides it.
 - Width is the system's. On the Duo it changes while the keyboard is on screen, when the phone folds. Never read `UIScreen`.
 
 ## Memory

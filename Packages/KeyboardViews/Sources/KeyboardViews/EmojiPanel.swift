@@ -17,7 +17,7 @@ final class EmojiPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
     private let letters = UIButton(type: .system)
     private let back = UIButton(type: .system)
     private var tones: TonesView?
-    private var theme = Theme.standard(dark: true, colorful: true)
+    private var theme = Theme.standard(dark: true, accents: false)
     private var metrics = Metrics(.folded, split: false)
     private var deleting: Timer?
 
@@ -82,11 +82,10 @@ final class EmojiPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
             return
         }
         (self.theme, self.metrics) = (theme, metrics)
-        backgroundColor = theme.board.ui
-        letters.titleLabel?.font = Caps.font(metrics.labelSize)
+        letters.titleLabel?.font = Print.font(metrics.labelSize)
         for button in [letters, back] {
             button.tintColor = theme.sides.legend.ui
-            button.backgroundColor = theme.sides.cap.ui
+            button.backgroundColor = theme.letters.cap.ui
             button.layer.cornerRadius = metrics.cornerRadius
         }
         mark(page: currentPage)
@@ -274,7 +273,7 @@ private final class TonesView: UIView {
     init(_ options: [String], theme: Theme, pictures: EmojiPictures) {
         self.options = options
         super.init(frame: CGRect(x: 0, y: 0, width: Self.cell.width * Double(options.count) + 8, height: Self.cell.height + 8))
-        backgroundColor = theme.sides.cap.ui
+        backgroundColor = theme.letters.cap.mixed(with: .white, 0.1).ui
         layer.cornerRadius = 13
         layer.cornerCurve = .continuous
         marker.backgroundColor = (theme.keys["space"]?.cap ?? theme.letters.legend).ui

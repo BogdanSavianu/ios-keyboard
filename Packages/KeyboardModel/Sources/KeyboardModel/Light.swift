@@ -2,7 +2,7 @@ import Foundation
 import KeyboardCore
 
 /// Red, green and blue already multiplied by the fourth value, how much light there is.
-typealias Glow = SIMD4<Float>
+public typealias Glow = SIMD4<Float>
 
 /// Colors around a circle, looked up instead of computed.
 struct ColorWheel: Sendable {
@@ -53,7 +53,7 @@ public struct LightField: Sendable {
     private let distances: [Float]
     /// The keys around each key that heat reaches, and how much of it.
     private let warmed: [[(key: Int, share: Double)]]
-    private let count: Int
+    public let count: Int
 
     public init(_ settings: LightSettings, on grid: KeyGrid) {
         self.settings = settings
@@ -92,10 +92,10 @@ public struct LightField: Sendable {
         let base: Double =
             switch settings.press {
             case .off: 0.45
-            case .ripple: 0.72
-            case .burst: 0.7
-            case .key: 0.85
-            case .cross, .row: 0.75
+            case .ripple: 0.95
+            case .burst: 0.8
+            case .key: 1
+            case .cross, .row: 0.9
             case .heat: 8
             }
         return settings.press == .heat ? base : base / settings.pace
@@ -117,10 +117,21 @@ public struct LightField: Sendable {
         return base / settings.pace
     }
 
+    /// All the light there is: that of the presses, and the background where they leave room for it.
+    public func light(_ list: [Press], at time: Double, background moment: Double) -> [Glow] {
+        var glow = [Glow](repeating: .zero, count: count)
+        if !list.isEmpty { presses(list, at: time, into: &glow) }
+        guard settings.background != .off, settings.strength > 0 else { return glow }
+        var under = glow
+        background(at: moment, into: &under)
+        for key in glow.indices { glow[key] += under[key] * (1 - glow[key].w) }
+        return glow
+    }
+
     // MARK: Presses
 
     /// The light on every key from these presses at `time`.
-    func presses(_ presses: [Press], at time: Double, into glow: inout [Glow]) {
+    public func presses(_ presses: [Press], at time: Double, into glow: inout [Glow]) {
         for i in glow.indices { glow[i] = .zero }
         if settings.press == .heat { return heat(presses, at: time, into: &glow) }
         for press in presses where press.key < count {
@@ -140,23 +151,19 @@ public struct LightField: Sendable {
         switch settings.press {
         case .off, .heat: return .zero
         case .ripple:
-            let local = age - d * 0.05
-            guard local >= 0, d < 4.6 else { return .zero }
             if isPressed { return pressed(press, age) }
-            let reach = 1 - d / 4.6
-            let strength = rise(local, 0.02) * exp(-local / 0.115) * pow(reach, 0.7)
-            return paint(wheel[press.phase + 0.14 * d + local * 1.1], strength, white: 0.12 * smooth(0.05, 0.2, local))
+            // The ring reaches each key later, and each lights up and fades by itself.
+            let local = age - d * 0.052
+            guard local > 0, d < 4.8 else { return .zero }
+            let strength = swell(local, 0.045, 0.075) * pow(1 - d / 4.8, 0.5)
+            return paint(wheel[press.phase + 0.15 * d + local * 0.8], strength, white: 0)
         case .burst:
             if isPressed { return pressed(press, age) }
-            let local = age - d * 0.028
-            guard local >= 0, d < 3.7 else { return .zero }
-            let strength = rise(local, 0.02) * exp(-age / 0.24) * pow(1 - d / 3.7, 0.9)
-            return paint(wheel[press.phase + 0.11 * d - age * 0.5], strength, white: 0)
-        case .key:
-            guard isPressed else { return .zero }
-            return paint(
-                wheel[press.phase + age * 0.35], exp(-max(age - 0.12, 0) / 0.24) * fade(age, 0.85),
-                white: 0.2 * smooth(0.5, 0, age))
+            let local = age - d * 0.02
+            guard local > 0, d < 3.8 else { return .zero }
+            let strength = swell(local, 0.04, 0.2) * pow(1 - d / 3.8, 0.9)
+            return paint(wheel[press.phase + 0.11 * d - age * 0.5], strength * fade(age, 0.8), white: 0)
+        case .key: return isPressed ? pressed(press, age) : .zero
         case .cross, .row:
             if isPressed { return pressed(press, age) }
             let (one, other) = (keys[press.key], keys[key])
@@ -165,16 +172,22 @@ public struct LightField: Sendable {
             guard sameRow || settings.press == .cross && dx < 0.42 else { return .zero }
             let along = sameRow ? dx : abs(one.y - other.y)
             let local = age - along * 0.03
-            guard local >= 0 else { return .zero }
-            let strength = rise(local, 0.02) * exp(-local / 0.15) * max(1 - along / 14, 0.2)
-            return paint(wheel[press.phase + along * 0.07], strength * fade(age, 0.75), white: 0)
+            guard local > 0 else { return .zero }
+            let strength = swell(local, 0.045, 0.15) * max(1 - along / 14, 0.2)
+            return paint(wheel[press.phase + along * 0.07], strength * fade(age, 0.9), white: 0)
         }
     }
 
-    /// The key under the finger: its color runs for a moment, turns nearly white, and leaves last.
+    /// The key under the finger is at full light at once. Its color runs on toward white, and it leaves last.
     private func pressed(_ press: Press, _ age: Double) -> Glow {
-        let strength = exp(-max(age - 0.1, 0) / 0.2) * fade(age, 0.72)
-        return paint(wheel[press.phase + min(age, 0.12) * 3], strength, white: 0.25 + 0.5 * smooth(0.05, 0.16, age))
+        let end = pressDuration * settings.pace
+        let strength = exp(-max(age - 0.12, 0) / 0.24) * fade(age, end)
+        return paint(wheel[press.phase + min(age, 0.3) * 0.8], strength, white: 0.12 + 0.58 * smooth(0, 0.14, age))
+    }
+
+    /// Up softly, so the light seems to move on instead of jumping from key to key, then down slowly.
+    private func swell(_ age: Double, _ up: Double, _ down: Double) -> Double {
+        age < up ? smooth(0, up, age) : exp(-(age - up) / down)
     }
 
     private func heat(_ presses: [Press], at time: Double, into glow: inout [Glow]) {
@@ -198,7 +211,7 @@ public struct LightField: Sendable {
     // MARK: Background
 
     /// The light on every key at `time`, which repeats after `loop`.
-    func background(at time: Double, into glow: inout [Glow]) {
+    public func background(at time: Double, into glow: inout [Glow]) {
         let turn = loop > 0 ? time / loop : 0
         for key in 0..<count {
             let place = keys[key]
@@ -298,7 +311,6 @@ public struct LightField: Sendable {
         return Glow(sum.x * scale, sum.y * scale, sum.z * scale, amount)
     }
 
-    private func rise(_ age: Double, _ time: Double) -> Double { min(age / time + 0.35, 1) }
     private func fade(_ age: Double, _ end: Double) -> Double { 1 - smooth(end * 0.7, end, age) }
 
     private func smooth(_ from: Double, _ to: Double, _ value: Double) -> Double {

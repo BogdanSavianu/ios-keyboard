@@ -1,47 +1,50 @@
 import KeyboardCore
 
-/// How much of the light passes through a key, and its shape. The caps are drawn once with these; only the light under them
-/// moves.
+/// How the keys are built and how they take the light. The keys' pictures, the shader and the contrast test all use these.
 public enum Look {
-    public struct Opacity: Hashable, Sendable {
-        /// The flat top of a key, its sides, and the print on it, from 0, clear, to 1, solid.
-        public var cap, sides, legend: Double
-    }
-
-    /// How a key is built, in points: how far its sides go beyond its frame into the gaps, and how far the flat top is inside
-    /// them.
+    /// How far the flat top of a key is inside its outline, in points. What is around it are the key's sides, seen from above.
     public struct Shape: Hashable, Sendable {
-        public var spread, side, top, bottom: Double
+        public var side, top, bottom: Double
     }
 
-    /// A key with a color of its own is more solid, or strong light washes out its print. The light shows around it.
-    public static func opacity(_ material: Settings.Material, isDark: Bool, isColored: Bool = false) -> Opacity {
-        switch material {
-        case .solid:
-            isColored ? Opacity(cap: 0.93, sides: 0.5, legend: 1)
-                : isDark ? Opacity(cap: 0.86, sides: 0.45, legend: 0.76) : Opacity(cap: 0.88, sides: 0.5, legend: 0.92)
-        case .clearEdges:
-            isColored ? Opacity(cap: 0.93, sides: 0.34, legend: 1)
-                : isDark ? Opacity(cap: 0.82, sides: 0.2, legend: 0.76) : Opacity(cap: 0.85, sides: 0.24, legend: 0.92)
-        case .clear: Opacity(cap: isColored ? 0.7 : 0.5, sides: isDark ? 0.2 : 0.24, legend: 1)
-        }
+    /// The share of the light each part takes, 0 to 1: the gaps around a key, its sides, its flat top, and the print on it.
+    public struct Shine: Hashable, Sendable {
+        public var gap, sides, cap, print: Double
     }
 
-    /// Under see-through keys the light is dimmed: any brighter, and the letters are lost in it.
-    public static func brightest(_ material: Settings.Material) -> Double { material == .clear ? 0.65 : 1 }
-
-    /// Clear sides are wide, and nearly close the gaps, so the light has something to shine through.
     public static func shape(_ material: Settings.Material, _ metrics: Metrics) -> Shape {
-        switch material {
-        case .solid: Shape(spread: 0, side: 1.8, top: 1.2, bottom: 3)
-        case .clearEdges, .clear:
-            Shape(spread: min(metrics.keyGap, metrics.rowGap) / 2 - 0.6, side: 4.4, top: 3, bottom: 7)
-        }
+        let size = metrics.keyHeight / 51
+        return material == .solid
+            ? Shape(side: 2.4 * size, top: 1.6 * size, bottom: 4.6 * size)
+            : Shape(side: 3.6 * size, top: 2.6 * size, bottom: 6.6 * size)
     }
 
-    /// What the eye gets: the cap and its legend with this light under them.
-    public static func seen(_ colors: KeyColors, on board: Tint, opacity: Opacity, light: Tint, amount: Double) -> KeyColors {
-        let under = board.mixed(with: light, amount)
-        return KeyColors(cap: under.mixed(with: colors.cap, opacity.cap), legend: under.mixed(with: colors.legend, opacity.legend))
+    /// The print of a key with a color of its own keeps that color: tinted, some of them could not be read.
+    public static func shine(_ material: Settings.Material, isDark: Bool, isColored: Bool = false) -> Shine {
+        var shine =
+            switch material {
+            case .solid: Shine(gap: 0.95, sides: 0.3, cap: 0.05, print: 0.55)
+            case .clearEdges: Shine(gap: 0.8, sides: 0.92, cap: 0.06, print: 0.6)
+            case .clear: Shine(gap: 0.7, sides: 0.85, cap: isDark ? 0.3 : 0.36, print: 0.2)
+            }
+        if !isDark { shine.print *= 0.7 }
+        if isColored { (shine.cap, shine.print) = (min(shine.cap, 0.2), 0) }
+        return shine
+    }
+
+    /// How solid the top of a key is.
+    public static func opacity(_ material: Settings.Material) -> Double { material == .clear ? 0.5 : 1 }
+
+    /// How far the light's color goes toward white in dark mode, and toward black in light mode, before it tints a print. Deep
+    /// blue on dark keys, and yellow on white ones, could not be read.
+    public static let printLift = 0.42
+
+    /// What the eye gets with this much light on a key: its top and its print. The shader does the same.
+    public static func seen(
+        _ colors: KeyColors, on board: Tint, opacity: Double, shine: Shine, light: Tint, amount: Double, isDark: Bool
+    ) -> KeyColors {
+        KeyColors(
+            cap: board.mixed(with: colors.cap, opacity).mixed(with: light, shine.cap * amount),
+            legend: colors.legend.mixed(with: light.mixed(with: isDark ? .white : .black, printLift), shine.print * amount))
     }
 }

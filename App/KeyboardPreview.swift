@@ -9,7 +9,7 @@ struct KeyboardPreview: UIViewRepresentable {
 
     func makeUIView(context: Context) -> KeyboardView {
         let view = KeyboardView(document: Nowhere(), settings: settings)
-        view.showsBar = false
+        view.drawsBoard = true
         view.isAccessibilityElement = true
         view.accessibilityLabel = String(localized: "Keyboard preview")
         return view

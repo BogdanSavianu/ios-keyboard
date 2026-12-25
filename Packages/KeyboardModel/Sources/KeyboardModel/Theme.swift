@@ -98,16 +98,17 @@ public struct Theme: Codable, Hashable, Sendable {
         "layer": KeyColors(cap: Tint(0x17907A), legend: .white),
     ]
 
-    public static func standard(dark: Bool, colorful: Bool, material: Settings.Material = .solid) -> Theme {
+    /// The board is not ours: it is what iOS puts behind a keyboard, as measured, and the keys lie right on it.
+    public static func standard(dark: Bool, accents: Bool, material: Settings.Material = .clearEdges) -> Theme {
         var theme =
             dark
             ? Theme(
-                board: Tint(0x0A0A0B), letters: KeyColors(cap: Tint(0x1E1E20), legend: Tint(0xF2F2F4)),
-                sides: KeyColors(cap: Tint(0x434346), legend: Tint(0xF2F2F4)), isDark: true)
+                board: Tint(0x1D1D1D), letters: KeyColors(cap: Tint(0x323237), legend: Tint(0xF5F5F7)),
+                sides: KeyColors(cap: Tint(0x29292D), legend: Tint(0xF5F5F7)), isDark: true)
             : Theme(
-                board: Tint(0xEEF0F2), letters: KeyColors(cap: .white, legend: Tint(0x45494D)),
-                sides: KeyColors(cap: Tint(0xD3D7DA), legend: Tint(0x3A3E42)), isDark: false)
-        if colorful { theme.keys = accents }
+                board: Tint(0xD9DADE), letters: KeyColors(cap: .white, legend: Tint(0x1D1F22)),
+                sides: KeyColors(cap: Tint(0xF1F2F5), legend: Tint(0x1D1F22)), isDark: false)
+        if accents { theme.keys = Self.accents }
         return material == .clear ? theme.clear : theme
     }
 

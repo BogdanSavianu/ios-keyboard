@@ -53,6 +53,8 @@ public final class Fingers {
     public var deleteWord: () -> Void = {}
     public var feedback: (Feedback) -> Void = { _ in }
     public var timing = Timing()
+    /// How far above the keys can be drawn, for the letters a held key offers.
+    public var roomAbove = 0.0
     public private(set) var grid = KeyGrid()
 
     private enum State: Equatable {
@@ -236,7 +238,7 @@ public final class Fingers {
                 feedback(.cursor(true))
             case .character:
                 let finger = fingers[i]
-                let choices = Choices(offer(finger.key), over: finger.frame, width: grid.width, landedAt: finger.at.x)
+                let choices = Choices(offer(finger.key), over: finger.frame, width: grid.width, room: roomAbove, landedAt: finger.at.x)
                 fingers[i].state = .choosing(choices)
                 feedback(.choices(choices))
             default: break

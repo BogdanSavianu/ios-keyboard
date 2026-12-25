@@ -63,7 +63,7 @@ public enum Palette: String, Codable, CaseIterable, Sendable {
     /// The colors it goes through, and back to the first.
     public func stops(custom: Tint) -> [Tint] {
         switch self {
-        case .spectrum: [0xFF2A3C, 0xFF8A00, 0xFFE000, 0x1EEB5A, 0x00D5FF, 0x2F62FF, 0xB036FF, 0xFF2FA8].map { Tint($0) }
+        case .spectrum: [0xFF2A3C, 0xFF8A00, 0xFFD400, 0x1EEB5A, 0x00D5FF, 0x2F62FF, 0xB036FF, 0xFF2FA8].map { Tint($0) }
         case .sunset: [0xFF5E3A, 0xFF9A3C, 0xFF3D81, 0x8A3DFF].map { Tint($0) }
         case .ember: [0xFF2200, 0xFF6A00, 0xFFB300, 0xFF3C00].map { Tint($0) }
         case .forest: [0x1FD65F, 0xA6E22E, 0x00B08B, 0x3DFF9E].map { Tint($0) }
@@ -83,7 +83,7 @@ public struct LightSettings: Codable, Hashable, Sendable {
     public var palette = Palette.spectrum
     public var color = Tint(0x7A5CFF)
     /// 0 to 1.
-    public var strength = 0.75
+    public var strength = 0.85
     /// 0 to 1, a half being as designed.
     public var speed = 0.5
 

@@ -7,16 +7,21 @@
         private let log = Logger(subsystem: "dev.savianu.keyboard", category: "speed")
         private var times: [Double] = []
 
-        func note(_ seconds: Double) {
+        /// - Returns: whether this was the time to say how it goes.
+        func note(_ seconds: Double) -> Bool {
             times.append(seconds * 1000)
-            guard times.count % 50 == 0 else { return }
+            if seconds > 0.008 { say("touch \(times.count) slow:", seconds) }
+            guard times.count % 50 == 0 else { return false }
             let sorted = times.sorted()
             func share(_ value: Double) -> Double { sorted[min(Int(Double(sorted.count) * value), sorted.count - 1)] }
             let text = String(
                 format: "SPEED touches %d, half %.2f ms, 95 %% %.2f ms, most %.2f ms, memory %.1f MB", times.count, share(0.5),
                 share(0.95), sorted.last ?? 0, Self.memory)
-            log.notice("\(text, privacy: .public)")
+            say(text)
+            return true
         }
+
+        func say(_ text: String) { log.notice("\(text, privacy: .public)") }
 
         func say(_ what: String, _ seconds: Double) {
             log.notice("SPEED \(what, privacy: .public) \(seconds * 1000, format: .fixed(precision: 1), privacy: .public) ms, memory \(Self.memory, format: .fixed(precision: 1), privacy: .public) MB")

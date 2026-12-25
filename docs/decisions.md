@@ -35,40 +35,57 @@ The simulator says nothing certain about speed or memory on a phone. Both are me
 
 ## How ours is built
 
-- `Packages/KeyboardModel`: layouts, touches and light as plain Swift, tested on the Mac. `Packages/KeyboardViews`: UIKit and Core Animation.
+- `Packages/KeyboardModel`: layouts, touches and light as plain Swift, tested on the Mac. `Packages/KeyboardViews`: UIKit and Metal.
   `App` and `Keyboard` are thin.
 - **One view takes every touch** and finds the key itself, so gaps belong to the nearest key.
-- **Light is one small moving picture under the keys**, a few dots per key, seen through the gaps, the rims and the letters. Any effect is one
-  function: key and time in, color out. The system plays it, so typing never waits for it.
+- **The keys are still pictures, and the light is drawn over them with Metal**, for every dot of the screen and every frame, on a thread of its
+  own. Any effect is one function: key and time in, color out. Typing only says which key was pressed.
+- **The first light was one small picture under the keys**, a few dots per key, moved by the system. On the phone it looked blurry and moved in
+  steps, next to a keyboard that draws every frame. So Metal, which we had left out for its memory: at most 12 MB here.
+- **No background of our own.** iOS lays its gray panel around every keyboard and cuts off all that we draw outside our view (tested with a red
+  layer). A dark box in it looked like a box in a box. Now the keys lie on iOS's gray itself, dark or light.
+- **No empty strip above the keys** until there are suggestions to show in it.
 - Sizes come from the width and height class the keyboard is given, never from the device's name.
-- **Three materials**: solid keys, clear edges, and see-through. Each is a set of opacities in `Look`, never another way of drawing. In every theme, color
-  and material, letters keep a contrast of 4.5 to 1 and the signs on colored keys 3 to 1. A test holds both.
-- **Two themes**, black and white, in the colors of the NuPhy Halo65 V2 IO as seen in its product pictures.
-- **Not Metal.** The light is a few hundred dots that the system moves by itself. Metal would need a frame loop in an extension with little memory.
-  Not tried, since the light already looks right.
+- **Three materials**: solid keys, clear edges, and see-through. Each is a few numbers in `Look`, never another way of drawing. In every theme, color
+  and material, letters keep a contrast of 4.5 to 1 and the signs on colored keys 3 to 1. A test holds both. See-through keys get a ground of
+  their own when the keyboard is set darker or lighter than the phone.
+- **Two themes**, black and white, and the colored keys of the NuPhy Halo65 V2 IO as a choice.
 
 ## Step 1, measured
 
 | | Result | Where |
 |---|---|---|
-| 10,000 touches on letters, signs, space and return, with gaps, overlapping fingers, rolling up to 12 points and folding, four times | none lost, doubled or out of order. Folding with return held takes return back, on purpose: in a chat it would send | Mac, simulated |
+| 10,000 touches on letters, signs, space and return, with gaps, overlapping fingers, rolling up to 12 points and folding, four times | none lost, doubled or out of order. Two things are taken back on purpose when the phone folds or iOS takes the touch: return, since in a chat it would send, and a key of the bottom row that rolled more than 8 points up, since that is the swipe home | Mac, simulated |
 | 3,000 words with capitals by a held shift, lifted in any order, with automatic capitals on and off | every capital right | Mac, simulated |
 | 20,000 random presses on any key at any moment, six times | no crash, no key left down after the last finger | Mac, simulated |
-| 46 taps in the gaps between keys, in the real extension | 46 letters | simulator |
-| Light handed to the system before the touch returns | every effect | simulator |
-| 100 letters at eight a second, frames late, three widths, six runs each | 1 of about 14,000 | simulator |
-| Work per touch on letters and space, with handing the picture over | half under 0.9 ms, 95 % under 2.6 ms; heat over rain 4 ms | simulator |
-| Changing to the numbers and back | about 2 ms, up to 23 ms the first time | simulator |
-| Drawing the light of a press | half under 0.27 ms, heat with 40 presses the slowest | Mac |
-| Memory in the real extension | 33 MB, 41 MB after scrolling through the emoji, 45 MB at most | simulator |
-| Emoji opening | 60 to 310 ms the first time in a process, then 10 to 38 ms | simulator |
+| 30 taps in the gaps between keys, in the real extension, on the clear background | 30 letters | simulator |
+| Changing to the numbers and back | under 1.5 ms, about 30 ms the first time | simulator |
+| Emoji opening | 175 to 196 ms the first time in a process, then 29 to 62 ms | simulator |
 
-Not measured yet: anything on a phone. To check there first: do the settings reach the keyboard without Full Access, and do the keys click.
+With the light drawn by Metal (the first light in brackets):
+
+| | Result | Where |
+|---|---|---|
+| Work per touch, 100 letters at eight a second, three widths | half under 0.4 ms, 95 % under 0.7 ms (0.9 and 2.6). With the Mac busy, 95 % under 0.7 to 3.2 ms | simulator |
+| The same in the real extension, 120 letters | half under 0.26 ms, 95 % under 0.48 ms. The first touch after a pause 12 to 90 ms, in iOS | simulator |
+| Main thread frames late, the same letters | 0 of 2,318, with the Mac busy up to 5 of 777 | simulator |
+| The colors of one moment, all keys | under 0.01 ms | Mac |
+| Drawing one picture, without the graphics chip's part | half under 0.5 ms, 95 % under 0.8 ms | simulator |
+| Memory in the real extension | 26 MB at first, 37 MB after typing, the same after coming up five times (3 MB more each time before) | simulator |
+| Contrast of a letter while it is lit, measured in the drawn picture | 4.5 to 1 or more | simulator |
+
+How even the light moves is not known: this simulator shows only about 40 Metal pictures a second, also empty ones. The phone decides.
+
+Not measured yet: anything on a phone. To check there first: do the settings reach the keyboard without Full Access, do the keys click, how even
+the light is, and the memory with the light's three pictures, which the simulator may not count (12 MB at most).
+
+Seen once, not again in 15 pictures of the same steps: what lies behind the keyboard was sharp under our keys and blurred around them.
 
 **Found by the review of this step**, each now held by a test: return came after letters typed later; the last capital was lost when shift
 lifted first; a thumb that rolled 9 points lost its letter when the touch was cut short; a slow press typed an accent or no space; "--" was
 changed in web addresses; changing to the numbers took 33 ms; and scrolling through the emoji took the keyboard to 102 MB.
 
 **Known**: when the extension is killed by force and the app is opened again at once, iOS sometimes stops the new one in its own code
-(`ExtensionFoundation`, `___nsx_pingHost`), and the next opening works. 13 of 32 times after a kill, never in 19 openings without one. No code of
+(`ExtensionFoundation`, `___nsx_pingHost`), and the next opening works. 13 of 32 times after a kill, never in 19 openings without one, and
+again when the app was closed while the keyboard was still starting on a busy Mac. No code of
 ours is on the stack. To watch on the phone, where iOS itself kills keyboards that use too much memory.

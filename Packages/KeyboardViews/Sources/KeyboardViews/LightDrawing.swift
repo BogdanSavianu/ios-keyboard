@@ -1,0 +1,182 @@
+import Accelerate
+import KeyboardCore
+import KeyboardModel
+import Metal
+import UIKit
+
+/// The keys as the light needs them. Handed over whole when the keys or the settings change.
+nonisolated struct LitKeys: Sendable {
+    struct Key: Sendable {
+        var frame: Rect
+        var shine: Look.Shine
+        var print: Print
+    }
+
+    var keys: [Key]
+    var field: LightField
+    var size: CGSize
+    var shape: Look.Shape
+    var radius: Double
+    var isDark: Bool
+}
+
+/// Draws one picture of the light with Metal. Used from one thread at a time.
+nonisolated final class LightDrawing {
+    let device: any MTLDevice
+    let queue: any MTLCommandQueue
+    private let gaps, hide, taken: any MTLRenderPipelineState
+    private let prints: any MTLTexture
+    private var places: [Print: Int] = [:]
+
+    static let format = MTLPixelFormat.bgra8Unorm
+    /// The room for one key's print, and the dots per point it is kept with. Its light is soft, so few are enough.
+    private static let printSize = CGSize(width: 64, height: 44)
+    private static let printScale = 1.5
+    private static let printCount = 128
+
+    /// The same as in Light.metal.
+    private struct Board {
+        var size: SIMD2<Float>
+        var scale, radius: Float
+        var inset: SIMD4<Float>
+        var printSize: SIMD2<Float>
+        var isDark, reach: Float
+    }
+
+    private struct Key {
+        var frame, light, shine: SIMD4<Float>
+        var size: Float
+        var print: Int32
+        var unused = SIMD2<Float>()
+    }
+
+    init?() {
+        guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue(),
+            let library = try? device.makeDefaultLibrary(bundle: .module)
+        else { return nil }
+        func pipeline(_ vertex: String, _ fragment: String, from source: MTLBlendFactor, to destination: MTLBlendFactor) -> (any MTLRenderPipelineState)? {
+            let descriptor = MTLRenderPipelineDescriptor()
+            descriptor.vertexFunction = library.makeFunction(name: vertex)
+            descriptor.fragmentFunction = library.makeFunction(name: fragment)
+            let target = descriptor.colorAttachments[0]!
+            target.pixelFormat = Self.format
+            target.isBlendingEnabled = true
+            (target.sourceRGBBlendFactor, target.sourceAlphaBlendFactor) = (source, source)
+            (target.destinationRGBBlendFactor, target.destinationAlphaBlendFactor) = (destination, destination)
+            return try? device.makeRenderPipelineState(descriptor: descriptor)
+        }
+        let texture = MTLTextureDescriptor()
+        texture.textureType = .type2DArray
+        texture.pixelFormat = .rg8Unorm
+        (texture.width, texture.height) = (Int(Self.printSize.width * Self.printScale), Int(Self.printSize.height * Self.printScale))
+        texture.arrayLength = Self.printCount
+        texture.usage = .shaderRead
+        guard let gaps = pipeline("gapVertex", "gapFragment", from: .one, to: .oneMinusSourceAlpha),
+            let hide = pipeline("keyVertex", "hideFragment", from: .zero, to: .oneMinusSourceAlpha),
+            let taken = pipeline("keyVertex", "keyFragment", from: .one, to: .oneMinusSourceAlpha),
+            let prints = device.makeTexture(descriptor: texture)
+        else { return nil }
+        (self.device, self.queue, self.gaps, self.hide, self.taken, self.prints) = (device, queue, gaps, hide, taken, prints)
+    }
+
+    /// Fetches the shapes of these prints, so that a press never waits for one.
+    func prepare(_ keys: LitKeys) {
+        for key in keys.keys where key.print.content != .none { _ = place(of: key.print) }
+    }
+
+    /// - Parameter sizes: how large each key is while it goes down and comes up, 1 at rest.
+    func draw(_ keys: LitKeys, glow: [Glow], sizes: [Int: Float], into texture: any MTLTexture, with buffer: any MTLCommandBuffer) {
+        let pass = MTLRenderPassDescriptor()
+        pass.colorAttachments[0].texture = texture
+        pass.colorAttachments[0].loadAction = .clear
+        pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
+        pass.colorAttachments[0].storeAction = .store
+        guard let encoder = buffer.makeRenderCommandEncoder(descriptor: pass) else { return }
+        defer { encoder.endEncoding() }
+        guard glow.contains(where: { $0.w > 0 }), keys.size.width > 0 else { return }
+        let smallest = keys.keys.map(\.frame.height).min() ?? 50
+        var board = Board(
+            size: SIMD2(Float(keys.size.width), Float(keys.size.height)), scale: Float(Double(texture.width) / keys.size.width),
+            radius: Float(keys.radius),
+            inset: SIMD4(Float(keys.shape.side), Float(keys.shape.top), Float(keys.shape.bottom), Float(Look.printLift)),
+            printSize: SIMD2(Float(Self.printSize.width), Float(Self.printSize.height)), isDark: keys.isDark ? 1 : 0,
+            reach: Float(smallest * 0.5))
+        let items = zip(keys.keys, glow).enumerated().map { place, item in
+            let (key, light) = item
+            return Key(
+                frame: SIMD4(Float(key.frame.x), Float(key.frame.y), Float(key.frame.width), Float(key.frame.height)), light: light,
+                shine: SIMD4(Float(key.shine.gap), Float(key.shine.sides), Float(key.shine.cap), Float(key.shine.print)),
+                size: sizes[place] ?? 1, print: key.print.content != .none ? Int32(self.place(of: key.print)) : -1)
+        }
+        let length = MemoryLayout<Key>.stride * items.count
+        guard let data = device.makeBuffer(bytes: items, length: length) else { return }
+        for stage in [MTLRenderStages.vertex, .fragment] {
+            if stage == .vertex {
+                encoder.setVertexBytes(&board, length: MemoryLayout<Board>.stride, index: 0)
+                encoder.setVertexBuffer(data, offset: 0, index: 1)
+            } else {
+                encoder.setFragmentBytes(&board, length: MemoryLayout<Board>.stride, index: 0)
+                encoder.setFragmentBuffer(data, offset: 0, index: 1)
+            }
+        }
+        encoder.setFragmentTexture(prints, index: 0)
+        for pipeline in [gaps, hide, taken] {
+            encoder.setRenderPipelineState(pipeline)
+            encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: items.count)
+        }
+    }
+
+    /// The light as an image, for tests.
+    func picture(_ keys: LitKeys, glow: [Glow], width: Int, height: Int) -> CGImage? {
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: Self.format, width: width, height: height, mipmapped: false)
+        descriptor.usage = [.renderTarget, .shaderRead]
+        descriptor.storageMode = .shared
+        guard let texture = device.makeTexture(descriptor: descriptor), let buffer = queue.makeCommandBuffer() else { return nil }
+        draw(keys, glow: glow, sizes: [:], into: texture, with: buffer)
+        buffer.commit()
+        buffer.waitUntilCompleted()
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        texture.getBytes(&bytes, bytesPerRow: width * 4, from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
+        guard let data = CGDataProvider(data: Data(bytes) as CFData), let space = CGColorSpace(name: CGColorSpace.displayP3) else { return nil }
+        let info = CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.premultipliedFirst.rawValue
+        return CGImage(
+            width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4, space: space,
+            bitmapInfo: CGBitmapInfo(rawValue: info), provider: data, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+    }
+
+    /// Where in the texture this print is; the first time, it is drawn there: its shape in red, and softened in green.
+    private func place(of print: Print) -> Int {
+        if let place = places[print] { return place }
+        // Rarely reached: both sizes of all letters, the digits and the signs are about a hundred.
+        if places.count == Self.printCount { places = [:] }
+        let place = places.count
+        places[print] = place
+        let (width, height) = (prints.width, prints.height)
+        var shape = [UInt8](repeating: 0, count: width * height)
+        shape.withUnsafeMutableBytes { bytes in
+            guard
+                let context = CGContext(
+                    data: bytes.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width,
+                    space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)
+            else { return }
+            context.translateBy(x: 0, y: Double(height))
+            context.scaleBy(x: Self.printScale, y: -Self.printScale)
+            UIGraphicsPushContext(context)
+            print.draw(.white, in: CGRect(origin: .zero, size: Self.printSize))
+            UIGraphicsPopContext()
+        }
+        var soft = [UInt8](repeating: 0, count: width * height)
+        shape.withUnsafeMutableBytes { from in
+            soft.withUnsafeMutableBytes { to in
+                var source = vImage_Buffer(data: from.baseAddress, height: UInt(height), width: UInt(width), rowBytes: width)
+                var target = vImage_Buffer(data: to.baseAddress, height: UInt(height), width: UInt(width), rowBytes: width)
+                vImageTentConvolve_Planar8(&source, &target, nil, 0, 0, 11, 11, 0, vImage_Flags(kvImageEdgeExtend))
+            }
+        }
+        let both = zip(shape, soft).flatMap { [$0, $1] }
+        prints.replace(
+            region: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0, slice: place, withBytes: both, bytesPerRow: width * 2,
+            bytesPerImage: width * height * 2)
+        return place
+    }
+}

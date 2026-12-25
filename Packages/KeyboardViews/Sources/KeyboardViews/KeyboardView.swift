@@ -8,8 +8,10 @@ public final class KeyboardView: UIView {
     public let board: Board
     public var showsGlobe = false { didSet { if showsGlobe != oldValue { setNeedsLayout() } } }
     public var pad: Pad? { didSet { if pad != oldValue { setNeedsLayout() } } }
-    /// The strip above the keys: room for what a held key offers, and later for suggestions.
-    public var showsBar = true { didSet { if showsBar != oldValue { setNeedsLayout() } } }
+    /// The strip above the keys, for suggestions. Without any it is not there.
+    public var showsBar = false { didSet { if showsBar != oldValue { setNeedsLayout() } } }
+    /// iOS puts its own gray behind a keyboard. In the app there is none, so we draw it.
+    public var drawsBoard = false { didSet { if drawsBoard != oldValue { setNeedsLayout() } } }
     /// The app asks for a dark or light keyboard, whatever the phone is set to.
     public var hostIsDark = false { didSet { if hostIsDark != oldValue { render() } } }
     public var clicks: () -> Void = {}
@@ -18,15 +20,16 @@ public final class KeyboardView: UIView {
     public var measured: ((Double) -> Void)?
     public var openedEmoji: ((Double) -> Void)?
 
+    private let shadow = CALayer()
     private let keysLayer = CALayer()
-    /// Keeps the light inside the board's round corners.
-    private let glow = CALayer()
     private let light = LightPlayer()
     private let choices = ChoicesView()
     private var keys: [(layer: CALayer, cap: Cap?)] = []
     private let flash = CALayer()
     private var caps = Caps()
-    private var theme = Theme.standard(dark: true, colorful: true)
+    private var theme = Theme.standard(dark: true, accents: false)
+    /// The letters and the numbers lie differently: both shadows are kept.
+    private var shadows: [(frames: [CGRect], isDark: Bool, picture: CGImage?)] = []
     private var height: NSLayoutConstraint!
     private var touches: [UITouch: (id: Int, key: Int?)] = [:]
     private var lastTouch = 0
@@ -47,13 +50,9 @@ public final class KeyboardView: UIView {
         height.priority = .required - 1
         height.isActive = true
         flash.opacity = 0
-        glow.masksToBounds = true
-        glow.cornerCurve = .continuous
-        for sublayer in [light.background, light.presses] { glow.addSublayer(sublayer) }
-        for sublayer in [flash, choices.layer] { keysLayer.addSublayer(sublayer) }
-        for sublayer in [glow, keysLayer] { layer.addSublayer(sublayer) }
+        keysLayer.addSublayer(flash)
         flash.zPosition = 1
-        choices.layer.zPosition = 2
+        for sublayer in [shadow, keysLayer, light.layer, choices.layer] { layer.addSublayer(sublayer) }
         board.changed = { [weak self] in self?.render() }
         board.fingers.feedback = { [weak self] in self?.show($0) }
         registerForTraitChanges([UITraitUserInterfaceStyle.self, UITraitDisplayScale.self]) { (view: Self, _) in view.render() }
@@ -73,6 +72,7 @@ public final class KeyboardView: UIView {
 
     override public func layoutSubviews() {
         super.layoutSubviews()
+        board.fingers.roomAbove = barHeight
         board.layOut(
             Place(
                 width: bounds.width, isShort: traitCollection.verticalSizeClass == .compact, showsGlobe: showsGlobe, pad: pad))
@@ -83,11 +83,14 @@ public final class KeyboardView: UIView {
 
     private var isDark: Bool {
         switch board.settings.appearance {
-        case .automatic: hostIsDark || traitCollection.userInterfaceStyle == .dark
+        case .automatic: panelIsDark
         case .light: false
         case .dark: true
         }
     }
+
+    /// iOS's gray follows the phone and the app, not our settings.
+    private var panelIsDark: Bool { hostIsDark || traitCollection.userInterfaceStyle == .dark }
 
     // MARK: Drawing
 
@@ -99,22 +102,12 @@ public final class KeyboardView: UIView {
         let (grid, metrics) = (board.grid, board.metrics)
         let wanted = barHeight + metrics.keysHeight
         if height.constant != wanted { height.constant = wanted }
-        theme = Theme.standard(dark: isDark, colorful: board.settings.colorfulKeys, material: board.settings.material)
+        theme = Theme.standard(dark: isDark, accents: board.settings.accentKeys, material: board.settings.material)
         caps.scale = max(traitCollection.displayScale, 1)
-        backgroundColor = theme.board.ui
-        let corner = metrics.cornerRadius + 3
-        cornerConfiguration = .corners(
-            topLeftRadius: .fixed(showsBar ? 26 : corner), topRightRadius: .fixed(showsBar ? 26 : corner),
-            bottomLeftRadius: .fixed(corner), bottomRightRadius: .fixed(corner))
+        // The keys lie on what iOS draws behind a keyboard, so no edge of ours shows. A clear view would get no touches.
+        backgroundColor = drawsBoard ? theme.board.ui : UIColor(white: theme.isDark ? 0 : 1, alpha: 0.004)
+        cornerConfiguration = .corners(radius: .fixed(drawsBoard ? metrics.cornerRadius + 6 : 0))
         keysLayer.frame = CGRect(x: 0, y: barHeight, width: bounds.width, height: metrics.keysHeight)
-        glow.frame = layer.bounds
-        glow.opacity = Float(Look.brightest(board.settings.material))
-        glow.cornerRadius = corner
-        light.use(
-            grid, shown, top: barHeight,
-            settings: board.settings.light.played(
-                reduceMotion: UIAccessibility.isReduceMotionEnabled, lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled))
-        let shape = Look.shape(board.settings.material, metrics)
         let items = grid.rows.flatMap { $0 }
         while keys.count < items.count {
             let layer = CALayer()
@@ -122,12 +115,14 @@ public final class KeyboardView: UIView {
             keysLayer.addSublayer(layer)
             keys.append((layer, nil))
         }
+        var prints: [Print] = []
         for (place, key) in keys.enumerated() {
             key.layer.isHidden = place >= items.count
             guard place < items.count else { continue }
             let item = items[place]
             let cap = cap(for: board.face(of: item.key), key: item.key, frame: item.frame, on: board.engine.layer)
-            let frame = CGRect(item.frame).insetBy(dx: -shape.spread, dy: -shape.spread)
+            prints.append(cap.print)
+            let frame = CGRect(item.frame)
             if key.layer.bounds.size != frame.size || key.layer.position != CGPoint(x: frame.midX, y: frame.midY) {
                 key.layer.bounds.size = frame.size
                 key.layer.position = CGPoint(x: frame.midX, y: frame.midY)
@@ -137,6 +132,13 @@ public final class KeyboardView: UIView {
                 keys[place].cap = cap
             }
         }
+        layShadow(under: items.map { CGRect($0.frame) })
+        light.shrinks = !UIAccessibility.isReduceMotionEnabled
+        light.use(
+            grid, shown, prints: prints, theme: theme, material: board.settings.material, metrics: metrics,
+            settings: board.settings.light.played(
+                reduceMotion: UIAccessibility.isReduceMotionEnabled, lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled),
+            size: CGSize(width: bounds.width, height: barHeight + metrics.keysHeight), top: barHeight, scale: caps.scale)
         layGlobe(over: items)
         showEmoji()
         if kept.map({ $0.shown != shown || $0.theme != theme }) ?? true {
@@ -148,16 +150,28 @@ public final class KeyboardView: UIView {
         }
     }
 
+    private func layShadow(under frames: [CGRect]) {
+        shadow.frame = keysLayer.frame
+        shadow.contents = shadowPicture(under: frames)
+    }
+
+    private func shadowPicture(under frames: [CGRect]) -> CGImage? {
+        if let made = shadows.first(where: { $0.frames == frames && $0.isDark == theme.isDark }) { return made.picture }
+        let picture = Caps.shadow(of: frames, size: shadow.bounds.size, radius: board.metrics.cornerRadius, isDark: theme.isDark)
+        shadows = shadows.suffix(2) + [(frames, theme.isDark, picture)]
+        return picture
+    }
+
     private func cap(for face: KeyFace, key: Key, frame: Rect, on layer: KeyboardLayer) -> Cap {
-        let isColored = theme.isColored(key, on: layer)
         let (material, metrics) = (board.settings.material, board.metrics)
-        let shape = Look.shape(material, metrics)
+        let (shape, opacity) = (Look.shape(material, metrics), Look.opacity(material))
         return Cap(
-            size: CGSize(width: frame.width + 2 * shape.spread, height: frame.height + 2 * shape.spread), content: face.content, isDimmed: face.isDimmed,
-            colors: theme.colors(of: key, on: layer),
-            opacity: Look.opacity(material, isDark: theme.isDark, isColored: isColored), shape: shape,
-            isDark: theme.isDark, radius: metrics.cornerRadius,
-            letterSize: metrics.letterSize, labelSize: metrics.labelSize)
+            size: CGSize(width: frame.width, height: frame.height),
+            print: Print(
+                content: face.content, letterSize: metrics.letterSize, labelSize: metrics.labelSize, width: frame.width - 2 * shape.side),
+            isDimmed: face.isDimmed, colors: theme.colors(of: key, on: layer), opacity: opacity,
+            ground: opacity < 1 && !drawsBoard && theme.isDark != panelIsDark ? theme.board : nil, shape: shape,
+            isDark: theme.isDark, radius: metrics.cornerRadius)
     }
 
     /// Prepares the emoji once in the life of the process, off the main thread, so that their key never waits.
@@ -189,6 +203,7 @@ public final class KeyboardView: UIView {
                 }
             }
         }
+        for layer in [KeyboardLayer.letters, .numbers] { _ = shadowPicture(under: board.keys(on: layer).map { CGRect($0.frame) }) }
         for cap in wanted where !caps.has(cap) {
             _ = caps.picture(of: cap)
             // A few at a time: a finger may land any moment.
@@ -216,6 +231,7 @@ public final class KeyboardView: UIView {
             CATransaction.begin()
             CATransaction.setAnimationDuration(0.15)
             for key in keys { key.layer.opacity = isMoving ? 0.45 : 1 }
+            light.layer.opacity = isMoving ? 0.45 : 1
             CATransaction.commit()
         case .deleted: clicks()
         }
@@ -236,7 +252,7 @@ public final class KeyboardView: UIView {
     private func sink(_ place: Int) {
         let layer = keys[place].layer
         withoutActions {
-            if !UIAccessibility.isReduceMotionEnabled { layer.transform = CATransform3DMakeScale(0.95, 0.95, 1) }
+            if light.shrinks { layer.transform = CATransform3DMakeScale(LightPlayer.held, LightPlayer.held, 1) }
             guard board.settings.light.press == .off || board.settings.light.strength <= 0 else { return }
             flash.frame = layer.frame
             flash.cornerRadius = board.metrics.cornerRadius
@@ -250,8 +266,10 @@ public final class KeyboardView: UIView {
 
     private func rise(_ place: Int) {
         guard keys.indices.contains(place), !CATransform3DIsIdentity(keys[place].layer.transform) else { return }
+        light.rise(place)
         CATransaction.begin()
-        CATransaction.setAnimationDuration(0.12)
+        CATransaction.setAnimationDuration(LightPlayer.rising)
+        CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(name: .easeOut))
         keys[place].layer.transform = CATransform3DIdentity
         CATransaction.commit()
     }
@@ -266,8 +284,8 @@ public final class KeyboardView: UIView {
     // MARK: Touches
 
     override public func touchesBegan(_ new: Set<UITouch>, with event: UIEvent?) {
-        // Going away takes a moment, and the field must not be touched any more.
-        guard isActive else { return }
+        // Going away takes a moment, and the field must not be touched any more. Between the buttons of the emoji there are no keys.
+        guard isActive, !board.showsEmoji else { return }
         let start = CACurrentMediaTime()
         for touch in new.sorted(by: { $0.timestamp < $1.timestamp }) {
             let at = touch.location(in: self)
@@ -412,12 +430,14 @@ public final class KeyboardView: UIView {
             }
         }
         guard board.showsEmoji else {
+            if emoji != nil { light.keepMoving() }
             emoji?.removeFromSuperview()
             emoji = nil
-            keysLayer.isHidden = false
+            for layer in [keysLayer, shadow, light.layer] { layer.isHidden = false }
             return
         }
-        keysLayer.isHidden = true
+        for layer in [keysLayer, shadow, light.layer] { layer.isHidden = true }
+        light.stop()
         let panel = emoji ?? EmojiPanel(history: board.emojiHistory, scale: traitCollection.displayScale)
         if emoji == nil {
             panel.pick = { [weak self] in
@@ -485,6 +505,7 @@ public final class KeyboardView: UIView {
                 key.layer.transform = CATransform3DIdentity
                 key.layer.opacity = 1
             }
+            light.layer.opacity = 1
         }
         isActive = false
     }
@@ -498,7 +519,49 @@ public final class KeyboardView: UIView {
     /// Memory is short: whatever can be drawn again goes.
     public func trimMemory() {
         caps.keep(Set(keys.filter { !$0.layer.isHidden }.compactMap(\.cap)))
+        shadows = []
     }
 
-    var lightIsPlaying: Bool { light.presses.contents != nil && light.presses.animation(forKey: "light") != nil }
+    var lightIsPlaying: Bool { light.isPlaying }
+    var lightWatch: LightWatch {
+        get { light.watch }
+        set { light.watch = newValue }
+    }
+
+    /// How the light keeps up, for the log of builds made for measuring.
+    public var lightReport: String {
+        let (light, waits) = (lightWatch, lightWatch.waits.sorted())
+        guard !waits.isEmpty else { return "SPEED light: none" }
+        return "SPEED light: \(light.late) of \(light.pictures) pictures late, from the press to the screen half under "
+            + String(format: "%.0f ms, 95 %% under %.0f ms", waits[waits.count / 2], waits[waits.count * 95 / 100])
+            + String(format: ", drawing half under %.2f ms, 95 %% under %.2f ms", light.drawing(0.5), light.drawing(0.95))
+    }
+
+    /// The keyboard as it looks `age` seconds after these keys were pressed one after another, `apart` seconds between them.
+    func picture(pressed: [String] = [], apart: Double = 0, age: Double = 0, scale: Double = 3) -> UIImage? {
+        layoutIfNeeded()
+        let names = board.grid.rows.joined().map { Theme.name(of: $0.key, on: board.engine.layer) }
+        let presses = pressed.enumerated().compactMap { place, name in
+            names.firstIndex(of: name).map { Press(key: $0, time: Double(place) * apart, phase: Double(place) * 0.618) }
+        }
+        let time = Double(max(pressed.count - 1, 0)) * apart + age
+        guard let image = light.picture(presses, at: time) else { return nil }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = scale
+        format.preferredRange = .standard
+        return UIGraphicsImageRenderer(size: bounds.size, format: format).image { context in
+            theme.board.ui.setFill()
+            context.fill(bounds)
+            for layer in [shadow, keysLayer] {
+                context.cgContext.saveGState()
+                context.cgContext.translateBy(x: layer.frame.minX, y: layer.frame.minY)
+                layer.render(in: context.cgContext)
+                context.cgContext.restoreGState()
+            }
+            UIImage(cgImage: image).draw(in: light.layer.frame)
+            guard !choices.layer.isHidden else { return }
+            context.cgContext.translateBy(x: choices.layer.frame.minX, y: choices.layer.frame.minY)
+            choices.layer.render(in: context.cgContext)
+        }
+    }
 }

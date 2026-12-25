@@ -2,7 +2,7 @@ import KeyboardCore
 import KeyboardModel
 import UIKit
 
-/// The letters a held key offers, above it.
+/// The letters a held key offers.
 final class ChoicesView {
     let layer = CALayer()
     private var texts: [CATextLayer] = []
@@ -19,7 +19,7 @@ final class ChoicesView {
         layer.isHidden = true
     }
 
-    /// - Parameter top: how far the keys are below the top edge of the keyboard. Nothing can be drawn above it.
+    /// - Parameter top: how far the keys are below the top edge of the keyboard.
     func show(_ choices: Choices?, theme: Theme, metrics: Metrics, top: Double, scale: Double) {
         guard let choices else {
             layer.isHidden = true
@@ -27,10 +27,9 @@ final class ChoicesView {
         }
         let frames = choices.frames.map(CGRect.init)
         let whole = frames.dropFirst().reduce(frames[0]) { $0.union($1) }.insetBy(dx: -4, dy: -4)
-        let up = max(whole.minY, 2 - top)
-        layer.frame = whole.offsetBy(dx: 0, dy: up - whole.minY)
+        layer.frame = whole.offsetBy(dx: 0, dy: top)
         layer.cornerRadius = metrics.cornerRadius + 3
-        layer.backgroundColor = theme.sides.cap.cg
+        layer.backgroundColor = theme.letters.cap.mixed(with: .white, 0.1).cg
         layer.shadowPath = UIBezierPath(roundedRect: layer.bounds, cornerRadius: layer.cornerRadius).cgPath
         while texts.count < choices.options.count {
             let text = CATextLayer()
@@ -45,7 +44,7 @@ final class ChoicesView {
             let frame = frames[place].offsetBy(dx: -whole.minX, dy: -whole.minY)
             let isPicked = place == choices.selected
             let option = choices.options[place]
-            let font = Caps.font(option.count > 1 ? metrics.labelSize : metrics.letterSize)
+            let font = Print.font(option.count > 1 ? metrics.labelSize : metrics.letterSize)
             text.contentsScale = scale
             text.font = font
             text.fontSize = font.pointSize

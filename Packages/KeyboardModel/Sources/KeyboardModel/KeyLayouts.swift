@@ -68,8 +68,8 @@ public enum KeyLayouts {
 
     private static func third(_ row: String, layer: KeyboardLayer) -> [RowItem] {
         let width: KeyWidth = layer == .letters ? .input : .pitch(1.4)
-        return [.key(Key(side(layer), width: .pitch(1.3))), gap] + row.map { key($0, width) }
-            + [gap, .key(Key(.delete, width: .pitch(1.3)))]
+        return [.key(Key(side(layer), width: .pitch(1.5)))] + row.map { key($0, width) }
+            + [.key(Key(.delete, width: .pitch(1.5)))]
     }
 
     private static func first(_ request: KeyLayoutRequest) -> [RowItem] {
@@ -118,23 +118,23 @@ public enum KeyLayouts {
 
     private static func split(_ row: String) -> [RowItem] {
         let (left, right) = halves(row)
-        let inset: [RowItem] = row.count < 10 ? [.spacer(.pitch(0.35))] : []
+        let inset: [RowItem] = row.count < 10 ? [.spacer(.pitch(0.5))] : []
         return inset + left.map { key($0) } + [gap] + right.map { key($0) } + inset
     }
 
     private static func splitThird(_ row: String, layer: KeyboardLayer) -> [RowItem] {
         let (left, right) = halves(row)
         let width: KeyWidth = layer == .letters ? .input : .pitch(1.2)
-        return [.key(Key(side(layer), width: .pitch(1.3)))] + left.map { key($0, width) } + [gap]
-            + right.map { key($0, width) } + [.key(Key(.delete, width: .pitch(1.3)))]
+        return [.key(Key(side(layer), width: .pitch(1.5)))] + left.map { key($0, width) } + [gap]
+            + right.map { key($0, width) } + [.key(Key(.delete, width: .pitch(1.5)))]
     }
 
     private static func splitBottom(_ request: KeyLayoutRequest) -> [RowItem] {
         let field = fieldKeys(request.kind).prefix(2).map(fieldKey)
         let left = first(request)
         let span = left.compactMap(\.width.span).reduce(0, +)
-        return left + [.key(Key(.space, width: .pitch(max(5.4 - span, 2)))), gap]
-            + [.key(Key(.space, width: .pitch(3.6 - Double(field.count))))] + field
+        return left + [.key(Key(.space, width: .pitch(max(5.5 - span, 2)))), gap]
+            + [.key(Key(.space, width: .pitch(3.7 - Double(field.count))))] + field
             + [.key(Key(.return, width: .pitch(1.8)))]
     }
 

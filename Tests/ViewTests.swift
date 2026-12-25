@@ -35,7 +35,7 @@ import UIKit
         view.frame = CGRect(x: 0, y: 0, width: width, height: 280)
         window.rootViewController!.view.addSubview(view)
         view.layoutIfNeeded()
-        view.frame.size.height = view.board.metrics.height
+        view.frame.size.height = view.board.metrics.keysHeight
         view.layoutIfNeeded()
         view.board.sync(InputTraits(autocapitalization: .none))
         return (window, view)
@@ -43,7 +43,7 @@ import UIKit
 
     private static func middle(_ name: String, in view: KeyboardView) -> CGPoint {
         let frame = view.board.grid.rows.joined().first { Theme.name(of: $0.key) == name }!.frame
-        return CGPoint(x: frame.midX, y: frame.midY + view.board.metrics.barHeight)
+        return CGPoint(x: frame.midX, y: frame.midY)
     }
 
     @Test func everyPointOfTheKeysTakesATouch() {
@@ -51,12 +51,12 @@ import UIKit
             let (_, view) = Self.show(Field(), width: width)
             var missed = 0
             for x in stride(from: 0.5, to: width, by: 3) {
-                for y in stride(from: view.board.metrics.barHeight - 7, to: view.bounds.height, by: 3)
+                for y in stride(from: 0.5, to: view.bounds.height, by: 3)
                 where view.hitTest(CGPoint(x: x, y: y), with: nil) == nil { missed += 1 }
             }
             #expect(missed == 0)
-            // iOS passes on no touches that land on clear pixels.
-            #expect(view.backgroundColor!.cgColor.alpha == 1)
+            // iOS passes on no touches that land on clear pixels: this is the least that is not clear in 8 bits.
+            #expect(view.backgroundColor!.cgColor.alpha * 255 >= 1)
         }
     }
 
@@ -65,7 +65,7 @@ import UIKit
         let finger = Finger()
         finger.at = Self.middle("g", in: view)
         view.touchesBegan([finger], with: nil)
-        // Handed to the system before the touch returns, so the next frame shows it.
+        // Known to the light before the touch returns, so its next picture shows it.
         #expect(view.lightIsPlaying)
         view.touchesEnded([finger], with: nil)
     }
@@ -100,6 +100,7 @@ import UIKit
         var expected = ""
         var held: Finger?
         try await Task.sleep(for: .seconds(1))
+        view.lightWatch = LightWatch()
         frames.start()
         for step in 0..<100 {
             let letter = letters[step % letters.count]
@@ -126,6 +127,37 @@ import UIKit
                 + String(format: "%.2f ms, 95 %% under %.2f ms, most %.2f ms; ", times[times.count / 2], share, times.last!)
                 + "\(frames.late) of \(frames.count) frames late, longest \(String(format: "%.0f", frames.longest)) ms")
         #expect(share < 4)
+        let light = view.lightWatch
+        let waits = light.waits.sorted()
+        print(
+            "MEASURED \(Int(width)) pt light: \(light.late) of \(light.pictures) pictures late; from the press to the screen half under "
+                + String(format: "%.0f ms, 95 %% under %.0f ms", waits[waits.count / 2], waits[waits.count * 95 / 100])
+                + String(format: ", drawing half under %.2f ms, 95 %% under %.2f ms", light.drawing(0.5), light.drawing(0.95)))
+        #expect(light.pictures > 400 && waits.count == 100)
+        #expect(waits[50] < 50)
+        window.isHidden = true
+    }
+
+    /// Between the buttons of the emoji there is nothing: the return key is still under there.
+    @Test(arguments: [452.0, 669, 801]) func theKeysUnderTheEmojiAreAway(width: Double) {
+        let field = Field()
+        let (window, view) = Self.show(field, width: width)
+        view.board.showsEmoji = true
+        for x in stride(from: 1.0, to: width, by: 9) {
+            for y in stride(from: 1.0, to: view.bounds.height, by: 9) {
+                let finger = Finger()
+                finger.at = CGPoint(x: x, y: y)
+                view.touchesBegan([finger], with: nil)
+                view.touchesEnded([finger], with: nil)
+            }
+        }
+        #expect(field.text.isEmpty)
+        view.board.showsEmoji = false
+        let finger = Finger()
+        finger.at = Self.middle("g", in: view)
+        view.touchesBegan([finger], with: nil)
+        view.touchesEnded([finger], with: nil)
+        #expect(field.text == "g")
         window.isHidden = true
     }
 

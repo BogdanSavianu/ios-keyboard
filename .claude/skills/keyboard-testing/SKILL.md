@@ -38,8 +38,13 @@ Always say which one was checked. "Works" without that means nothing.
   dev.savianu.keyboard.settings`. The open keyboard changes at once.
 - **Count crashes in the simulator's log** (`eventMessage CONTAINS "Terminating app"`), not by the report files: those appear up to a minute
   later, and a count taken before says 0.
-- Leave the keyboard with the globe and come back, several times: a controller that stays alive shows itself only then.
-- `Tools/test` runs the packages on the Mac, `Tools/test-views <id>` the real view in a simulator, `Tools/run <id>` builds and installs.
+- Leave the keyboard and come back, a dozen times, and read the memory in the log (`SPEED ready`): a controller or view that stays alive
+  shows itself only then. `heap <pid>` counts them, `leaks --traceTree=<address> <memgraph>` says who holds one.
+- After a test run iOS may be back on Apple's keyboard: tap the globe. The first start after an install takes seconds; an app opened again in
+  the middle of it ends in iOS's own crash (`___nsx_pingHost`).
+- **Look at `uptime` before believing a time.** With Spotlight busy the same test took ten times as long.
+- `Tools/test` runs the packages on the Mac, `Tools/test-views <id>` the real view in a simulator, `Tools/run <id>` builds and installs,
+  `Tools/look <id> <folder>` draws pictures of every look.
 - Never wait for the keyboard by asking for `app.keyboards` in a loop: a custom keyboard may never appear there. Wait for one of our own
   keys by its accessibility identifier.
 - Name the test suite and check the count: `-only-testing` with a wrong name runs nothing and passes.
@@ -49,6 +54,8 @@ Always say which one was checked. "Works" without that means nothing.
 ### iPhone Duo
 
 - 466 × 678 points folded, 951 × 669 open. The keyboard is resized while it is on screen when the phone folds.
+- `agent-device` reads the screen through accessibility, inside our process and on its main thread. With it the emoji opened in 800 ms, without
+  it in 180. Take times from `Tools/test-views` or from many quick presses (`press x y --count 60 --interval-ms 80`) [ours].
 - `agent-device` does one thing at a time, so to see what shows during a press, film it and look at the frames. Turn the simulator after folding,
   not before: folding turns it by itself, and taps then miss [ours].
 - A UI test can fold it: `XCUIDevice.shared.hinge?.angle = .pi` opens it, `0` closes it, and closing takes a moment.

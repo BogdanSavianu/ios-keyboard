@@ -41,12 +41,30 @@ struct LightTests {
         func peak(_ key: Int) -> Double {
             stride(from: 0, to: 0.7, by: 1.0 / 120).max { light(field, press, at: $0)[key].w < light(field, press, at: $1)[key].w }!
         }
-        #expect(peak(h) > 0.02 && peak(h) < 0.09)
+        #expect(peak(h) > 0.06 && peak(h) < 0.13)
         #expect(peak(j) > peak(h))
         #expect(peak(l) > peak(j))
         let late = light(field, press, at: 0.5)
         #expect(late.enumerated().allSatisfy { $0.offset == g || $0.element.w < 0.08 })
         #expect(light(field, press, at: 0.25)[g].w > light(field, press, at: 0.25)[h].w)
+        // Behind the ring it is dark again before the ring has gone.
+        let far = light(field, press, at: peak(l))
+        #expect(far[h].w < far[l].w * 0.75)
+    }
+
+    /// Nothing jumps from one picture to the next, 120 a second, but the key under the finger, which is lit at once.
+    @Test(arguments: PressEffect.allCases.filter { $0 != .off }) func theLightNeverJumps(_ effect: PressEffect) {
+        let field = Self.field { $0.press = effect }
+        let g = Self.place("g")
+        let press = [Press(key: g, time: 0, phase: 0.4)]
+        var last = light(field, press, at: 0)
+        for step in 1...Int(field.pressDuration * 120) + 2 {
+            let next = light(field, press, at: Double(step) / 120)
+            for key in next.indices where key != g || effect != .heat {
+                #expect((next[key] - last[key]).max() < 0.36 && (last[key] - next[key]).max() < 0.2, "\(effect) key \(key) at \(step)")
+            }
+            last = next
+        }
     }
 
     @Test func pressesAddUp() {
@@ -85,17 +103,17 @@ struct LightTests {
     /// The letters must be readable at the brightest moment of any color, 4.5 to 1. The colored keys carry large signs, 3 to 1.
     @Test(arguments: Settings.Material.allCases) func lettersStayReadableInEveryLight(_ material: Settings.Material) {
         for isDark in [false, true] {
-            for colorful in [false, true] {
-                let theme = Theme.standard(dark: isDark, colorful: colorful, material: material)
+            for accents in [false, true] {
+                let theme = Theme.standard(dark: isDark, accents: accents, material: material)
                 // Nothing is printed on space.
                 for (name, colors) in [("letters", theme.letters), ("sides", theme.sides)] + theme.keys.filter({ $0.key != "space" }).map({ ($0, $1) }) {
                     let isLetter = name == "letters" || name == "sides"
-                    let opacity = Look.opacity(material, isDark: isDark, isColored: !isLetter)
+                    let shine = Look.shine(material, isDark: isDark, isColored: !isLetter)
                     var worst = 100.0
                     for palette in Palette.allCases {
                         for stop in palette.stops(custom: Tint(0x7A5CFF)) + [.white, .black] {
                             for amount in [0, 0.25, 0.5, 0.75, 1] {
-                                let seen = Look.seen(colors, on: theme.board, opacity: opacity, light: stop, amount: amount * Look.brightest(material))
+                                let seen = Look.seen(colors, on: theme.board, opacity: Look.opacity(material), shine: shine, light: stop, amount: amount, isDark: isDark)
                                 worst = min(worst, seen.cap.contrast(with: seen.legend))
                             }
                         }
@@ -107,43 +125,23 @@ struct LightTests {
         }
     }
 
-    @Test func everyPictureOfASheetHasItsOwnLines() {
-        let map = LightMap(Self.grid, height: 230)
-        #expect(map.above > 20 && map.above < 40)
-        let field = Self.field()
-        let sheet = LightSheet(field, map, presses: [Press(key: Self.place("g"), time: 0, phase: 0)], from: 0)
-        #expect(sheet.pixels.count == sheet.columns * 4 * sheet.pixelHeight)
-        #expect(sheet.frames > 30 && sheet.frames < 60)
-        let line = sheet.columns * 4
-        let last = sheet.pixels.suffix((sheet.rows + 2) * line)
-        #expect(last.allSatisfy { $0 == 0 })
-        #expect(sheet.pixels.prefix((sheet.rows + 2) * line).contains { $0 > 100 })
-        #expect(sheet.pixelHeight < 4096)
-        for effect in BackgroundEffect.allCases {
-            for speed in [0.0, 0.5, 1] {
-                let background = LightSheet(background: Self.field { ($0.background, $0.speed) = (effect, speed) }, map, framesPerSecond: 15)
-                #expect(background.pixelHeight < 16_384, "\(effect) \(background.pixelHeight)")
-            }
-        }
-    }
-
-    /// The work a press adds on the main thread: six rings at once, more than eight letters a second ever give, and for
-    /// heat the forty presses it remembers.
-    @Test func drawingTheLightOfAPressIsQuick() {
+    /// The work of one picture on the light's own thread: eight rings at once, more than anybody's typing gives, and for heat
+    /// the forty presses it remembers, over a moving background.
+    @Test func oneMomentOfLightIsQuick() {
         for effect in PressEffect.allCases {
-            let map = LightMap(Self.grid, height: 230)
-            let field = Self.field { $0.press = effect }
-            let presses = (0..<(effect == .heat ? 40 : 6)).map { Press(key: 5 + $0 * 4 % 24, time: Double($0) * 0.1, phase: 0) }
+            let field = Self.field { ($0.press, $0.background) = (effect, .swirl) }
+            let presses = (0..<(effect == .heat ? 40 : 8)).map { Press(key: 5 + $0 * 4 % 24, time: Double($0) * 0.02, phase: 0) }
             var times: [Double] = []
-            for _ in 0..<200 {
+            var sum = Glow.zero
+            for step in 0..<2000 {
                 let start = ContinuousClock.now
-                let sheet = LightSheet(field, map, presses: presses, from: presses.last!.time)
+                let glow = field.light(presses, at: 0.16 + Double(step % 60) / 120, background: Double(step) / 120)
                 times.append((ContinuousClock.now - start) / .milliseconds(1))
-                #expect(sheet.frames > 1)
+                sum += glow[3]
             }
             times.sort()
-            print("MEASURED light of a press, \(effect.rawValue), on the Mac: half under \(String(format: "%.2f", times[100])) ms, 95 % under \(String(format: "%.2f", times[190])) ms")
-            #expect(times[100] < 3)
+            print("MEASURED one moment of light, \(effect.rawValue), on the Mac: half under \(String(format: "%.3f", times[1000])) ms, 95 % under \(String(format: "%.3f", times[1900])) ms")
+            #expect(times[1000] < 0.5 && sum.w.isFinite)
         }
     }
 }

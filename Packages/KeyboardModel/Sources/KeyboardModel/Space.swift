@@ -33,22 +33,22 @@ public struct Metrics: Hashable, Sendable {
         switch posture {
         case .folded:
             self.init(
-                barHeight: 44, keyHeight: 48, keyGap: 5.5, rowGap: 8, sideInset: 1, topInset: 5, bottomInset: 4,
-                cornerRadius: 9, letterSize: 25, labelSize: 17)
+                barHeight: 44, keyHeight: 51, keyGap: 4.5, rowGap: 5, sideInset: 3, topInset: 4, bottomInset: 4,
+                cornerRadius: 10.5, letterSize: 25, labelSize: 16.5)
         case .foldedTurned:
             self.init(
-                barHeight: 34, keyHeight: 34.5, keyGap: 6, rowGap: 7, sideInset: 3, topInset: 4, bottomInset: 3,
-                cornerRadius: 8, letterSize: 22, labelSize: 16)
+                barHeight: 34, keyHeight: 37, keyGap: 5, rowGap: 4.5, sideInset: 3, topInset: 3, bottomInset: 3,
+                cornerRadius: 8.5, letterSize: 21, labelSize: 15.5)
         case .open:
             self.init(
-                barHeight: 46, keyHeight: 51, keyGap: 7, rowGap: 8, sideInset: 5, topInset: 5, bottomInset: 4,
-                cornerRadius: 10, letterSize: 27, labelSize: 18)
+                barHeight: 46, keyHeight: 54, keyGap: 5.5, rowGap: 5, sideInset: 4, topInset: 4, bottomInset: 4,
+                cornerRadius: 12, letterSize: 27, labelSize: 18)
         case .openTurned:
             self.init(
-                barHeight: 42, keyHeight: 44, keyGap: 6, rowGap: 7.5, sideInset: 5, topInset: 5, bottomInset: 4,
-                cornerRadius: 9, letterSize: 25, labelSize: 17)
+                barHeight: 42, keyHeight: 46.5, keyGap: 5, rowGap: 5, sideInset: 4, topInset: 4, bottomInset: 4,
+                cornerRadius: 11, letterSize: 25, labelSize: 17)
         }
-        if split { columns = posture == .openTurned ? 13.4 : 12 }
+        if split { columns = posture == .openTurned ? 12.8 : 12 }
     }
 
     private init(

@@ -31,7 +31,7 @@ struct HomeView: View {
                     Picker("Material", selection: $model.settings.material) {
                         ForEach(Settings.Material.allCases, id: \.self) { Text($0.title) }
                     }
-                    Toggle("Colored space, return and 123", isOn: $model.settings.colorfulKeys)
+                    Toggle("Colored space, return and 123", isOn: $model.settings.accentKeys)
                     Picker("Split for two thumbs", selection: $model.settings.split) {
                         ForEach(Settings.Split.allCases, id: \.self) { Text($0.title) }
                     }

@@ -2,7 +2,6 @@ import KeyboardCore
 import KeyboardModel
 import KeyboardViews
 import UIKit
-import os
 
 /// Joins the keyboard to the app it is in. Everything it does is in `Board` and `KeyboardView`.
 ///
@@ -15,6 +14,7 @@ final class KeyboardViewController: UIInputViewController {
     private var isShown = false
     #if DEBUG || MEASURE
         private let speed = Speed()
+        private var isDrawn = false
     #endif
 
     override func loadView() {
@@ -39,15 +39,20 @@ final class KeyboardViewController: UIInputViewController {
             if keyboard.board.settings.sound { UIDevice.current.playInputClick() }
         }
         #if DEBUG || MEASURE
-            keyboard.measured = { [speed] in speed.note($0) }
+            keyboard.measured = { [weak self, speed] in if speed.note($0), let self { speed.say(keyboard.lightReport) } }
             keyboard.openedEmoji = { [speed] in speed.say("emoji opened in", $0) }
         #endif
         SettingsWatch.start { [weak self] in self?.readSettings() }
     }
 
-    #if DEBUG || MEASURE
-        deinit { Logger(subsystem: "dev.savianu.keyboard", category: "speed").notice("LEFT") }
-    #endif
+    /// iOS keeps the input view of every keyboard it has shown, with all that is in it (3 MB each time, on iOS 27.3). So nothing is
+    /// left in it.
+    isolated deinit {
+        viewIfLoaded?.subviews.forEach { $0.removeFromSuperview() }
+        #if DEBUG || MEASURE
+            speed.say("SPEED left")
+        #endif
+    }
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
@@ -61,6 +66,17 @@ final class KeyboardViewController: UIInputViewController {
         super.viewWillLayoutSubviews()
         if isShown { keyboard.showsGlobe = needsInputModeSwitchKey }
     }
+
+    #if DEBUG || MEASURE
+        override func viewDidLayoutSubviews() {
+            super.viewDidLayoutSubviews()
+            guard isShown, !isDrawn else { return }
+            isDrawn = true
+            let start = CACurrentMediaTime()
+            keyboard.layoutIfNeeded()
+            speed.say("ready, drawn in", CACurrentMediaTime() - start)
+        }
+    #endif
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)

@@ -41,10 +41,10 @@ public struct Settings: Codable, Hashable, Sendable {
     }
 
     public var light = LightSettings()
-    public var material = Material.solid
+    public var material = Material.clearEdges
     public var appearance = Appearance.automatic
     /// Space, return and one more key in their own colors.
-    public var colorfulKeys = true
+    public var accentKeys = false
     public var split = Split.turned
     public var sound = true
     public var capitalizes = true
@@ -65,8 +65,10 @@ public struct Settings: Codable, Hashable, Sendable {
         let standard = Settings()
         light = read(.light, standard.light)
         material = read(.material, standard.material)
+        // Settings from before the keys were drawn anew have no `accentKeys`. Solid was what everybody had: they get the new look.
+        if !values.contains(.accentKeys), material == .solid { material = standard.material }
         appearance = read(.appearance, standard.appearance)
-        colorfulKeys = read(.colorfulKeys, standard.colorfulKeys)
+        accentKeys = read(.accentKeys, standard.accentKeys)
         split = read(.split, standard.split)
         sound = read(.sound, standard.sound)
         capitalizes = read(.capitalizes, standard.capitalizes)

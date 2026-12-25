@@ -43,8 +43,10 @@ struct TouchTests {
             touches += 1
             expected += text
             board.fingers.land(touches, x: x, y: y, at: time)
-            // A finger drifts a little while it is down.
-            let (dx, dy) = (Double.random(in: -12...12, using: &random), Double.random(in: -12...12, using: &random))
+            // A finger drifts a little while it is down. Further up from the bottom row it is on its way home, and types nothing when
+            // the phone folds.
+            let highest = spot.row == 3 ? -8.0 : -12
+            let (dx, dy) = (Double.random(in: -12...12, using: &random), Double.random(in: highest...12, using: &random))
             board.fingers.move(touches, x: x + dx, y: y + dy, at: time + 0.01)
             down.append((touches, x + dx, y + dy, time + Double.random(in: 0.03...0.2, using: &random)))
         }
@@ -97,6 +99,29 @@ struct TouchTests {
         board.fingers.lift(1, x: frame.midX + step, y: frame.midY, at: 0.6)
         #expect(field.string == "â")
         #expect(shown!.frames.allSatisfy { $0.x >= 0 && $0.x + $0.width <= board.grid.width + 0.01 })
+    }
+
+    /// Nothing can be drawn above the keyboard. Without a bar there, what the top row offers is beside the key, not under the thumb.
+    @Test func theTopRowsLettersAreNotUnderTheThumb() {
+        for place in places {
+            for room in [0.0, 44] {
+                let board = Board.plain(Field(), place)
+                board.fingers.roomAbove = room
+                var shown: Choices?
+                board.fingers.feedback = { if case .choices(let choices?) = $0 { shown = choices } }
+                for name in ["t", "i", "e", "a", "s"] {
+                    let frame = board.frame(name)
+                    board.fingers.land(1, x: frame.midX, y: frame.midY, at: 0)
+                    board.fingers.tick(0.4)
+                    let first = shown!.frames[0]
+                    let isAbove = first.y + first.height <= frame.y
+                    let isBeside = first.x >= frame.x + frame.width || first.x + first.width <= frame.x
+                    #expect(isAbove || isBeside, "\(name) at \(place.width) with \(room)")
+                    #expect(shown!.frames.allSatisfy { $0.y >= -room && $0.x >= 0 && $0.x + $0.width <= board.grid.width + 0.01 })
+                    board.fingers.cancelAll()
+                }
+            }
+        }
     }
 
     @Test func slidingPastAKeyTypesTheOneItEndsOn() {
