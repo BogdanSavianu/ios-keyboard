@@ -7,6 +7,13 @@ struct Retyping: Sendable {
         var word: String
         var previous: String?
         var earlier: String?
+        var taps: [Tap] = []
+        /// The word before it as it stands now, which may have been changed since.
+        var after: String?
+
+        init(typed: String, word: String, previous: String?, earlier: String?, taps: [Tap] = []) {
+            (self.typed, self.word, self.previous, self.earlier, self.taps, after) = (typed, word, previous, earlier, taps, previous)
+        }
     }
 
     /// A word the caret went back into, as it was, and the text right before it.
@@ -39,10 +46,34 @@ struct Retyping: Sendable {
     }
 
     mutating func revise(_ word: String, to other: String) {
-        if let at = finished.lastIndex(where: { $0.word == word }) { finished[at].word = other }
+        if let at = finished.lastIndex(where: { $0.word == word }) { revise(at, to: other) }
     }
 
+    /// The one after this word, if it was written there.
+    mutating func revise(_ word: String, after previous: String?, to other: String) {
+        if let at = place(of: word, after: previous) { revise(at, to: other) }
+    }
+
+    private mutating func revise(_ at: Int, to other: String) {
+        let old = Words.plain(finished[at].word.lowercased())
+        finished[at].word = other
+        if at + 1 < finished.count, finished[at + 1].after == old { finished[at + 1].after = Words.plain(other.lowercased()) }
+    }
+
+    /// The last time it was written.
     func typed(for word: String) -> Finished? { finished.last { $0.word == word } }
+
+    /// The last time it was written after this word. Elsewhere the same word may have been typed another way, or not here at all.
+    func typed(for word: String, after previous: String?) -> Finished? { place(of: word, after: previous).map { finished[$0] } }
+
+    private func place(of word: String, after previous: String?) -> Int? {
+        finished.lastIndex { $0.word == word && $0.after == previous }
+    }
+
+    /// The keys are elsewhere now: where the taps were says nothing any more.
+    mutating func forgetTaps() {
+        for at in finished.indices { finished[at].taps = [] }
+    }
 
     /// How many letters have to be changed, added, dropped or swapped with the next to make one word into the other.
     static func distance(_ a: String, _ b: String) -> Int {
@@ -84,6 +115,12 @@ extension TypingEngine {
         retyping.visited = Retyping.Visited(word: word, head: head)
     }
 
+    /// The word at the caret as it was before somebody went back into it and changed it, or as it is.
+    func original(of word: String) -> String {
+        guard let visited = retyping.visited, visited.head == Self.whole(text).head else { return word }
+        return visited.word
+    }
+
     /// The word that was deleted where `word` now ends at the caret, if one was.
     mutating func findReplaced(by word: Substring) {
         retyping.replaced = nil
@@ -118,12 +155,12 @@ extension TypingEngine {
     }
 
     /// A word took the place of another: what we had made of it may have been wrong. It was when what was typed is nearer to it
-    /// than what we wrote. A word that is far from both says nothing.
-    mutating func learnReplaced(by word: String, after context: (previous: String?, earlier: String?)) {
+    /// than what we wrote. A word that is far from both says nothing. One picked from the bar was picked instead of ours.
+    mutating func learnReplaced(by word: String, after context: (previous: String?, earlier: String?), isPicked: Bool = false) {
         guard let replaced = retyping.replaced else { return }
         retyping.replaced = nil
         guard let learner, replaced.lowercased() != word.lowercased(), !word.contains(" ") else { return }
-        let old = retyping.typed(for: replaced)
+        let old = retyping.typed(for: replaced, after: context.previous)
         let first = old?.typed ?? replaced
         let isBack = first.lowercased() == word.lowercased()
         if let back = retyping.tookBack, back.typed.lowercased() == first.lowercased(), !isBack {
@@ -136,9 +173,13 @@ extension TypingEngine {
             guard Retyping.distance(back.typed, word) < Retyping.distance(back.refused, word) else { return }
         }
         guard isBack || Retyping.isNear(first, word) else { return }
-        note(isBack ? .takenBack : .byHand, typed: first, became: isBack ? replaced : word, before: context.previous, taps: typing.letters)
+        note(
+            isBack ? .takenBack : isPicked ? .picked : .byHand, typed: first, became: isBack ? replaced : word,
+            instead: isBack || first == replaced ? nil : replaced, before: context.previous,
+            taps: typing.letters.isEmpty ? old?.taps ?? [] : typing.letters)
+        if isBack, isPicked { tally.undone += 1 }
         if let old, old.word != old.typed {
-            guard isBack || Retyping.distance(old.typed, word) < Retyping.distance(old.word, word) else { return }
+            guard isBack || isPicked || Retyping.distance(old.typed, word) < Retyping.distance(old.word, word) else { return }
             learner.recordRefusal(of: old.word, for: old.typed)
         }
         if isBack {

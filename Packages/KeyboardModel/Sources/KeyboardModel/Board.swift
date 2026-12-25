@@ -45,6 +45,26 @@ public final class Board {
         }
     }
 
+    /// The keys write what to look for among the emoji, and nothing in the app.
+    public var searchesEmoji: Bool { engine.panel == .emoji }
+    public var emojiQuery: String { engine.query }
+
+    /// From the emoji to the keys, and back.
+    public func searchEmoji(_ searches: Bool) {
+        guard searches != searchesEmoji else { return }
+        fingers.cancelAll()
+        engine.handle(.panel(searches ? .emoji : nil), in: document)
+        showsEmoji = !searches
+        layOut()
+    }
+
+    /// The keys write in the app again, without the emoji first.
+    private func endSearch() {
+        guard searchesEmoji else { return }
+        engine.handle(.panel(nil), in: document)
+        layOut()
+    }
+
     let document: any TextDocument
     private var counted = TypingTally()
     /// How much had been typed when a private field began: what is typed in it is not even counted.
@@ -173,7 +193,7 @@ public final class Board {
         let split = settings.isSplit(posture) && place.pad == nil
         metrics = Metrics(posture, split: split, spacing: settings.spacing, width: place.width)
         let request = KeyLayoutRequest(
-            layer: engine.layer, kind: engine.traits.kind, pad: place.pad,
+            layer: engine.layer, kind: searchesEmoji ? .text : engine.traits.kind, pad: place.pad,
             showsGlobe: place.showsGlobe, isSplit: split)
         let shown = Shown(request: request, metrics: metrics, width: place.width)
         guard shown != self.shown else { return changed() }
@@ -191,7 +211,10 @@ public final class Board {
 
     private func send(_ event: KeyboardEvent) {
         if case .trigger(let key) = event {
-            if key.action == .emoji { return showsEmoji = true }
+            if key.action == .emoji {
+                if searchesEmoji { searchEmoji(false) } else { showsEmoji = true }
+                return
+            }
             if key.action == .nextKeyboard { return }
         }
         if case .down(let key, _) = event, key.action == .shift { endsCapsLock = engine.shift == .locked }
@@ -202,9 +225,9 @@ public final class Board {
             engine.handle(.up(Key(.shift)), in: document)
             engine.handle(.down(Key(.shift), tapCount: 1), in: document)
         }
-        let layer = engine.layer
+        let (layer, wasSearching) = (engine.layer, searchesEmoji)
         let handled = engine.handle(event, in: document)
-        if engine.layer != layer {
+        if engine.layer != layer || wasSearching != searchesEmoji {
             layOut()
         } else if handled {
             changed()
@@ -215,6 +238,8 @@ public final class Board {
     public func sync(_ traits: InputTraits) {
         let (layer, kind) = (engine.layer, engine.traits.kind)
         if traits.isPrivate, beforePrivate == nil { beforePrivate = engine.tally }
+        // The keys must never write a search while another field waits for them.
+        if engine.traits != traits { endSearch() }
         engine.update(traits)
         if !traits.isPrivate, let before = beforePrivate {
             counted = counted + (engine.tally - before)
@@ -263,8 +288,10 @@ public final class Board {
         var face = KeyFace(
             key, trailing: false,
             context: KeyFaceContext(
-                device: .phone, layer: layer ?? engine.layer, kind: .text, shift: engine.shift, returnKind: traits.returnKind,
-                returnEnabled: !traits.returnRequiresText || hasText))
+                device: .phone, layer: layer ?? engine.layer, kind: .text, shift: engine.shift,
+                // It only closes the search.
+                returnKind: searchesEmoji ? .default : traits.returnKind,
+                returnEnabled: searchesEmoji || !traits.returnRequiresText || hasText))
         let text = settings.spaceText.trimmingCharacters(in: .whitespaces)
         if key.action == .space, !text.isEmpty { face.corner = text }
         return face
@@ -273,6 +300,7 @@ public final class Board {
     /// The keyboard is going away.
     public func leave() {
         fingers.cancelAll()
+        endSearch()
         showsEmoji = false
         engine.endSession()
     }

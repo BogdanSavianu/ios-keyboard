@@ -121,6 +121,28 @@ extension Corrector {
         /// How much each language counts for this person.
         fileprivate let usual: [Double]
 
+        /// The word with the hyphen that was left out, when a word that isn't settled yet says so, whichever accents that one gets:
+        /// "dus" is "duș" after "sau", and stays after "s-au".
+        /// - Parameter following: its accent forms, and how likely each was typed so.
+        func hyphenated(before following: [(word: String, weight: Double)]) -> String? {
+            guard readings.contains(where: { $0.last != nil }) else { return nil }
+            var (best, others) = ((word: "", score: -Double.infinity), -Double.infinity)
+            for form in following {
+                let shares = pairs.next(after: context + [form.word], usual: usual).shares
+                for reading in readings {
+                    let after = pairs.next(after: [Words.plain(reading.last ?? reading.word).lowercased()], shares: shares)
+                    guard let likely = after.probability(of: form.word), likely > 0 else { continue }
+                    let score = reading.logPosterior + form.weight + Math.log(likely)
+                    if reading.last == nil {
+                        others = max(others, score)
+                    } else if score > best.score {
+                        best = (Words.matchCase(reading.word, to: typed[...]), score)
+                    }
+                }
+            }
+            return best.score - others > Corrector.tuning["hyphenLater"] ? best.word : nil
+        }
+
         func reconsider(before following: String, hyphened: Bool) -> String {
             let next = Words.plain(following).lowercased()
             guard pairs.number(of: next) != nil else { return written }
@@ -151,18 +173,29 @@ extension Corrector {
     }
 
     func sentenceReadings(for typed: TypedWord, after context: String) -> SentenceLook? {
-        guard sentence != nil, let lexicon, !typed.text.isEmpty, names[typed.text.lowercased()] == nil, !memory.isKept(typed.text)
-        else { return nil }
-        let readings = inContext(ranked(typed), typed, context: context, lexicon).filter { !$0.isCompletion }
-            .prefix(SentenceModel.readings)
+        guard sentence != nil, !typed.text.isEmpty, names[typed.text.lowercased()] == nil, !memory.isKept(typed.text) else { return nil }
+        let readings = readings(of: typed, after: context)
+        return readings.count > 1 ? SentenceLook(typed: typed.text, readings: readings) : nil
+    }
+
+    /// The likeliest whole readings of a word, those with a hyphen that was left out among them. Training takes them from here too.
+    func readings(of typed: TypedWord, after context: String) -> [SentenceModel.Reading] {
+        guard let lexicon else { return [] }
+        let ranked = inContext(ranked(typed), typed, context: context, lexicon).filter { !$0.isCompletion }
+        let whole = ranked.prefix(SentenceModel.readings)
             .map { SentenceModel.Reading(word: $0.word, taps: $0.logLikelihood, score: $0.logPosterior) }
-        return readings.count > 1 ? SentenceLook(typed: typed.text, readings: Array(readings)) : nil
+        guard Self.tuning["sentenceHyphens"] > 0, let best = ranked.first else { return whole }
+        let likelihood = ranked.first(where: \.isLiteral)?.logLikelihood ?? best.logLikelihood
+        let joined = hyphenated(typed, context: context, likelihood: likelihood).prefix(3)
+            .map { SentenceModel.Reading(word: $0.word, taps: likelihood, score: $0.logPosterior) }
+        return joined.isEmpty ? whole : Array((whole + joined).sorted { $0.score > $1.score }.prefix(SentenceModel.readings))
     }
 
     /// The reading the sentence model prefers to `written` by more than the margin, or nil. `sentence` is the text from the
     /// sentence's start through the word after, and `range` is the written word in it.
+    /// - Parameter keeps: whether to give back the written word when it is surely better than any with a hyphen.
     func sentenceChoice(
-        _ look: SentenceLook, written: String, at range: Range<String.Index>, in sentence: String
+        _ look: SentenceLook, written: String, at range: Range<String.Index>, in sentence: String, keeps: Bool = false
     ) -> String? {
         guard let model = self.sentence, let lexicon else { return nil }
         var readings = look.readings
@@ -179,8 +212,11 @@ extension Corrector {
                 .init(word: came, taps: (readings.map(\.taps).min() ?? 0) - 5, score: (readings.map(\.score).min() ?? 0) - 5))
         }
         let weights = model.weigh(readings, at: range, in: sentence, written: came)
-        guard let now = readings.firstIndex(where: { $0.word.lowercased() == came }),
-            let best = weights.indices.max(by: { weights[$0] < weights[$1] }), best != now,
+        guard let now = readings.firstIndex(where: { $0.word.lowercased() == came }) else { return nil }
+        if keeps, zip(readings, weights).allSatisfy({ !$0.word.contains("-") || weights[now] - $1 > Self.tuning["sentence"] }) {
+            return written
+        }
+        guard let best = weights.indices.max(by: { weights[$0] < weights[$1] }), best != now,
             weights[best] - weights[now] > Self.tuning["sentence"] + (isTyped ? Self.tuning["sentenceTyped"] : 0)
         else { return nil }
         return Words.matchCase(readings[best].word, to: written[...])

@@ -14,7 +14,10 @@ let package = Package(
         // The words of both languages, made by Tools/words.
         .target(
             name: "KeyboardWords", dependencies: [.product(name: "KeyboardCore", package: "iikb")],
-            resources: [.copy("Resources/words.lexicon"), .copy("Resources/words.pairs"), .copy("Resources/WORDS-LICENSE")]),
+            resources: [
+                .copy("Resources/words.lexicon"), .copy("Resources/words.pairs"), .copy("Resources/emoji.txt"),
+                .copy("Resources/WORDS-LICENSE"),
+            ]),
         // Types sentences and counts what comes out wrong: Tools/bench
         .executableTarget(name: "TypingBench", dependencies: ["KeyboardModel", "KeyboardWords"]),
         .testTarget(name: "KeyboardModelTests", dependencies: ["KeyboardModel", "KeyboardWords"]),

@@ -70,6 +70,8 @@ public struct Health: Codable, Hashable, Sendable {
         public var takenBack = 0
         public var seconds = 0.0
         public var slow = 0
+        /// Answered before the space was pressed.
+        public var ahead: Int?
 
         /// The time for one word.
         public var usual: Double { words > 0 ? seconds / Double(words) : 0 }
@@ -88,6 +90,7 @@ public struct Health: Codable, Hashable, Sendable {
         sum.takenBack += tally.revisedUndone
         sum.seconds += Double(tally.rereadTime) / 1_000_000
         sum.slow += tally.rereadSlowly
+        sum.ahead = (sum.ahead ?? 0) + tally.rereadAhead
         rereading = sum
     }
 
@@ -105,6 +108,16 @@ public struct Health: Codable, Hashable, Sendable {
         sum.late += late
         (sum.quick, sum.quickTime) = ((sum.quick ?? 0) + quick, (sum.quickTime ?? 0) + quickTime)
         light = (light ?? [:]).merging([String(passed): sum]) { $1 }
+    }
+
+    /// The keyboard these numbers are about.
+    public private(set) var build: String?
+
+    /// A new one starts from nothing: numbers of two mixed say nothing about either.
+    public mutating func use(build: String) {
+        guard build != self.build else { return }
+        self = Health()
+        self.build = build
     }
 
     public private(set) var opened = 0

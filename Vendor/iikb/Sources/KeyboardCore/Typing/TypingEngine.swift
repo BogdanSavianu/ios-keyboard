@@ -334,7 +334,8 @@ public struct TypingEngine {
             switch key.action {
             case .shift: pressShift(doubleTap: tapCount == 2)
             case .delete:
-                deleteHeldInSearch = panel != nil && !query.isEmpty
+                // Ours: a held delete comes as one press after another. It began in the search, so it ends there.
+                deleteHeldInSearch = panel != nil && (!query.isEmpty || deleteHeld && deleteHeldInSearch)
                 let origin = text.selected.isEmpty ? text.before : nil
                 perform(key.action, in: document)
                 deleteHeld = true

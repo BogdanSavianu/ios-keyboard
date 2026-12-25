@@ -26,7 +26,7 @@ struct LogView: View {
                 Section {
                     ForEach(log.entries.reversed()) { entry in
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("\(entry.word.typed) → \(entry.word.became)")
+                            Text([entry.word.typed, entry.word.instead, entry.word.became].compactMap(\.self).joined(separator: " → "))
                             Text("\(entry.word.kind.title), \(entry.date.formatted(date: .abbreviated, time: .shortened))")
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)

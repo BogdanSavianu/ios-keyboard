@@ -28,7 +28,7 @@ SOFTWARE.
 
 ----------------------------------------
 
-Emoji lists, from Unicode and CLDR:
+Emoji lists, from Unicode and CLDR, and the Romanian words that find an emoji:
 
 UNICODE LICENSE V3
 

@@ -182,7 +182,9 @@ public final class Corrector {
         } else if memory.total != total {
             novel = nil
         }
-        if own || memory.total != total + step { ownWords = nil }
+        if memory.total != total + step || !ownWordsHold(Words.plain(word)) || !ownWordsHold(Words.plain(word).lowercased()) {
+            ownWords = nil
+        }
         forgetRankings()
     }
 
@@ -829,10 +831,32 @@ extension Corrector {
         return result
     }
 
+    /// Ours: a word that nobody else writes, or hardly anybody: "idk" is in the lists, so rare that a slip never found it.
+    private func isOwn(_ word: String, in lexicon: Lexicon) -> Bool {
+        guard let usual = lexicon.logProbability(of: word) else { return true }
+        guard pairs != nil, Self.tuning["habit"] > 0 else { return false }
+        return Double(memory.count(of: word)) / Double(max(memory.total, 500)) > Self.tuning["habit"] * Math.exp(usual)
+    }
+
+    /// Ours: whether `ownWords` is still right after a count of `word` changed. Made anew for each of them it took 38 ms with 18,000,
+    /// so its count there may be up to twice too low.
+    private func ownWordsHold(_ word: String) -> Bool {
+        guard let ownWords, let lexicon else { return true }
+        let count = memory.count(of: word)
+        let isListed = (memory.counts[word, default: 0] > 1 || memory.isKept(word)) && isOwn(word, in: lexicon)
+        let (listed, lower) = (ownWords.canonical(word), word.lowercased())
+        let spelled = word.first?.isUppercase == true ? lower.prefix(1).uppercased() + lower.dropFirst() : lower
+        guard isListed else { return listed != spelled }
+        guard listed == spelled || listed == lower else {
+            return listed == nil && !lower.allSatisfy { lexicon.letters.contains(String($0)) }
+        }
+        return count & (count - 1) != 0
+    }
+
     private func ownWords(_ lexicon: Lexicon) -> Lexicon {
         if let ownWords { return ownWords }
         let words = Lexicon(
-            counts: memory.familiar.filter { lexicon.logProbability(of: $0) == nil }.map {
+            counts: memory.familiar.filter { isOwn($0, in: lexicon) }.map {
                 (word: $0, count: Double(max(memory.count(of: $0), 1)))
             },
             letters: lexicon.letters)
@@ -1211,7 +1235,7 @@ extension Corrector {
     nonisolated(unsafe) static var tuning = Tuning()
     struct Tuning {
         var slips = Slips(missing: -4.5, extra: -5, swapped: -5.5)
-        var values: [String: Double] = ["reach": 3.5, "unknown": 1.5, "border": 6, "borderEdit": 3, "known": 1, "knownEdit": 1, "named": 3, "bounce": 0.15, "smallName": 1, "sentence": 3, "sentenceTyped": 0, "sentenceKeepsApostrophes": 1, "hyphenLeftOut": -1.2, "hyphen": 1, "hyphenKnown": 4, "hyphenLater": 2]
+        var values: [String: Double] = ["reach": 3.5, "unknown": 1.5, "border": 6, "borderEdit": 3, "known": 1, "knownEdit": 1, "named": 3, "bounce": 0.15, "smallName": 1, "sentence": 3, "sentenceTyped": 0, "sentenceKeepsApostrophes": 1, "sentenceHyphens": 0, "habit": 10, "hyphenLeftOut": -1.2, "hyphen": 1, "hyphenKnown": 4, "hyphenLater": 2]
         subscript(_ name: String) -> Double { values[name]! }
     }
     /// How much likelier a split must be than the run read as one word for the space to apply it, rather than only offer it.

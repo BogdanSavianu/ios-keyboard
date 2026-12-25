@@ -80,6 +80,19 @@ extension Board {
         time += 0.4
     }
 
+    /// Down and held, with the clock going on as the view does it.
+    func hold(_ name: String, for seconds: Double, at time: inout Double) {
+        let frame = frame(name)
+        fingers.land(1, x: frame.midX, y: frame.midY, at: time)
+        let end = time + seconds
+        while time < end {
+            time += 0.01
+            fingers.tick(time)
+        }
+        fingers.lift(1, x: frame.midX, y: frame.midY, at: time)
+        time += 0.4
+    }
+
     func type(_ text: String, at time: inout Double) {
         for character in text { tap(character == " " ? "space" : String(character), at: &time) }
     }

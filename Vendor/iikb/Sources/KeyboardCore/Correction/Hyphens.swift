@@ -44,6 +44,13 @@ extension Corrector {
         return found.sorted { $0.logPosterior > $1.logPosterior }
     }
 
+    /// The word before with its hyphen, when this one says that it was left out.
+    func hyphenated(_ look: SecondLook, before typed: TypedWord) -> String? {
+        guard let lexicon, typed.text.allSatisfy(\.isLetter), case let keys = letters(lexicon) else { return nil }
+        return look.hyphenated(
+            before: forms(of: typed.text.lowercased(), in: lexicon).map { ($0, accentsLeftOut(of: $0, typed: typed.text, on: keys)) })
+    }
+
     /// Two words that were thought to miss their space, with a hyphen when they are likelier so: "intrun" is "într-un", not "într un".
     func withHyphen(_ split: String, of typed: TypedWord, context: String?) -> String? {
         let words = split.lowercased().split(separator: " ").map(String.init)

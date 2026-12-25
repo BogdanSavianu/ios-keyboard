@@ -174,13 +174,13 @@ Now the bench types after another sentence, and has suites with apostrophes and 
 a hyphen, and is being trained further on sentences typed without apostrophes. Keyboard health counts what it changes on the phone and how often that is
 taken back, which is the measurement that counts.
 
-With step 38,000 of the training, on the tuning half, simulated typing with real people's taps, after another sentence:
+With step 48,000 of the training, on the tuning half, simulated typing with real people's taps, after another sentence:
 
 | Words right | Without the model | With it | Words |
 |---|---|---|---|
-| Romanian | 90.7 % | 93.2 % | 2,780 |
-| Mixed | 91.3 % | 92.7 % | 3,081 |
-| English sentences with contractions, typed without apostrophes | 87.9 % | 89.8 % | 1,078 |
+| Romanian | 91.1 % | 93.2 % | 2,780 |
+| Mixed | 91.6 % | 92.9 % | 3,081 |
+| English sentences with contractions, typed without apostrophes | 88.9 % | 91.7 % | 1,078 |
 
 Of words typed right it breaks as many as without it: 4.0 in 1,000 in Romanian (3,460 words), 1.3 in English (3,741).
 
@@ -190,8 +190,31 @@ Of words typed right it breaks as many as without it: 4.0 in 1,000 in Romanian (
   "am", which says the opposite. In sentences with such words, never tuned on, simulated typing with real people's taps: Romanian 74.5 % to 83.3 % of
   words right (1,185 words), mixed 81.7 % to 83.4 %. It costs 3 more changed words in 5,500 typed right (3.6 to 4.2 in 1,000), and none in
   English.
-  Known: "copiii sau dus" becomes "copiii sau duș", since "dus" gets its accent before "sau" is looked at again.
+  Known: "copiii sau dus" becomes "copiii sau duș". The pairs of words can't tell it from "cafea sau duș"; the sentence model is being trained for it.
 - **A button takes back a correction** also after more was typed, one at a time, the last first.
+
+### Learning from what is changed by hand
+
+- **A word of ours that is gone back into and changed teaches at once**, also when another is picked from the bar. That case had taught nothing: a
+  real word replaced by another counted as a change of mind, and what we write is nearly always a real word. The bar now offers there what was
+  typed, and the next best reading of its taps.
+- **Somebody's own words, after a simulated week** (`Tools/bench habits`: 500 words a day, 30 abbreviations said once a day, taps on the middle of
+  the keys): 30 of 30 are left alone (29 before), 22 are offered from their first letters (12), 40 of 87 slips of them are fixed (37). Those that
+  stay are mostly of two letters, where nearly every other pair is a word too. The sentences are from the tuning half. Of 6,455 other words
+  typed without accents, 74 came out wrong before the week and 80 after it, the same 80 without the rule that finds one's own words sooner.
+- A full word never becomes an abbreviation: that would replace a correct word.
+
+### Emoji
+
+- **The keys search, and none of them moves**: the bar above them holds what was written and what was found. A sheet that grows for it would push
+  the keys away from the thumbs.
+- **One list for both languages**, without accents, from CLDR: 1,914 emoji. Half of the letters typed in a search are answered in under 0.9 ms,
+  the slowest in 1.8 ms (Mac). The letter shows first, in 0.5 ms (the first one 4.6), and what it found is drawn after it, in up to 31 ms while the
+  font is new, then under 2 (simulator). Before, a letter waited for the drawing: 51 ms for the first.
+- **Stickers are Apple's to put in.** Only a text field takes one (`UITextInput.insertAdaptiveImageGlyph`), a keyboard's proxy does not, and StickerKit
+  gives nothing to read the user's from. So a button beside the search opens the list of keyboards, where Apple's emoji is one tap away: no keyboard
+  can be chosen by name, and the next one may be another. It is there only while Apple's emoji is among the user's. In the simulator its ABC came
+  back to ours, or went to Apple's English when that was on too.
 
 ### The look, meanwhile
 
@@ -199,5 +222,7 @@ Of words typed right it breaks as many as without it: 4.0 in 1,000 in Romanian (
 - **A pressed key sinks by three quarters of a point**, not by a share of its size: light came through around the space bar when it was held.
 - **A few letters of one's own on the space bar**, which the light passes under.
 - **The light ends at the plate**, at once, with round corners where it meets the edge. It once shone into the suggestions.
+- **Two pictures of the light at a time, not three**, 4 MB less: on the phone 16 of 63,487 came late with two, 10 of 35,471 with three, at 120 a
+  second.
 - **One knock for each press.** Two, a few hundredths of a second apart, are what a real switch does, and feel like two haptics on glass. Tactile is
   round, clicky as sharp as the phone can.

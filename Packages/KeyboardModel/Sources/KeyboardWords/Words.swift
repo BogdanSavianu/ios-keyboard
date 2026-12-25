@@ -18,5 +18,9 @@ public struct WordLists: Sendable {
         pairs = WordPairs(bytes: file("pairs"), lexicon: lexicon)!
     }
 
+    /// Every emoji with the words that find it, in both languages (Tools/words/emoji.py). Read when it is first asked for.
+    public static let emoji = EmojiSearch(
+        text: try! String(contentsOf: Bundle.module.url(forResource: "emoji", withExtension: "txt")!, encoding: .utf8))
+
     public func corrector() -> Corrector { Corrector(source: lexicon, pairs: pairs) }
 }

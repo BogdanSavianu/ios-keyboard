@@ -21,16 +21,19 @@ public struct TypingTally: Codable, Hashable, Sendable {
     /// Ours: the time that took, in microseconds, and how many times it was over 50 milliseconds.
     public var rereadTime = 0
     public var rereadSlowly = 0
+    /// Answered before the space was pressed, so that nothing waited.
+    public var rereadAhead = 0
 
     /// Ours are never saved with it, so what was saved before can still be read.
     private enum CodingKeys: String, CodingKey { case keys, characters, deletes, words, corrected, undone, picked, emoji }
 
     public init() {}
 
-    mutating func reread(in time: Duration) {
-        reread += 1
+    mutating func reread(in time: Duration, isAhead: Bool, counts: Bool) {
+        if counts { reread += 1 }
         rereadTime += Int(time / .microseconds(1))
         if time > .milliseconds(50) { rereadSlowly += 1 }
+        if isAhead, counts { rereadAhead += 1 }
     }
 
     public static func - (lhs: Self, rhs: Self) -> Self {
@@ -56,6 +59,7 @@ public struct TypingTally: Codable, Hashable, Sendable {
         result.revisedUndone = operation(revisedUndone, other.revisedUndone)
         result.rereadTime = operation(rereadTime, other.rereadTime)
         result.rereadSlowly = operation(rereadSlowly, other.rereadSlowly)
+        result.rereadAhead = operation(rereadAhead, other.rereadAhead)
         return result
     }
 }

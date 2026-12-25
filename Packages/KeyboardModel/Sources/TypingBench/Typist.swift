@@ -174,6 +174,9 @@ struct Typist {
         _ = press { $0 == action }
     }
 
+    /// One tap on delete.
+    mutating func delete() { _ = press { $0 == .delete } }
+
     /// The next sentence, in a field with nothing in it, or with a sentence before.
     mutating func clear(after before: String = "") {
         let traits = InputTraits(autocapitalization: .sentences, smartPunctuation: false)

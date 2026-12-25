@@ -16,7 +16,7 @@ import torch
 sys.path.insert(0, os.path.dirname(__file__))
 import train  # noqa: E402
 from export import quantized  # noqa: E402
-from vocab import BOS, EOS, MASK, Vocab, pieces  # noqa: E402
+from vocab import BOS, EOS, MASK, Vocab  # noqa: E402
 
 BUILD = os.path.join(os.path.dirname(__file__), "../../build/model")
 # train.py saves its model as run by itself, so pickles name it from __main__.
@@ -36,26 +36,19 @@ def rounded(model):
     return model
 
 
-def ids_for(sentence, hidden, vocab):
-    ids, at, place = [BOS], 0, -1
-    for piece, spaced in pieces(sentence):
-        if train.WORD.fullmatch(piece):
-            if at == hidden:
-                place = len(ids)
-                ids.append(MASK)
-                at += 1
-                continue
-            at += 1
-        ids.extend(vocab.cut(piece, spaced))
-    ids.append(EOS)
+def ids_for(sentence, hidden, vocab, joined=False):
+    all_ids, spans = train.spans_of(sentence, vocab, joined)
+    start, end = spans[hidden]
+    place = start + 1
+    ids = [BOS] + all_ids[:start] + [MASK] + all_ids[end:] + [EOS]
     if len(ids) > train.LENGTH:
         start = min(max(0, min(place + 1 - train.LENGTH // 2, len(ids) - train.LENGTH)), place)
         ids, place = ids[start : start + train.LENGTH], place - start
     return ids, place
 
 
-def scores(model, vocab, sentence, hidden, readings, written):
-    ids, place = ids_for(sentence, hidden, vocab)
+def scores(model, vocab, sentence, hidden, readings, written, joined=False):
+    ids, place = ids_for(sentence, hidden, vocab, joined)
     with torch.no_grad():
         states = model.bert(input_ids=torch.tensor([ids])).last_hidden_state[0]
         h = model.head(states[place])
@@ -79,22 +72,25 @@ def main():
     vocab = Vocab.load()
     random.seed(3)
     cases = []
-    for path in sorted(glob.glob(f"{BUILD}/valid/*.tsv")):
+    for path in sorted(glob.glob(f"{BUILD}/valid/*.tsv") + glob.glob(f"{BUILD}/valid-bare/*.tsv")):
         lines = open(path, encoding="utf-8").read().splitlines()[:400]
         for line in random.sample(lines, 40):
             truth, written, readings = train.parse(line)
-            words = train.WORD.findall(written)
-            if len(words) != len(readings):
+            for pattern in (train.WORD, train.JOINED):
+                words = pattern.findall(written)
+                if len(words) == len(readings):
+                    break
+            else:
                 continue
             some = [k for k, r in enumerate(readings) if len(r) > 1]
             if not some:
                 continue
             k = random.choice(some)
             # The sentence as the keyboard sees it one word later: cut after the next word.
-            spans = [m.span() for m in train.WORD.finditer(written)]
+            spans = [m.span() for m in pattern.finditer(written)]
             end = spans[min(k + 1, len(spans) - 1)][1]
             sentence = written[:end]
-            got = scores(model, vocab, sentence, k, readings[k], words[k])
+            got = scores(model, vocab, sentence, k, readings[k], words[k], pattern is train.JOINED)
             cases.append({"sentence": sentence, "hidden": k, "written": words[k], "readings": readings[k], "scores": got})
     json.dump(cases, open(f"{BUILD}/check.json", "w", encoding="utf-8"), ensure_ascii=False)
     print(len(cases), "cases")

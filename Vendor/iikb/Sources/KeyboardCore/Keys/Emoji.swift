@@ -155,7 +155,7 @@ public struct EmojiSearch: Sendable {
     /// match every word whole come first, and within each, the ones you pick, then the ones everyone uses most. An
     /// empty query shows what you pick most, then every emoji.
     public func search(_ query: String, history: EmojiHistory) -> [String] {
-        let terms = query.lowercased().split(whereSeparator: { $0 == " " || $0 == "-" }).map(String.init)
+        let terms = Self.plain(query).split(whereSeparator: { $0 == " " || $0 == "-" }).map(String.init)
         guard !terms.isEmpty else {
             let frequent = history.frequent.map { toned($0, history: history) }
             return frequent + all.map { toned($0, history: history) }.filter { !frequent.contains($0) }
@@ -171,6 +171,30 @@ public struct EmojiSearch: Sendable {
             if matches { tiers[prefixOnly ? 1 : 0].append(entry.emoji) }
         }
         return tiers.flatMap { ranked($0, history: history) }
+    }
+
+    /// Ours: "Inimă" as "inima". Our list has its words without accents.
+    static func plain(_ query: String) -> String {
+        let letters: [Character: Character] = ["ă": "a", "â": "a", "î": "i", "ș": "s", "ț": "t", "ş": "s", "ţ": "t", "’": "'"]
+        return String(query.lowercased().map { letters[$0] ?? $0 })
+    }
+
+    /// Ours: what is found for a query, or for as much of it as finds something: "pisici" finds "pisica", and "la multi ani" does
+    /// without its "la". At least three letters of a word stay.
+    public func nearest(_ query: String, history: EmojiHistory) -> [String] {
+        let found = search(query, history: history)
+        guard found.isEmpty else { return found }
+        let words = Self.plain(query).split(separator: " ")
+        let long = words.filter { $0.count > 2 }
+        let known = (long.isEmpty ? words : long).compactMap { word -> String? in
+            var word = String(word)
+            while !entries.contains(where: { $0.words.contains { $0.hasPrefix(word) } }) {
+                guard word.count > 3 else { return nil }
+                word.removeLast()
+            }
+            return word
+        }
+        return known.isEmpty ? [] : search(known.joined(separator: " "), history: history)
     }
 
     private static func isWhole(_ term: String, _ word: String) -> Bool {

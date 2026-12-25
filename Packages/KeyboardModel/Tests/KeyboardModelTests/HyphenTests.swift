@@ -54,9 +54,14 @@ struct HyphenTests {
         #expect(WordTests.lists.corrector().correction(for: word, context: before)?.contains("-") != true)
     }
 
-    /// "dus" becomes "duș" after "sau", before "sau" is looked at again.
-    @Test func dusAfterSauIsNotFoundYet() {
-        withKnownIssue { #expect(typed("copiii sau dus ") == "copiii s-au dus ") }
+    /// "dus" is "duș" after "sau", and stays after "s-au".
+    @Test(arguments: [
+        ("copiii sau dus ", "copiii s-au dus "), ("oamenii sau dus acasa ", "oamenii s-au dus acasă "),
+        ("cafea sau dus ", "cafea sau duș "), ("baie sau dus ", "baie sau duș "),
+    ])
+    func theTwoWordsAreChosenTogether(text: String, wanted: String) {
+        // The pairs of words can't tell this one. The sentence model is being trained for it.
+        withKnownIssue(isIntermittent: true) { #expect(typed(text) == wanted) } when: { text == "copiii sau dus " }
     }
 
     /// Typed with its hyphen, a word is none of this: "a" after "s-" is not read again as "ia".

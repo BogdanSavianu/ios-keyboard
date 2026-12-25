@@ -1,0 +1,1922 @@
+# Smileys & People
+😀	52	grinning|face|cheerful|cheery|grin|happy|laugh|nice|smile|smiling|teeth|fata|incantata|bucurie|bucuros|dinti|dragut|zambitoare|fericire|fericit|incantare|ras|raset|vesel|veselie|zambet|larg
+😃	54	grinning|face|big|eyes|awesome|grin|happy|mouth|open|smile|smiling|teeth|yay|fata|incantata|ochii|mari|deschisa|dinti|zambitoare|gura|fericire|fericit|super|zambet|zambitor
+😄	51	grinning|face|smiling|eyes|eye|grin|happy|laugh|lol|mouth|open|smile|fata|incantata|ochi|zambitori|deschisa|dinti|zambitoare|gura|fericire|fericit|rade|ras|raset|zambet|zambitor
+😁	12	beaming|face|smiling|eyes|eye|grin|grinning|happy|nice|smile|teeth|fata|radioasa|ochi|zambitori|dinti|dragut|incantata|fericire|fericit|incantare|zambet|zambitor
+😆	20	grinning|squinting|face|closed|eyes|haha|hahaha|happy|laugh|lol|mouth|open|rofl|smile|smiling|fata|incantata|ochii|intredeschisi|deschisa|zambitoare|gura|ochi|strans|inchisi|fericit|rade|raset|satisfactie|zambet|zambitor
+😅	10	grinning|face|sweat|cold|dejected|excited|mouth|nervous|open|smile|smiling|stress|stressed|fata|incantata|sudoare|rece|dezamagire|dezamagit|emotionant|entuziasmat|zambitoare|gura|deschisa|stres|stresat|transpiratie|zambet
+🤣	3	rolling|floor|laughing|crying|face|funny|haha|happy|hehe|hilarious|joy|laugh|lmao|lol|rofl|roflmao|tear|tavalindu|se|jos|ras|amuzant|fata|lacrimi|lesin|lmfao|lololol|ma|tavalesc|mor|mortal|rade|raset
+😂	0	face|tears|joy|crying|feels|funny|haha|happy|hehe|hilarious|laugh|lmao|lol|rofl|roflmao|tear|fata|lacrimi|bucurie|amuzant|fericire|hazliu|hilar|lesin|lmfao|lololol|mortal|plans|rade|ras|raset|veselie
+🙂	48	slightly|smiling|face|happy|smile|fata|usor|zambitoare|fericire|fericit|zambet|discret|zambitor
+🙃	87	upside|down|face|hehe|smile|fata|susul|jos|haha|intors|rasturnat|zambet
+🫠	1467	melting|face|disappear|dissolve|embarrassed|haha|heat|hot|liquid|lol|melt|sarcasm|sarcastic|fata|se|topeste|caldura|canicula|disparitie|dizolvare|fierbinte|lichid|topire
+😉	23	winking|face|flirt|heartbreaker|sexy|slide|tease|wink|winks|fata|ochiul|glumet|misto|mistocar|player|semn|smecher|tachinare
+😊	4	smiling|face|eyes|blush|eye|glad|satisfied|smile|fata|zambitoare|ochi|zambitori|bucuros|imbujorare|imbujorat|multumit|staisfactie|zambet
+😇	30	smiling|face|halo|angel|angelic|angels|blessed|fairy|fairytale|fantasy|happy|innocent|peaceful|smile|spirit|tale|fata|zambitoare|aura|aureola|basm|binecuvantat|fantezie|fericire|fericit|halou|inger|ingeras|inocent|inocenta|pasnic|poveste|zambet|zambitor
+🥰	1467	smiling|face|hearts|3|adore|crush|heart|ily|love|romance|smile|you|fata|zambitoare|inimioare|adoratie|dragoste|inimi|indragostire|indragostit|indragostita|inima|iubire|pasiune|poveste|romantic|te|iubesc|tronc|zambet
+😍	2	smiling|face|heart|eyes|143|bae|eye|feels|hearts|ily|kisses|love|romance|romantic|smile|xoxo|fata|zambitoare|inimioare|ochi|dragastos|dragoste|indragostit|inima|iubi|iubire|pupici|sarut|sentiment|zambet
+🤩	50	star|struck|excited|eyes|face|grinning|smile|starry|eyed|wow|fata|stelute|ochi|incantare|incantata|steluta|stea|stele|super|uau|zambeste|zambet
+😘	8	face|blowing|kiss|adorbs|bae|flirt|heart|ily|love|lover|miss|muah|romantic|smooch|xoxo|you|fata|trimite|pupic|adorabil|dor|tine|dragoste|pupacioasa|inima|inimioara|iubi|iubire|pupici|sarut|te|iubesc|pup
+😗	197	kissing|face|143|date|dating|flirt|ily|kiss|love|smooch|smooches|xoxo|you|fata|pupacioasa|dragoste|intalnire|iubire|pupic|pupici|sarut|te|iubesc
+☺️	24	smiling|face|happy|outlined|relaxed|smile|fata|zambitoare|contur|fericire|fericit|imbujorare|relaxare|relaxat|zambet|zambitor
+😚	82	kissing|face|closed|eyes|143|bae|blush|date|dating|eye|flirt|ily|kisses|smooches|xoxo|fata|pupacioasa|ochi|inchisi|imbujorat|intalnire|iubi|pupic|pupici|te|iubesc
+😙	167	kissing|face|smiling|eyes|143|closed|date|dating|eye|flirt|ily|kiss|kisses|love|night|smile|fata|pupacioasa|ochi|zambitori|dragoste|intalnire|iubire|noapte|inchisi|pupic|pupici|sarut|zambet
+🥲	1467	smiling|face|tear|glad|grateful|happy|joy|pain|proud|relieved|smile|smiley|touched|fata|zambind|lacrima|atins|bucurie|durere|emotie|fericire|mandrie|mandru|recunoscator|recunostinta|sentiment|usurat|zambet|usor
+😋	43	face|savoring|food|delicious|eat|full|hungry|savor|smile|smiling|tasty|um|yum|yummy|fata|savurand|mancare|delicioasa|apetit|delicios|foame|gustos|infometat|manca|placere|savura|savuros|se|linge|buze|zambet
+😛	122	face|tongue|awesome|cool|nice|party|stuck|out|sweet|fata|limba|scoasa|dragut|misto|petrecere|super|tare
+😜	63	winking|face|tongue|crazy|epic|eye|funny|joke|loopy|nutty|party|stuck|out|wacky|weirdo|wink|yolo|fata|limba|scoasa|facand|ochiul|aiurea|aiurit|amuzant|banc|ciudat|distractie|gluma|misto|nebun|nebunatic|ochi|petrecere|semn
+🤪	73	zany|face|crazy|eye|eyes|goofy|large|small|fata|nebuna|ciudat|dubios|dus|nebun|mare|mic|ochi|trasnit|zurliu
+😝	83	squinting|face|tongue|closed|eye|eyes|gross|horrible|omg|stuck|out|taste|whatever|yolo|fata|limba|scoasa|ochii|intredeschisi|dezgustator|ochi|inchisi|strans|gust|gusta|ma|rog|mda|nasol|naspa|neplacere|oribil|sa|zicem|scarbos
+🤑	198	money|mouth|face|paid|fata|incantata|bani|dolar|gura|platit
+🤗	26	smiling|face|open|hands|hug|hugging|fata|gest|imbratisare|brate|maini|strange
+🤭	60	face|hand|over|mouth|giggle|giggling|oops|realization|secret|shock|sudden|surprise|whoops|fata|mana|peste|gura|chicoteala|chicoti|ras|soc|surprindere|surprins|ups
+🫢	1467	face|open|eyes|hand|over|mouth|amazement|awe|disbelief|embarrass|gasp|omg|quiet|scared|shock|surprise|fata|ochii|deschisi|palma|gura|socata|sperietura|stanjeneala|stupefactie|surpriza|uimire|uluire
+🫣	1467	face|peeking|eye|captivated|embarrass|hide|hiding|peek|peep|scared|shy|stare|fata|trage|ochiul|captivat|coada|ochiului|stanjenita|fermecat|jena|furis|stanjeni|zgai
+🤫	141	shushing|face|quiet|shh|shush|fata|sasaie|liniste|ssst|sst|taci|gura
+🤔	19	thinking|face|chin|consider|hmm|ponder|pondering|wondering|fata|ganditoare|cugetare|gand|gandire|ganduri|mirare|mirat|reflectie
+🫡	1467	saluting|face|good|luck|ma'am|ok|respect|salute|sir|troops|yes|fata|saluta|da|doamna|domnule|noroc|sa|traiti|salut
+🤐	227	zipper|mouth|face|keep|quiet|secret|shut|zip|fata|fermoar|buze|gura|mica|imi|tin|nu|zic|nimic|tacere|tine
+🤨	150	face|raised|eyebrow|disapproval|disbelief|distrust|emoji|hmm|mild|skeptic|skeptical|skepticism|surprise|what|fata|spranceana|ridicata|banuiala|dezaprobare|greu|crezut|neincredere|sceptic|surprins
+😐	111	neutral|face|awkward|blank|deadpan|expressionless|fine|jealous|meh|oh|shade|straight|unamused|unhappy|unimpressed|whatever|fata|neutra|aiurea|direct|expresie|goala|gelos|invidie|invidios|ma|rog|masca|mda|nasol|neimpresionat|neplacut|neutru|rau|sa|zicem|serios|stanjenitor
+😑	67	expressionless|face|awkward|dead|fine|inexpressive|jealous|meh|not|oh|omg|straight|uh|unhappy|unimpressed|whatever|fata|expresie|aiurea|doamne|fereste|goala|gelos|gelozie|indiferenta|inexpresiv|invidie|invidios|ma|rog|mda|mort|nasol|nefericit|neplacut|sa|zicem|stanjenitor
+😶	151	face|without|mouth|awkward|blank|expressionless|mouthless|mute|quiet|secret|silence|silent|speechless|fata|gura|aiurea|cuvinte|expresie|incomod|inexpresiv|liniste|masca|mut|neplacut|stanjenitor|tacut
+🫥	1467	dotted|line|face|depressed|disappear|hidden|hide|introvert|invisible|meh|whatever|wtv|fata|contur|punctat|ascuns|depresie|disparitie|introvertita|invizibil
+😶‍🌫️	1467	face|clouds|absentminded|fog|head|fata|nori|absent|capul|ceata
+😏	46	smirking|face|boss|dapper|flirt|homie|kidding|leer|shade|slick|sly|smirk|smug|snicker|suave|suspicious|swag|fata|zambet|superior|afectare|amic|arogant|fin|gluma|increzut|misto|mistocar|ranjet|sic|smecher|subtil|superioritate|suspicios|tovaras|tupeu
+😒	59	unamused|face|bored|fine|jealous|jel|jelly|pissed|smh|ugh|uhh|unhappy|weird|whatever|fata|morocanoasa|aiurea|naiba|dubios|enervat|gelos|gelozie|invidie|invidios|ma|rog|mda|nefericire|nefericit|nemultumire|neplacere|nervi|nervos|plictiseala|plictisit
+🙄	21	face|rolling|eyes|eyeroll|shade|ugh|whatever|fata|da|ochii|peste|cap|ma|rog|mda|ochi|plictiseala|sa|zicem|tacere
+😬	86	grimacing|face|awk|awkward|dentist|grimace|grinning|smile|smiling|fata|grimasa|aiurea|incomod|nasol|naspa|neplacut|nimic|stanjenitor|stres|zambet
+😮‍💨	1467	face|exhaling|blow|blowing|exhale|exhausted|gasp|groan|relief|sigh|smiley|smoke|whisper|whistle|fata|expira|emotie|epuizat|expirare|fluierat|oftat|rasuflare|respiratie|soptit|suflu|usurare
+🤥	634	lying|face|liar|lie|pinocchio|fata|mincinoasa|mincinos|minciuna
+🫨	1467	shaking|face|crazy|daze|earthquake|omg|panic|shock|surprise|vibrate|whoa|wow|fata|zgaltaita|cutremur|soc|surpriza|vibratie|zgaltait
+🙂‍↔️	1467	head|shaking|horizontally|no|shake|cap|se|clatina|orizontala|clatinandu|orizontal|clatinat|dand|negatie|negativ|nu
+🙂‍↕️	1467	head|shaking|vertically|nod|yes|cap|se|clatina|verticala|afirmativ|clatinandu|vertical|clatinat|da|dand
+😌	40	relieved|face|calm|peace|relief|zen|fata|usurata|pace|pasnic|relaxare|relaxat|usurare
+😔	28	pensive|face|awful|bored|dejected|died|disappointed|losing|lost|sad|sucks|fata|ingandurata|demoralizat|deprimat|dezamagit|ganditoare|ganditor|ingandurat|ingrozitor|melancolic|nasol|ganduri|pierdut|plictisit|trist
+😪	66	sleepy|face|crying|good|night|sad|sleep|sleeping|tired|fata|somnoroasa|adormit|doarme|obosit|plange|plans|planset|somn|somnoros|trist
+🤤	77	drooling|face|fata|saliveaza|saliva|salivare
+😴	84	sleeping|face|bed|bedtime|good|goodnight|nap|night|sleep|tired|whatever|yawn|zzz|fata|adormita|cascat|culcare|ma|rog|mda|noapte|buna|oboseala|obosit|ora|pat|plictiseala|sa|zicem|sforait|somn|usor|somnic|somnoros|zzzz
+🫩	1467	face|bags|under|eyes|bored|exhausted|fatigued|late|sleepy|tired|weary|fata|cearcane|adormit|epuizare|epuizat|extenuare|extenuat|pungi|ochi|oboseala|obosit
+😷	181	face|medical|mask|cold|dentist|dermatologist|doctor|dr|germs|medicine|sick|fata|masca|medicala|bolnav|dermatolog|medic|medicina|microbi|raceala|racit|virusi
+🤒	286	face|thermometer|ill|sick|fata|termometru|boala|bolnav|gura|racit
+🤕	291	face|head|bandage|hurt|injury|ouch|fata|capul|bandajat|au|bandaj|cap|durere|bandajata|infasurata|rana|tifon
+🤢	219	nauseated|face|gross|nasty|sick|vomit|fata|ingretosata|bolnav|dezgustator|greata|imi|vine|rau|lehamite|mi|e|scarbos|voma
+🤮	228	face|vomiting|barf|ew|gross|puke|sick|spew|throw|up|vomit|fata|vomitand|vomita|greata|scarbos|voma
+🤧	190	sneezing|face|fever|flu|gesundheit|sick|sneeze|fata|stranuta|boala|bolnav|febra|gripa|noroc|raceala|sanatate|stranut
+🥵	1467	hot|face|dying|feverish|heat|panting|red|faced|stroke|sweating|tongue|fata|fierbinte|caldura|limba|scoasa|infierbantata|rosie|febra|febril|gafait|insolatie|transpirat|transpiratie
+🥶	1467	cold|face|blue|faced|freezing|frostbite|icicles|subzero|teeth|fata|inghetata|albastriu|albastru|degerat|degeratura|degeraturi|albastra|frig|ger|inghet|inghetat|raceala|rece|zero|grade|tremurat|turturi
+🥴	1467	woozy|face|dizzy|drunk|eyes|intoxicated|mouth|tipsy|uneven|wavy|fata|cherchelita|afumat|ametit|beat|betiv|buimac|cherchelit|dus|ebrietate|gura|stramba|luat|mahmur|ochi|tulburi
+😵	186	face|crossed|out|eyes|dead|dizzy|feels|knocked|sick|tired|fata|ametita|ameteala|ametit|bolnav|moarte|mort|obosit|ochi|forma|x|rau|rupt|sentiment
+😵‍💫	1467	face|spiral|eyes|confused|dizzy|hypnotized|omg|smiley|trouble|whoa|woah|woozy|fata|ochi|spirala|ameteala|ametit|emotie|hipnotizat|problema|uau
+🤯	201	exploding|head|blown|explode|mind|mindblown|no|shocked|way|cap|explodeaza|bubuie|mintea|bum|exploda|explozie|mirare|mirat|nu|se|poate|soc|socat
+🤠	189	cowboy|hat|face|cowgirl|fata|palarie|vacar|vacarita
+🥳	1467	partying|face|bday|birthday|celebrate|celebration|excited|happy|hat|hooray|horn|party|fata|petrecere|aniversare|celebrare|coif|distractie|entuziasmat|petrecareata|festiv|multi|ani|lma|sarbatoare|sarbatorire|serba|serbare|trompeta|ura|vuvuzela|zi|nastere
+🥸	1467	disguised|face|disguise|eyebrow|glasses|incognito|moustache|mustache|nose|person|spy|tache|tash|fata|deghizata|deghizare|mustata|nas|ochelari|persoana|smiley|spion|sprancene
+😎	29	smiling|face|sunglasses|awesome|beach|bright|bro|chilling|cool|rad|relaxed|shades|slay|smile|style|swag|win|fata|zambitoare|ochelari|soare|boss|chill|insorit|misto|mortal|relaxare|relaxat|senin|stil|stilat|stralucitor|super|tare|zambet
+🤓	166	nerd|face|brainy|clever|expert|geek|gifted|glasses|intelligent|smart|fata|tocilar|destept|inteligent|ochelari|superdotat
+🧐	194	face|monocle|classy|fancy|rich|stuffy|wealthy|fata|monoclu|aere|bani|bogat|clasa|elegant|fite|fitos|intepat
+😕	107	confused|face|befuddled|confusing|dunno|frown|hm|meh|not|sad|sorry|sure|fata|confuza|confuz|confuzie|deruta|derutat|habar|n|am|neintelegere|nu|stiu|nush|trist|tristete
+🫤	1467	face|diagonal|mouth|confused|confusion|disappointed|doubt|doubtful|frustrated|frustration|meh|skeptical|unsure|whatever|wtv|fata|gura|diagonala|confuz|confuzie|dezamagire|dezamagit|dubii|frustrare|nesigur|nesiguranta|sceptic
+😟	185	worried|face|anxious|butterflies|nerves|nervous|sad|stress|stressed|surprised|worry|fata|ingrijorata|emotii|emotionat|grija|ingrijorare|ingrijorat|mirat|neliniste|nelinistit|stres|stresat|suparare|suparat|surprins|trist|tristete
+🙁	159	slightly|frowning|face|frown|sad|fata|usor|trista|incruntata|incruntare|incruntat|nehotarare|suparare|suparat|trist|tristete
+☹️	102	frowning|face|frown|sad|fata|trista|dezamagire|dezamagit|incruntata|incruntare|incruntat|suparare|suparat|trist|tristete
+😮	143	face|open|mouth|believe|forgot|omg|shocked|surprised|sympathy|unbelievable|unreal|whoa|wow|you|fata|gura|deschisa|am|uitat|doamne|fereste|imposibil|nu|cred|pot|sa|se|poate|poftim|socat|surprins|surpriza|uau|uimire
+😯	205	hushed|face|epic|omg|stunned|surprised|whoa|woah|fata|amutita|amutit|gura|deschisa|impietrit|incremenit|inmarmurit|socat|surprins|surpriza|tacere|uau|uimit|wow
+😲	139	astonished|face|cost|no|omg|shocked|totally|way|fata|uimita|fugi|aici|mirare|mirat|nu|se|poate|omfg|soc|socat|surprins|uimire|uimit|uluire|wtf
+😳	80	flushed|face|amazed|awkward|crazy|dazed|dead|disbelief|embarrassed|geez|heat|hot|impressed|jeez|what|wow|fata|imbujorata|buimac|cald|caldura|canicula|doamne|fereste|imbujorat|impresionat|jenat|nu|mi|vine|sa|cred|rusinat|rusine|stanjenit|stanjenitor|uau
+🫪	9999	distorted|face|anxiety|bloated|panic|shocked|surprised|vulnerable|fata|distorsionata|anxietate|balonat|balonata|panica|socat|socata|suprins|suprinsa|vulnerabil|vulnerabila
+🥺	1467	pleading|face|begging|big|eyes|mercy|not|please|pretty|puppy|sad|why|fata|rugatoare|nu|miloaga|implor|implora|implorare|mila|ochi|catel|catelus|mari|ruga|te|rog|suflet|frumos|trist|tristete
+🥹	1467	face|holding|back|tears|admiration|aww|cry|embarrassed|feelings|grateful|gratitude|joy|please|proud|resist|sad|fata|lacrimi|ochi|mandrie|plans|recunostinta|rezistenta|sentimente|suparare|tristete
+😦	278	frowning|face|open|mouth|caught|frown|guard|scared|scary|surprise|what|wow|fata|trista|gura|deschisa|incruntata|incruntare|incruntat|intristare|panica|panicat|poftim|spaima|speriat|surprins|surpriza|uau
+😧	250	anguished|face|forgot|scared|scary|stressed|surprise|unhappy|what|wow|fata|angoasata|am|uitat|angoasa|inspaimantat|nefericit|poftim|spaima|speriat|stres|stresat|suferinta|surprins|surpriza|uau
+😨	178	fearful|face|afraid|anxious|blame|fear|scared|worried|fata|infricosata|frica|ingrijorare|ingrijorat|inspaimantat|spaima|speriat|sperios|teama|vina|vinovatie
+😰	149	anxious|face|sweat|blue|cold|eek|mouth|nervous|open|rushed|scared|yikes|fata|nelinistita|sudoare|rece|albastru|aoleo|doamne|gura|deschisa|grabit|panicat|speriat|stres|transpiratie|trist|vai
+😥	76	sad|but|relieved|face|anxious|call|close|complicated|disappointed|not|sweat|time|whew|fata|dezamagita|dar|usurata|complicat|dezamagire|dezamagit|ingrijorare|ingrijorat|relaxare|transpiratie|trist|usurare|usurat
+😢	18	crying|face|awful|cry|feels|miss|sad|tear|triste|unhappy|fata|plangand|dor|plange|lacrimi|groaznic|lacrima|nefericit|plans|planset|tristete
+😭	7	loudly|crying|face|bawling|cry|sad|sob|tear|tears|unhappy|fata|plangand|zgomotos|plange|hohote|suvoi|lacrimi|lacrima|nefericire|nefericit|plans|suparare|suparat|suspin|trist|tristete
+😱	39	face|screaming|fear|epic|fearful|munch|scared|scream|screamer|shocked|surprised|woah|fata|tipand|frica|disperare|fricos|horror|soc|surprins|surpriza|teama|teroare|tipat|wow
+😖	170	confounded|face|annoyed|confused|cringe|distraught|feels|frustrated|mad|sad|fata|derutata|confuz|deruta|derutat|enervare|enervat|frustrat|nervi|nervos|sentiment|suparat|trist|zapaceala
+😣	99	persevering|face|concentrate|concentration|focus|headache|persevere|fata|neajutorata|concentrare|concentrat|durere|cap|stradanie|perseverenta|neajutorare|neputinta
+😞	70	disappointed|face|awful|blame|dejected|fail|losing|sad|unhappy|fata|dezamagita|deprimare|deprimat|dezamagire|dezamagit|esec|tristete|groaznic|nasol|nefericit|rateu|trist|vina|vinovatie
+😓	91	downcast|face|sweat|close|cold|feels|headache|nervous|sad|scared|yikes|fata|abatuta|sudoare|rece|atat|mi|fost|doamne|durere|cap|emotii|nu|mai|aveam|mult|panicat|sentiment|speriat|suparat|transpiratie|trist
+😩	71	weary|face|crying|fail|feels|hungry|mad|nooo|sad|sleepy|tired|unhappy|fata|extenuata|epuizata|esec|obosita|foame|infometat|nefericit|nuuu|oboseala|obosit|plans|planset|rateu|sentiment|somnoros|suparare|suparat|trist|tristete
+😫	126	tired|face|cost|feels|nap|sad|sneeze|fata|obosita|extenuare|oboseala|obosit|sentiment|somn|stranut|trist|tristete
+🥱	1467	yawning|face|bedtime|bored|goodnight|nap|night|sleep|sleepy|tired|whatever|yawn|zzz|fata|casca|cascat|culcare|dormit|ma|rog|mda|noapte|buna|oboseala|obosit|ora|plictis|plictiseala|pui|somn|sa|zicem|smiley|usor|somnic|somnoros|zzzz
+😤	124	face|steam|from|nose|anger|angry|feels|fume|fuming|furious|fury|mad|triumph|unhappy|won|fata|scoate|fum|nari|aburi|enervare|furie|furios|nefericit|nervi|nervos|sentiment|suparare|suparat|triumf|victorie
+😡	72	enraged|face|anger|angry|feels|mad|maddening|pouting|rage|red|shade|unhappy|upset|fata|imbufnata|bosumflare|enervare|bosumflata|suparata|furie|furios|nefericire|nefericit|rosu|sentiment|suparare|suparat
+😠	105	angry|face|anger|blame|feels|frustrated|mad|maddening|rage|shade|unhappy|upset|fata|furioasa|enervare|nervoasa|suparata|frustrare|frustrat|furie|infuriat|nefericire|nefericit|nervi|nervos|sentiment|suparare|suparat|vina|vinovatie
+🤬	162	face|symbols|mouth|censor|cursing|cussing|mad|pissed|swearing|fata|simboluri|gura|cenzurat|enervat|cenzurata|injuratura|injuraturi|nervos|suparat|vorbit|urat
+😈	95	smiling|face|horns|demon|devil|evil|fairy|fairytale|fantasy|purple|shade|smile|tale|fata|zambitoare|incornorata|basm|coarne|diabolic|fantezie|zambeste|incornorat|rautacios|zambet
+👿	280	angry|face|horns|demon|devil|evil|fairy|fairytale|fantasy|imp|mischievous|purple|shade|tale|fata|manioasa|incornorata|basm|coarne|diavol|drac|dracusor|fantastic|fantezie|suparata|rautacios
+💀	118	skull|body|dead|death|face|fairy|fairytale|i'm|lmao|monster|tale|yolo|craniu|am|murit|basm|cap|corp|fata|moarte|monstru|mor|mort|poveste
+☠️	247	skull|crossbones|bone|dead|death|face|monster|craniu|oase|incrucisate|fata|moarte|monstru|mort|os
+💩	222	pile|poo|bs|comic|doo|dung|face|fml|monster|poop|smelly|smh|stink|stinks|stinky|turd|rahatel|caca|duhneste|duhoare|fata|gura|monstru|ochi|pute|puturos|rahat|urat|mirositor
+🤡	287	clown|face|fata|clovn|arlechin|claun
+👹	329	ogre|creature|devil|face|fairy|fairytale|fantasy|mask|monster|scary|tale|capcaun|basm|creatura|demon|diavol|drac|fantezie|fata|infricosator|inspaimantator|japonez|masca|monstru|noh|poveste|teatru
+👺	587	goblin|angry|creature|face|fairy|fairytale|fantasy|mask|mean|monster|tale|spiridus|basm|creatura|fantezie|fata|japonez|magie|masca|monstru|noh|omulet|poveste|rau|suparat|teatru
+👻	226	ghost|boo|creature|excited|face|fairy|fairytale|fantasy|halloween|haunting|monster|scary|silly|tale|fantoma|bantui|basm|bau|creatura|entuziasm|entuziast|fantezie|fata|fericire|fericit|glumet|inspaimantator|monstru|poveste|spaima|stafie
+👽	284	alien|creature|extraterrestrial|face|fairy|fairytale|fantasy|monster|space|tale|ufo|extraterestru|basm|cap|creatura|fantezie|farfurie|zburatoare|fata|martian|monstru|ozn|poveste|skrillex|spatiu
+👾	521	alien|monster|creature|extraterrestrial|face|fairy|fairytale|fantasy|game|gamer|games|pixelated|space|tale|ufo|monstru|extraterestru|8|bit|basm|creatura|fantezie|fata|invadator|spatial|joc|jocuri|ozn|pixelat|poveste|invader|spatiu
+🤖	640	robot|face|monster|cap|fata|monstru
+😺	504	grinning|cat|animal|face|mouth|open|smile|smiling|pisica|incantata|deschis|deschisa|fata|gura|zambind|zambet
+😸	387	grinning|cat|smiling|eyes|animal|eye|face|grin|smile|pisica|incantata|ochi|zambitori|fata|incantare|inchisi|ranjind|ranjet|zambet
+😹	115	cat|tears|joy|animal|face|laugh|laughing|lol|tear|pisica|lacrimi|bucurie|fata|fericire|rade|ras|raset
+😻	90	smiling|cat|heart|eyes|animal|eye|face|love|smile|pisica|zambitoare|inimioare|ochi|dragoste|fata|inima|iubire|zambind|ochii|zambet
+😼	480	cat|wry|smile|animal|face|ironic|pisica|zambet|fata|ironie|siretenie
+😽	355	kissing|cat|animal|closed|eye|eyes|face|kiss|pisica|pupacioasa|fata|ochi|pupand|ochii|inchisi|pupic|pupici|sarut
+🙀	326	weary|cat|animal|face|oh|surprised|pisica|surprinsa|doamne|fata|obosita|oboseala|soc|socat|sperietura|surprins|surpriza|uimire|wow
+😿	319	crying|cat|animal|cry|face|sad|tear|pisica|plangand|fata|lacrima|plange|plans|planset|trist|tristete
+😾	612	pouting|cat|animal|face|pisica|imbufnata|bosumflare|bosumflat|enervare|enervat|fata|bosumflata|imbufnare|suparare|suparat
+🙈	56	see|no|evil|monkey|embarrassed|face|forbidden|forgot|gesture|hide|omg|prohibited|scared|secret|smh|watch|nu|vad|nimic|rau|am|uitat|ascuns|doamne|fata|gest|interzis|jenat|maimuta|nepermis|pot|sa|ma|uit|observa|ochi|acoperiti|sacru|supraveghea
+🙉	308	hear|no|evil|monkey|animal|ears|face|forbidden|gesture|listen|not|prohibited|secret|shh|tmi|nu|aud|nimic|rau|asculta|auz|fata|gest|interzis|maimuta|nepermis|vreau|sa|stiu|ochi|acoperiti|ssst|urechi|acoperite
+🙊	114	speak|no|evil|monkey|animal|face|forbidden|gesture|not|oops|prohibited|quiet|secret|stealth|nu|spun|nimic|rau|fata|gest|gura|acoperita|interzis|liniste|maimuta|nepermis|zic|tacea|ups|vorbire|vorbit
+💌	216	love|letter|heart|mail|romance|valentine|scrisoare|dragoste|inima|inimioara|iubire|plic|romantic
+💘	104	heart|arrow|143|adorbs|cupid|date|emotion|ily|love|romance|valentine|inima|sagetata|cupidon|dragoste|intalnire|iubire|sageata|suferinta
+💝	113	heart|ribbon|143|anniversary|emotion|ily|kisses|valentine|xoxo|inima|fundita|aniversare|cadou|dragoste|indragostit|iubire|panglica
+💖	16	sparkling|heart|143|emotion|excited|good|ily|kisses|morning|night|sparkle|xoxo|inima|stralucitoare|dimineata|dragoste|entuziasm|fericire|inimioara|iubire|noapte|buna|pupici|sarut|sentiment|stralucire
+💗	44	growing|heart|143|emotion|excited|heartpulse|ily|kisses|muah|nervous|pulse|xoxo|inima|creste|dragoste|emotie|entuziasm|iubire|neliniste|sarut
+💓	49	beating|heart|143|cardio|emotion|heartbeat|ily|love|pulsating|pulse|inima|palpitand|bataie|dragoste|emotie|batand|bate|iubire|palpitatii|puls|sentiment|sport|te|iubesc|viata
+💞	35	revolving|hearts|143|adorbs|anniversary|emotion|heart|inimi|invartindu|se|cerc|dragoste|emotie|inima|invartire|iubire
+💕	6	two|hearts|143|anniversary|date|dating|emotion|heart|ily|kisses|love|loving|xoxo|doua|inimioare|afectiune|amor|aniversare|cuplu|dragoste|inima|inimi|intalnire|iubire|pupici|romantic|sentiment|te|iubesc
+💟	168	heart|decoration|143|emotion|hearth|purple|white|decoratiune|inima|decor|dragoste|alba|iubire
+❣️	61	heart|exclamation|heavy|mark|punctuation|semnul|exclamarii|inimioara|dragoste|inima|iubire|punctuatie|rosu
+💔	15	broken|heart|break|crushed|emotion|heartbroken|lonely|sad|inima|zdrobita|distrus|durere|faramata|frant|franta|ranita|sentiment|singur|singuratate|trist|tristete|zdrobit
+❤️‍🔥	1467	heart|fire|burn|love|lust|sacred|inima|flacari|arde|dorinta|sacra|iubire|pasiune
+❤️‍🩹	1467	mending|heart|healthier|improving|recovering|recuperating|well|inima|convalescenta|ameliorare|bine|insanatosire|mai|sanatos|recuperare
+❤️	1	red|heart|emotion|love|inima|rosie|dragoste|iubire|rosu
+🩷	1467	pink|heart|143|adorable|cute|emotion|ily|like|love|special|sweet|inima|roz|adorabil|dragoste|dragut|iubi|placea
+🧡	131	orange|heart|143|inima|portocalie|dragoste|iubire|portocaliu
+💛	47	yellow|heart|143|cardiac|emotion|ily|love|inima|galbena|dragoste|emotie|galben|iubire
+💚	45	green|heart|143|emotion|ily|love|romantic|inima|verde|dragoste|iubire
+💙	17	blue|heart|143|emotion|ily|love|romance|inima|albastra|albastru|dragoste|emotie|iubire|romantic|sentiment
+🩵	1467	light|blue|heart|143|cute|cyan|emotion|ily|like|love|sky|special|teal|inima|albastru|deschis|verzui|bleu
+💜	27	purple|heart|143|bestest|emotion|ily|love|inima|mov|dragoste|iubire|violet
+🤎	1467	brown|heart|143|inima|maro|inimioara
+🖤	53	black|heart|evil|wicked|inima|neagra|diabolic|malefic|negru|rau
+🩶	1467	grey|heart|143|emotion|gray|ily|love|silver|slate|special|inima|gri|argintiu|cenusiu
+🤍	1467	white|heart|143|inima|alba|alb|inimioara
+💋	64	kiss|mark|dating|emotion|heart|kissing|lips|romance|sexy|urme|buze|emotie|inima|intalnire|romantic|rosu|sarut|sentiment|urma
+💯	55	hundred|points|100|agree|clearly|definitely|faithful|fleek|full|keep|perfect|point|score|true|truth|yup|suta|puncte|adevarat|clar|complet|corect|acord|exact|maxim|nota|maxima|scor|soto|sunta|n
+💢	156	anger|symbol|angry|comic|mad|upset|simbol|manie|banda|desenata|benzi|desenate|desen|desene|furie|furios|semn|furiei|suparare|suparat
+🫯	9999	fight|cloud|argument|brawl|debate|disagreement|ruckus|wrestle|nor|bataie|cearta|dezacord|lupta|scandal|taraboi|wrestling
+💥	68	collision|bomb|boom|collide|comic|explode|coliziune|exploda|banda|desenata|benzi|desenate|bomba|bum|ciocnire|desen|desene|explozie|impact|izbitura|lovitura
+💫	117	dizzy|comic|shining|shooting|star|stars|ametit|ameteala|banda|desenata|benzi|desenate|desene|stea|cazatoare|stele|stelute|stralucire|stralucitor
+💦	97	sweat|droplets|comic|drip|droplet|drops|splashing|squirt|water|wet|work|workout|picaturi|transpiratie|amuzant|apa|banda|desenata|benzi|desenate|desene|efort|picatura|sala|sport|stropi|stropit|sudoare
+💨	161	dashing|away|cloud|comic|dash|fart|fast|go|gone|gotta|running|smoke|stergand|rapid|alergare|am|sters|banda|desenata|dispar|disparut|dus|fug|fuga|fum|graba|nor|praf|part|vant|viteza
+🕳️	959	hole|gaura|groapa|hau
+💬	433	speech|balloon|bubble|comic|dialog|message|sms|talk|text|typing|balon|banda|desenata|desen|discutie|mesaj|scriere|vorbire
+👁️‍🗨️	1131	eye|speech|bubble|balloon|witness|ochi|balon|dialog|martor
+🗨️	771	left|speech|bubble|balloon|dialog|balon|stanga|desen|vorbire
+🗯️	822	right|anger|bubble|angry|balloon|mad|balon|dialog|furios|dreapta|desen|furie|nervi|nervos|suparare|suparat
+💭	262	thought|balloon|bubble|cartoon|cloud|comic|daydream|decisions|dream|idea|invent|invention|realize|think|thoughts|wonder|balon|gandire|ganduri|banda|desenata|decizii|gand|idee|idei|inventa|inventie|nor|reverie|vis|visare|visuri
+💤	259	zzz|comic|good|goodnight|night|sleep|sleeping|sleepy|tired|sfor|adormit|banda|desenata|benzi|desenate|desen|desene|doarme|dormit|noapte|buna|oboseala|obosit|sfoorrrrr|sforait|somn|usor|somnic|somnoros|zzzz
+👋 👋🏻 👋🏼 👋🏽 👋🏾 👋🏿	138	waving|hand|bye|cya|g2g|greetings|gtg|hello|hey|hi|later|outtie|ttfn|ttyl|wave|yo|you|mana|fluturata|adio|alo|am|plecat|buna|ciao|despartire|face|revedere|pa|mai|incolo|salut|sarumana|semn|servus
+🤚 🤚🏻 🤚🏼 🤚🏽 🤚🏾 🤚🏿	273	raised|back|hand|backhand|dosul|palmei|ridicat|mana|palma
+🖐️ 🖐🏻 🖐🏼 🖐🏽 🖐🏾 🖐🏿	249	hand|fingers|splayed|finger|raised|stop|mana|ridicata|degetele|departate|deget|degete|deschis|opreste|te|oprire
+✋ ✋🏻 ✋🏼 ✋🏽 ✋🏾 ✋🏿	81	raised|hand|5|five|high|stop|mana|ridicata|bate|palma|cinci|deget|opreste|te|oprire|stai|sus
+🖖 🖖🏻 🖖🏼 🖖🏽 🖖🏾 🖖🏿	530	vulcan|salute|finger|hand|hands|salut|vulcanian|deget|degete|gest|maini|mana|spock
+🫱 🫱🏻 🫱🏼 🫱🏽 🫱🏾 🫱🏿	1467	rightwards|hand|handshake|hold|reach|right|rightward|shake|mana|dreapta
+🫲 🫲🏻 🫲🏼 🫲🏽 🫲🏾 🫲🏿	1467	leftwards|hand|handshake|hold|left|leftward|reach|shake|mana|stanga
+🫳 🫳🏻 🫳🏼 🫳🏽 🫳🏾 🫳🏿	1467	palm|down|hand|dismiss|drop|dropped|pick|shoo|up|mana|palma|jos|concedia|esti|liber|poti|sa|pleci|renunta|respinge|scapa|us
+🫴 🫴🏻 🫴🏼 🫴🏽 🫴🏾 🫴🏿	1467	palm|up|hand|beckon|catch|come|hold|know|lift|me|offer|tell|mana|palma|sus|atrage|chemare|oferi|prinde|vino
+🫷 🫷🏻 🫷🏼 🫷🏽 🫷🏾 🫷🏿	1467	leftwards|pushing|hand|block|five|halt|high|hold|leftward|pause|push|refuse|slap|stop|wait|mana|impinge|stanga|asteapta|bate|palma|refuz
+🫸 🫸🏻 🫸🏼 🫸🏽 🫸🏾 🫸🏿	1467	rightwards|pushing|hand|block|five|halt|high|hold|pause|push|refuse|rightward|slap|stop|wait|mana|impinge|dreapta|asteapta|bate|palma|refuz
+👌 👌🏻 👌🏼 👌🏽 👌🏾 👌🏿	25	ok|hand|awesome|bet|dope|fleek|fosho|got|gotcha|legit|okay|pinch|rad|sure|sweet|three|semnul|am|inteles|bine|bun|ca|lumea|ciupi|ciupitura|acord|fain|gest|mana|misto|super
+🤌 🤌🏻 🤌🏼 🤌🏽 🤌🏾 🤌🏿	1467	pinched|fingers|gesture|hand|hold|huh|interrogation|patience|relax|sarcastic|ugh|what|zip|degete|stranse|explicatie|gest|mana|italian|interogatie|italia
+🤏 🤏🏻 🤏🏼 🤏🏽 🤏🏾 🤏🏿	1467	pinching|hand|amount|bit|fingers|little|small|sort|mana|doua|degete|apropiate|cantitate|mica|ciupit|putin|pic|valoare
+✌️ ✌🏻 ✌🏼 ✌🏽 ✌🏾 ✌🏿	36	victory|hand|peace|v|semnul|victoriei|degete|invingator|mana|pace|victorie
+🤞 🤞🏻 🤞🏼 🤞🏽 🤞🏾 🤞🏿	121	crossed|fingers|cross|finger|hand|luck|degete|incrucisate|deget|fals|ghinion|incrucisare|incrucisat|mana|minciuna|noroc
+🫰 🫰🏻 🫰🏼 🫰🏽 🫰🏾 🫰🏿	1467	hand|index|finger|thumb|crossed|3|expensive|heart|love|money|snap|mana|degetul|mare|aratatorul|incrucisate|afectiune|bani|ciubuc|inimioara|iubire|pocnet|scump
+🤟 🤟🏻 🤟🏼 🤟🏽 🤟🏾 🤟🏿	158	love|you|gesture|fingers|hand|ily|three|gest|semnificatia|te|iubesc|mana|trei|degete
+🤘 🤘🏻 🤘🏼 🤘🏽 🤘🏾 🤘🏿	96	sign|horns|finger|hand|rock|semnul|coarne|deget|degete|gest|mana|roll|n|semn
+🤙 🤙🏻 🤙🏼 🤙🏽 🤙🏾 🤙🏿	128	call|me|hand|hang|loose|shaka|semnul|suna|ma|apela|mana
+👈 👈🏻 👈🏼 👈🏽 👈🏾 👈🏿	142	backhand|index|pointing|left|finger|hand|point|dos|mana|aratatorul|stanga|aratator|deget|indicand|dosul|palmei|indica
+👉 👉🏻 👉🏼 👉🏽 👉🏾 👉🏿	78	backhand|index|pointing|right|finger|hand|point|dos|mana|aratatorul|dreapta|aratator|deget|indicand|dosul|palmei|indica
+👆 👆🏻 👆🏼 👆🏽 👆🏾 👆🏿	207	backhand|index|pointing|up|finger|hand|point|dos|mana|aratatorul|sus|aratator|deget|degetul|indreptat|dosul|palmei|indica
+🖕 🖕🏻 🖕🏼 🖕🏽 🖕🏾 🖕🏿	112	middle|finger|hand|degetul|mijlociu|deget|fmm|gest|insulta|mana
+👇 👇🏻 👇🏼 👇🏽 👇🏾 👇🏿	57	backhand|index|pointing|down|finger|hand|point|dos|mana|aratatorul|jos|aratator|deget|degetul|indreptat|dosul|palmei|indica
+☝️ ☝🏻 ☝🏼 ☝🏽 ☝🏾 ☝🏿	106	index|pointing|up|finger|hand|point|this|deget|aratator|indreptat|sus|indicand|indicator|mana
+🫵 🫵🏻 🫵🏼 🫵🏽 🫵🏾 🫵🏿	1467	index|pointing|at|viewer|finger|hand|poke|you|deget|aratator|indreptat|privitor|arata|indica|tu
+👍 👍🏻 👍🏼 👍🏽 👍🏾 👍🏿	9	thumbs|up|1|good|hand|like|thumb|yes|semn|aprobare|am|inteles|apreciere|bine|bun|da|acord|deget|fain|mana|misto|ok|pozitiv|super
+👎 👎🏻 👎🏼 👎🏽 👎🏾 👎🏿	187	thumbs|down|1|bad|dislike|good|hand|no|nope|thumb|semn|dezaprobare|asa|nu|deget|degetul|mare|jos|mana|negativ|e|bine|prost|rau
+✊ ✊🏻 ✊🏼 ✊🏽 ✊🏾 ✊🏿	137	raised|fist|clenched|hand|punch|solidarity|pumn|ridicat|inclestat|lovitura|mana|strans|solidaritate
+👊 👊🏻 👊🏼 👊🏽 👊🏾 👊🏿	74	oncoming|fist|absolutely|agree|boom|bro|bruh|bump|clenched|correct|hand|knuckle|pound|punch|rock|ttyl|lovitura|pumn|bum|acord|frate|inclestare|inclestat|mana|mai|incolo|sigur|strans
+🤛 🤛🏻 🤛🏼 🤛🏽 🤛🏾 🤛🏿	375	left|facing|fist|leftwards|pumn|stanga
+🤜 🤜🏻 🤜🏼 🤜🏽 🤜🏾 🤜🏿	360	right|facing|fist|rightwards|pumn|dreapta
+👏 👏🏻 👏🏼 👏🏽 👏🏾 👏🏿	11	clapping|hands|applause|approval|awesome|clap|congrats|congratulations|excited|good|great|hand|homie|job|nice|prayed|well|yay|maini|aplauda|aplauze|aprobare|bine|asa|bravo|felicitari|fericire|foarte|incantare|incantat|ruga|rugaciune|super|tare
+🙌 🙌🏻 🙌🏼 🙌🏽 🙌🏾 🙌🏿	42	raising|hands|celebration|gesture|hand|hooray|praise|raised|maini|ridicate|bravo|celebrare|elogiere|exclamare|felicitari|lauda|persoana|mainile|sus|ridicat|sarbatoare|sarbatorit|ura
+🫶 🫶🏻 🫶🏼 🫶🏽 🫶🏾 🫶🏿	1467	heart|hands|3|love|you|maini|formeaza|inima|dragoste|iubire
+👐 👐🏻 👐🏼 👐🏽 👐🏾 👐🏿	224	open|hands|hand|hug|jazz|swerve|palme|deschise|mainile|curate|deschis|imbratisare|maini|mana|nevinovatie
+🤲 🤲🏻 🤲🏼 🤲🏽 🤲🏾 🤲🏿	188	palms|up|together|cupped|dua|hands|pray|prayer|wish|palme|ridicate|impreuna|dorinta|maini|aduse|ca|rugaciune|impreunate
+🤝 🤝🏻 🤝🏼 🤝🏽 🤝🏾 🤝🏿	152	handshake|agreement|deal|hand|meeting|shake|strangere|mana|da|acord|hai|noroc|intalnire|intelegere|maini
+🙏 🙏🏻 🙏🏼 🙏🏽 🙏🏾 🙏🏿	5	folded|hands|appreciate|ask|beg|blessed|bow|cmon|five|gesture|hand|high|please|pray|thanks|thx|maini|unite|apreciez|bate|cupa|palma|binecuvantat|cere|hai|merci|mersi|multumesc|multumiri|plecaciune|ruga|rugaciune|te|rog
+✍️ ✍🏻 ✍🏼 ✍🏽 ✍🏾 ✍🏿	230	writing|hand|write|mana|scriind|scrie|scriere|scris
+💅 💅🏻 💅🏼 💅🏽 💅🏾 💅🏿	193	nail|polish|bored|cosmetics|done|makeup|manicure|whatever|oja|unghii|cosmetice|lac|lacuit|manichiura|plictiseala|sunt|gata|unghie
+🤳 🤳🏻 🤳🏼 🤳🏽 🤳🏾 🤳🏿	636	selfie|camera|phone|aparat|fotografiat|mobil|telefon
+💪 💪🏻 💪🏼 💪🏽 💪🏾 💪🏿	22	flexed|biceps|arm|beast|bench|bodybuilder|bro|curls|flex|gains|gym|jacked|muscle|press|ripped|strong|weightlift|flexat|flexa|banda|desenata|brat|corp|culturism|culturist|fitness|forta|fortos|greutate|haltere|incorda|incordat|muschi|musculos|patratele|sala
+🦾	1467	mechanical|arm|accessibility|prosthetic|brat|mecanic|accesibilitate|protetic|proteza|mana|robotica
+🦿	1467	mechanical|leg|accessibility|prosthetic|picior|mecanic|accesibilitate|protetic|proteza|robotica
+🦵 🦵🏻 🦵🏼 🦵🏽 🦵🏾 🦵🏿	1467	leg|bent|foot|kick|knee|limb|picior|coapsa|gamba|genunchi|laba|piciorului|membru|pas|indoit|pulpa|sut
+🦶 🦶🏻 🦶🏼 🦶🏽 🦶🏾 🦶🏿	1467	foot|ankle|feet|kick|stomp|laba|piciorului|calcat|glezna|picior|strivire|sut
+👂 👂🏻 👂🏼 👂🏽 👂🏾 👂🏿	450	ear|body|ears|hear|hearing|listen|listening|sound|ureche|asculta|auz|cap|corp|sunet|trage|urechea|urechi
+🦻 🦻🏻 🦻🏼 🦻🏽 🦻🏾 🦻🏿	1467	ear|hearing|aid|accessibility|hard|ureche|proteza|auditiva|accesibilitate|aparat|auditiv|deficienta|auz|deficiente|auditive|hipoacuzie|surd|surzenie
+👃 👃🏻 👃🏼 👃🏽 👃🏾 👃🏿	605	nose|body|noses|nosey|odor|smell|smells|nas|baga|nasul|bagacios|corp|curios|miroase|miros|nari
+🧠	550	brain|intelligent|smart|creier|destept|inteligent|inteligenta
+🫀	1467	anatomical|heart|beat|cardiology|heartbeat|organ|pulse|real|red|inima|anatomic|cardiologie|cord|puls
+🫁	1467	lungs|breath|breathe|exhalation|inhalation|lung|organ|respiration|plamani|expirare|inhalare|inspirare|respirare|respiratie
+🦷	1467	tooth|dentist|pearly|teeth|white|dinte|alb|dinti|masele|stomatolog
+🦴	1467	bone|bones|dog|skeleton|wishbone|os|caine|iades|mancare|oase|schelet
+👀	65	eyes|body|eye|face|googly|look|looking|omg|peep|see|seeing|doi|ochi|casca|ochii|corp|doamne|fereste|fata|ma|uit|cascati|poftim|privire|trage|ochiul|uita|vad|vedea
+👁️	254	eye|1|body|one|ochi|corp|vedere
+👅	220	tongue|body|lick|slurp|limba|corp|gust|linge|lins|sorbi
+👄	256	mouth|beauty|body|kiss|kissing|lips|lipstick|gura|buze|corp|dinti|frumusete|pupic|ruj|sarut
+🫦	1467	biting|lip|anxious|bite|fear|flirt|flirting|kiss|lipstick|nervous|sexy|uncomfortable|worried|worry|buza|muscata|anxietate|frica|ingrijorare|neliniste|neplacut|nervozitate|ruj|sarut
+👶 👶🏻 👶🏼 👶🏽 👶🏾 👶🏿	171	baby|babies|children|goo|infant|newborn|pregnant|young|bebelus|bebe|bebelusi|copii|copil|copilas|insarcinata|mic|nou|nascut|prunc|sugar|tanar
+🧒 🧒🏻 🧒🏼 🧒🏽 🧒🏾 🧒🏿	898	child|bright|eyed|grandchild|kid|young|younger|copil|neutru|tanar
+👦 👦🏻 👦🏼 👦🏽 👦🏾 👦🏿	372	boy|bright|eyed|child|grandson|kid|son|young|younger|baiat|baietandru|copil|flacaiandru|mic|persoana|pustan|pusti|tanar
+👧 👧🏻 👧🏼 👧🏽 👧🏾 👧🏿	336	girl|bright|eyed|child|daughter|granddaughter|kid|virgo|young|younger|zodiac|fata|breton|codite|copil|fecioara|fetiscana|fiica|persoana|pustoaica|tanara|tinerete
+🧑 🧑🏻 🧑🏼 🧑🏽 🧑🏾 🧑🏿	894	person|adult|neutru|persoana
+👱 👱🏻 👱🏼 👱🏽 👱🏾 👱🏿	578	person|blond|hair|haired|human|persoana|blonda|fata|om|par
+👨 👨🏻 👨🏼 👨🏽 👨🏾 👨🏿	401	man|adult|bro|barbat|amic|baiat|prieten
+🧔 🧔🏻 🧔🏼 🧔🏽 🧔🏾 🧔🏿	706	person|beard|bearded|whiskers|barbat|barba|barbos|paros|persoana
+🧔‍♂️ 🧔🏻‍♂️ 🧔🏼‍♂️ 🧔🏽‍♂️ 🧔🏾‍♂️ 🧔🏿‍♂️	1467	man|beard|bearded|whiskers|barbat|barba
+🧔‍♀️ 🧔🏻‍♀️ 🧔🏼‍♀️ 🧔🏽‍♀️ 🧔🏾‍♀️ 🧔🏿‍♀️	1467	woman|beard|bearded|whiskers|femeie|barba
+👨‍🦰 👨🏻‍🦰 👨🏼‍🦰 👨🏽‍🦰 👨🏾‍🦰 👨🏿‍🦰	1467	man|red|hair|barbat|par|roscat|adult|amic|baiat|bro|prieten
+👨‍🦱 👨🏻‍🦱 👨🏼‍🦱 👨🏽‍🦱 👨🏾‍🦱 👨🏿‍🦱	1467	man|curly|hair|barbat|par|cret|adult|amic|baiat|bro|prieten
+👨‍🦳 👨🏻‍🦳 👨🏼‍🦳 👨🏽‍🦳 👨🏾‍🦳 👨🏿‍🦳	1467	man|white|hair|barbat|par|alb|adult|amic|baiat|bro|prieten
+👨‍🦲 👨🏻‍🦲 👨🏼‍🦲 👨🏽‍🦲 👨🏾‍🦲 👨🏿‍🦲	1467	man|bald|barbat|chelie|adult|amic|baiat|bro|prieten
+👩 👩🏻 👩🏼 👩🏽 👩🏾 👩🏿	318	woman|adult|lady|femeie|adulta|blonda|blondina|coafura|doamna|tunosare|tunsoare
+👩‍🦰 👩🏻‍🦰 👩🏼‍🦰 👩🏽‍🦰 👩🏾‍🦰 👩🏿‍🦰	1467	woman|red|hair|femeie|par|roscat|adulta|blonda|blondina|coafura|doamna|tunosare|tunsoare
+🧑‍🦰 🧑🏻‍🦰 🧑🏼‍🦰 🧑🏽‍🦰 🧑🏾‍🦰 🧑🏿‍🦰	1467	person|red|hair|adult|par|roscat|neutru|persoana
+👩‍🦱 👩🏻‍🦱 👩🏼‍🦱 👩🏽‍🦱 👩🏾‍🦱 👩🏿‍🦱	1467	woman|curly|hair|femeie|par|cret|adulta|blonda|blondina|coafura|doamna|tunosare|tunsoare
+🧑‍🦱 🧑🏻‍🦱 🧑🏼‍🦱 🧑🏽‍🦱 🧑🏾‍🦱 🧑🏿‍🦱	1467	person|curly|hair|adult|par|cret|neutru|persoana
+👩‍🦳 👩🏻‍🦳 👩🏼‍🦳 👩🏽‍🦳 👩🏾‍🦳 👩🏿‍🦳	1467	woman|white|hair|femeie|par|alb|adulta|blonda|blondina|coafura|doamna|tunosare|tunsoare
+🧑‍🦳 🧑🏻‍🦳 🧑🏼‍🦳 🧑🏽‍🦳 🧑🏾‍🦳 🧑🏿‍🦳	1467	person|white|hair|adult|par|alb|neutru|persoana
+👩‍🦲 👩🏻‍🦲 👩🏼‍🦲 👩🏽‍🦲 👩🏾‍🦲 👩🏿‍🦲	1467	woman|bald|femeie|chelie|adulta|blonda|blondina|coafura|doamna|tunosare|tunsoare
+🧑‍🦲 🧑🏻‍🦲 🧑🏼‍🦲 🧑🏽‍🦲 🧑🏾‍🦲 🧑🏿‍🦲	1467	person|bald|adult|chelie|neutru|persoana
+👱‍♀️ 👱🏻‍♀️ 👱🏼‍♀️ 👱🏽‍♀️ 👱🏾‍♀️ 👱🏿‍♀️	1467	woman|blond|hair|haired|blonde|femeie|blonda|par
+👱‍♂️ 👱🏻‍♂️ 👱🏼‍♂️ 👱🏽‍♂️ 👱🏾‍♂️ 👱🏿‍♂️	1467	man|blond|hair|haired|barbat|par
+🧓 🧓🏻 🧓🏼 🧓🏽 🧓🏾 🧓🏿	1071	older|person|adult|elderly|grandparent|old|wise|persoana|varsta|batran|neutru|pensionar|varstnic
+👴 👴🏻 👴🏼 👴🏽 👴🏾 👴🏿	404	old|man|adult|bald|elderly|gramps|grandfather|grandpa|wise|batran|barbat|bunic|chel|chelie|varsta|inteligenta|pensionar
+👵 👵🏻 👵🏼 👵🏽 👵🏾 👵🏿	425	old|woman|adult|elderly|grandma|grandmother|granny|lady|wise|batrana|adulta|blond|blondina|bunica|bunicuta|coc|doamna|femeie|varsta|inteligenta|pensionara
+🙍 🙍🏻 🙍🏼 🙍🏽 🙍🏾 🙍🏿	558	person|frowning|annoyed|disappointed|disgruntled|disturbed|frown|frustrated|gesture|irritated|upset|persoana|intristata|deranjata|dezamagita|enervata|expresie|faciala|frustrata|gest|incruntare|incruntata|intristare|iritata|nemultumita|suparare|suparata
+🙍‍♂️ 🙍🏻‍♂️ 🙍🏼‍♂️ 🙍🏽‍♂️ 🙍🏾‍♂️ 🙍🏿‍♂️	1467	man|frowning|annoyed|disappointed|disgruntled|disturbed|frown|frustrated|gesture|irritated|upset|barbat|intristat|expresie|faciala|gest|incruntare|incruntat|intristare|suparare|suparat|trist
+🙍‍♀️ 🙍🏻‍♀️ 🙍🏼‍♀️ 🙍🏽‍♀️ 🙍🏾‍♀️ 🙍🏿‍♀️	1467	woman|frowning|annoyed|disappointed|disgruntled|disturbed|frown|frustrated|gesture|irritated|upset|femeie|intristata|gest|intristare|suparare
+🙎 🙎🏻 🙎🏼 🙎🏽 🙎🏾 🙎🏿	666	person|pouting|disappointed|downtrodden|frown|grimace|scowl|sulk|upset|whine|persoana|bosumflata|bosumflare|dezamagire|expresie|faciala|femeie|imbufnare|incruntare|suparare
+🙎‍♂️ 🙎🏻‍♂️ 🙎🏼‍♂️ 🙎🏽‍♂️ 🙎🏾‍♂️ 🙎🏿‍♂️	1467	man|pouting|disappointed|downtrodden|frown|grimace|scowl|sulk|upset|whine|barbat|bosumflat|bosumflare|expresie|faciala|gest|imbufnare
+🙎‍♀️ 🙎🏻‍♀️ 🙎🏼‍♀️ 🙎🏽‍♀️ 🙎🏾‍♀️ 🙎🏿‍♀️	1467	woman|pouting|disappointed|downtrodden|frown|grimace|scowl|sulk|upset|whine|femeie|bosumflata|bosumflare|gest|imbufnare
+🙅 🙅🏻 🙅🏼 🙅🏽 🙅🏾 🙅🏿	184	person|gesturing|no|forbidden|gesture|hand|not|prohibit|persoana|facand|gest|negatie|femeie|arata|nu|gestul|niciun|caz|interzis|maini|mana
+🙅‍♂️ 🙅🏻‍♂️ 🙅🏼‍♂️ 🙅🏽‍♂️ 🙅🏾‍♂️ 🙅🏿‍♂️	1467	man|gesturing|no|forbidden|gesture|hand|not|prohibit|barbat|facand|gest|negatie|interzis|maini|nepermis|nu
+🙅‍♀️ 🙅🏻‍♀️ 🙅🏼‍♀️ 🙅🏽‍♀️ 🙅🏾‍♀️ 🙅🏿‍♀️	1467	woman|gesturing|no|forbidden|gesture|hand|not|prohibit|femeie|facand|gest|negatie|interzis|maini|nu
+🙆 🙆🏻 🙆🏼 🙆🏽 🙆🏾 🙆🏿	144	person|gesturing|ok|exercise|gesture|hand|omg|persoana|facand|gest|acord|femeie|maini|mana|sport
+🙆‍♂️ 🙆🏻‍♂️ 🙆🏼‍♂️ 🙆🏽‍♂️ 🙆🏾‍♂️ 🙆🏿‍♂️	1467	man|gesturing|ok|exercise|gesture|hand|omg|barbat|facand|gest|doamne|fereste|maini|sport
+🙆‍♀️ 🙆🏻‍♀️ 🙆🏼‍♀️ 🙆🏽‍♀️ 🙆🏾‍♀️ 🙆🏿‍♀️	1467	woman|gesturing|ok|exercise|gesture|hand|omg|femeie|facand|gest|maini
+💁 💁🏻 💁🏼 💁🏽 💁🏾 💁🏿	148	person|tipping|hand|fetch|flick|flip|gossip|sarcasm|sarcastic|sassy|seriously|whatever|persoana|explica|ajutor|asistenta|bacsis|barfa|diva|informatii|inclina|mana|sarcastica
+💁‍♂️ 💁🏻‍♂️ 💁🏼‍♂️ 💁🏽‍♂️ 💁🏾‍♂️ 💁🏿‍♂️	1467	man|tipping|hand|fetch|flick|flip|gossip|sarcasm|sarcastic|sassy|seriously|whatever|barbat|explica|ajutor|asistenta|bacsis|barfa|diva|exuberant|informatii
+💁‍♀️ 💁🏻‍♀️ 💁🏼‍♀️ 💁🏽‍♀️ 💁🏾‍♀️ 💁🏿‍♀️	1467	woman|tipping|hand|fetch|flick|flip|gossip|sarcasm|sarcastic|sassy|seriously|whatever|femeie|explica|asistenta|informatii
+🙋 🙋🏻 🙋🏼 🙋🏽 🙋🏾 🙋🏿	69	person|raising|hand|gesture|here|know|me|pick|question|raise|persoana|ridica|mana|eu|femeie|sus|gest|intrebare|maini|mine|ridicat|stiu|sunt|aici|veselie
+🙋‍♂️ 🙋🏻‍♂️ 🙋🏼‍♂️ 🙋🏽‍♂️ 🙋🏾‍♂️ 🙋🏿‍♂️	1467	man|raising|hand|gesture|here|know|me|pick|question|raise|barbat|ridica|mana|sus|eu|gest|intrebare|maini|ridicata|mine|persoana|ridicat|stiu
+🙋‍♀️ 🙋🏻‍♀️ 🙋🏼‍♀️ 🙋🏽‍♀️ 🙋🏾‍♀️ 🙋🏿‍♀️	1467	woman|raising|hand|gesture|here|know|me|pick|question|raise|femeie|ridica|mana|gest|ridicata
+🧏 🧏🏻 🧏🏼 🧏🏽 🧏🏾 🧏🏿	1467	deaf|person|accessibility|ear|gesture|hear|persoana|surda|accesibilitate|auz|surditate|surzenie|ureche
+🧏‍♂️ 🧏🏻‍♂️ 🧏🏼‍♂️ 🧏🏽‍♂️ 🧏🏾‍♂️ 🧏🏿‍♂️	1467	deaf|man|accessibility|ear|gesture|hear|barbat|surd
+🧏‍♀️ 🧏🏻‍♀️ 🧏🏼‍♀️ 🧏🏽‍♀️ 🧏🏾‍♀️ 🧏🏿‍♀️	1467	deaf|woman|accessibility|ear|gesture|hear|femeie|surda
+🙇 🙇🏻 🙇🏼 🙇🏽 🙇🏾 🙇🏿	209	person|bowing|apology|ask|beg|bow|favor|forgive|gesture|meditate|meditation|pity|regret|sorry|persoana|se|inclina|aplecat|gest|iertare|inclinare|respect|scuza|scuze
+🙇‍♂️ 🙇🏻‍♂️ 🙇🏼‍♂️ 🙇🏽‍♂️ 🙇🏾‍♂️ 🙇🏿‍♂️	1467	man|bowing|apology|ask|beg|bow|favor|forgive|gesture|meditate|meditation|pity|regret|sorry|barbat|se|inclina|favoare|gest|iertare|inclinare|scuza
+🙇‍♀️ 🙇🏻‍♀️ 🙇🏼‍♀️ 🙇🏽‍♀️ 🙇🏾‍♀️ 🙇🏿‍♀️	1467	woman|bowing|apology|ask|beg|bow|favor|forgive|gesture|meditate|meditation|pity|regret|sorry|femeie|se|inclina|aplecat|favoare|gest|iertare|inclinare|meditatie|plecaciune|respect|scuza|scuze
+🤦 🤦🏻 🤦🏼 🤦🏽 🤦🏾 🤦🏿	32	person|facepalming|again|bewilder|disbelief|exasperation|facepalm|no|not|oh|omg|shock|smh|persoana|isi|acopera|fata|palma|da|cap|exasperare|incredibil|nu|nou|peste
+🤦‍♂️ 🤦🏻‍♂️ 🤦🏼‍♂️ 🤦🏽‍♂️ 🤦🏾‍♂️ 🤦🏿‍♂️	1467	man|facepalming|again|bewilder|disbelief|exasperation|facepalm|no|not|oh|omg|shock|smh|barbat|isi|acopera|fata|palma|da|cap|exasperare|incredibil|nu|nou|se|poate|peste|persoana
+🤦‍♀️ 🤦🏻‍♀️ 🤦🏼‍♀️ 🤦🏽‍♀️ 🤦🏾‍♀️ 🤦🏿‍♀️	1467	woman|facepalming|again|bewilder|disbelief|exasperation|facepalm|no|not|oh|omg|shock|smh|femeie|isi|acopera|fata|palma|da|cap|exasperare|incredibil|nu|nou|se|poate|peste|persoana
+🤷 🤷🏻 🤷🏼 🤷🏽 🤷🏾 🤷🏿	38	person|shrugging|doubt|dunno|guess|idk|ignorance|indifference|knows|maybe|shrug|whatever|who|persoana|ridica|umeri|ignoranta|indiferenta|indoiala|nu|stiu|poate|ridicare
+🤷‍♂️ 🤷🏻‍♂️ 🤷🏼‍♂️ 🤷🏽‍♂️ 🤷🏾‍♂️ 🤷🏿‍♂️	1467	man|shrugging|doubt|dunno|guess|idk|ignorance|indifference|knows|maybe|shrug|whatever|who|barbat|ridica|umeri|ignoranta|indiferenta|indoiala|nu|stiu|nush|persoana|poate|ridicare
+🤷‍♀️ 🤷🏻‍♀️ 🤷🏼‍♀️ 🤷🏽‍♀️ 🤷🏾‍♀️ 🤷🏿‍♀️	1467	woman|shrugging|doubt|dunno|guess|idk|ignorance|indifference|knows|maybe|shrug|whatever|who|femeie|ridica|umeri|ignoranta|indiferenta|indoiala|nu|stiu|nush|poate|ridicare
+🧑‍⚕️ 🧑🏻‍⚕️ 🧑🏼‍⚕️ 🧑🏽‍⚕️ 🧑🏾‍⚕️ 🧑🏿‍⚕️	1467	health|worker|doctor|healthcare|nurse|therapist|persoana|lucratoare|domeniul|sanatatii|asistenta|medic|sora|medicala|terapeut
+👨‍⚕️ 👨🏻‍⚕️ 👨🏼‍⚕️ 👨🏽‍⚕️ 👨🏾‍⚕️ 👨🏿‍⚕️	852	man|health|worker|doctor|healthcare|nurse|therapist|lucrator|domeniul|sanatatii|asistent|barbat|infirmier|medical|sanatate|servicii|medicale|terapeut
+👩‍⚕️ 👩🏻‍⚕️ 👩🏼‍⚕️ 👩🏽‍⚕️ 👩🏾‍⚕️ 👩🏿‍⚕️	858	woman|health|worker|doctor|healthcare|nurse|therapist|lucratoare|domeniul|sanatatii|asistenta|doctorita|femeie|infirmiera|medic|medical|servicii|medicale|sora|medicala|terapeuta
+🧑‍🎓 🧑🏻‍🎓 🧑🏼‍🎓 🧑🏽‍🎓 🧑🏾‍🎓 🧑🏿‍🎓	1467	student|graduate|studenta|absolvent|absolventa
+👨‍🎓 👨🏻‍🎓 👨🏼‍🎓 👨🏽‍🎓 👨🏾‍🎓 👨🏿‍🎓	860	man|student|graduate|absolvent|absolvire|barbat
+👩‍🎓 👩🏻‍🎓 👩🏼‍🎓 👩🏽‍🎓 👩🏾‍🎓 👩🏿‍🎓	649	woman|student|graduate|studenta|absolventa|absolvire|femeie
+🧑‍🏫 🧑🏻‍🏫 🧑🏼‍🏫 🧑🏽‍🏫 🧑🏾‍🏫 🧑🏿‍🏫	1467	teacher|instructor|lecturer|professor|profesor|profesoara|invatator
+👨‍🏫 👨🏻‍🏫 👨🏼‍🏫 👨🏽‍🏫 👨🏾‍🏫 👨🏿‍🏫	1016	man|teacher|instructor|lecturer|professor|profesor|barbat|educator|invatator|meditator
+👩‍🏫 👩🏻‍🏫 👩🏼‍🏫 👩🏽‍🏫 👩🏾‍🏫 👩🏿‍🏫	958	woman|teacher|instructor|lecturer|professor|profesoara|educatoare|educator|femeie|instructoare|invatatoare|invatator|meditatoare|meditator|profa|profesor
+🧑‍⚖️ 🧑🏻‍⚖️ 🧑🏼‍⚖️ 🧑🏽‍⚖️ 🧑🏾‍⚖️ 🧑🏿‍⚖️	1467	judge|justice|law|scales|judecator|judecatoare|balanta
+👨‍⚖️ 👨🏻‍⚖️ 👨🏼‍⚖️ 👨🏽‍⚖️ 👨🏾‍⚖️ 👨🏿‍⚖️	1213	man|judge|justice|law|scales|judecator|balanta|barbat|justitie
+👩‍⚖️ 👩🏻‍⚖️ 👩🏼‍⚖️ 👩🏽‍⚖️ 👩🏾‍⚖️ 👩🏿‍⚖️	1205	woman|judge|justice|law|scales|judecatoare|balanta|femeie|justitie
+🧑‍🌾 🧑🏻‍🌾 🧑🏼‍🌾 🧑🏽‍🌾 🧑🏾‍🌾 🧑🏿‍🌾	1467	farmer|gardener|rancher|fermier|fermiera|crescator|vite|gradinar
+👨‍🌾 👨🏻‍🌾 👨🏼‍🌾 👨🏽‍🌾 👨🏾‍🌾 👨🏿‍🌾	992	man|farmer|gardener|rancher|fermier|agricultor|barbat|gradinar|taran
+👩‍🌾 👩🏻‍🌾 👩🏼‍🌾 👩🏽‍🌾 👩🏾‍🌾 👩🏿‍🌾	1028	woman|farmer|gardener|rancher|fermiera|agricultoare|agricultor|femeie|fermier|gradinar|taranca
+🧑‍🍳 🧑🏻‍🍳 🧑🏼‍🍳 🧑🏽‍🍳 🧑🏾‍🍳 🧑🏿‍🍳	1467	cook|chef|bucatar|bucatareasa
+👨‍🍳 👨🏻‍🍳 👨🏼‍🍳 👨🏽‍🍳 👨🏾‍🍳 👨🏿‍🍳	904	man|cook|chef|bucatar|bucatarie
+👩‍🍳 👩🏻‍🍳 👩🏼‍🍳 👩🏽‍🍳 👩🏾‍🍳 👩🏿‍🍳	951	woman|cook|chef|bucatareasa|bucatarie|femeie
+🧑‍🔧 🧑🏻‍🔧 🧑🏼‍🔧 🧑🏽‍🔧 🧑🏾‍🔧 🧑🏿‍🔧	1467	mechanic|electrician|plumber|tradesperson|mecanic|instalator|meserias
+👨‍🔧 👨🏻‍🔧 👨🏼‍🔧 👨🏽‍🔧 👨🏾‍🔧 👨🏿‍🔧	1244	man|mechanic|electrician|plumber|tradesperson|mecanic|barbat|instalator|mester
+👩‍🔧 👩🏻‍🔧 👩🏼‍🔧 👩🏽‍🔧 👩🏾‍🔧 👩🏿‍🔧	1282	woman|mechanic|electrician|plumber|tradesperson|mecanic|femeie|electriciana|instalatoare|instalator|mecanica|mester|mestera|persoana
+🧑‍🏭 🧑🏻‍🏭 🧑🏼‍🏭 🧑🏽‍🏭 🧑🏾‍🏭 🧑🏿‍🏭	1467	factory|worker|assembly|industrial|muncitor|muncitoare|fabrica|colectiv
+👨‍🏭 👨🏻‍🏭 👨🏼‍🏭 👨🏽‍🏭 👨🏾‍🏭 👨🏿‍🏭	1320	man|factory|worker|assembly|industrial|muncitor|fabrica|asamblare|barbat|uzina
+👩‍🏭 👩🏻‍🏭 👩🏼‍🏭 👩🏽‍🏭 👩🏾‍🏭 👩🏿‍🏭	1341	woman|factory|worker|assembly|industrial|muncitoare|fabrica|asamblare|femeie|uzina
+🧑‍💼 🧑🏻‍💼 🧑🏼‍💼 🧑🏽‍💼 🧑🏾‍💼 🧑🏿‍💼	1467	office|worker|architect|business|manager|white|collar|functionar|functionara|arhitect|director|guler|alb
+👨‍💼 👨🏻‍💼 👨🏼‍💼 👨🏽‍💼 👨🏾‍💼 👨🏿‍💼	1150	man|office|worker|architect|business|manager|white|collar|functionar|administratie|afacere|arhitect|barbat|birou|costum|om|afaceri
+👩‍💼 👩🏻‍💼 👩🏼‍💼 👩🏽‍💼 👩🏾‍💼 👩🏿‍💼	1121	woman|office|worker|architect|business|manager|white|collar|functionara|administratie|afacere|arhitect|arhitecta|birou|femeie|managerita
+🧑‍🔬 🧑🏻‍🔬 🧑🏼‍🔬 🧑🏽‍🔬 🧑🏾‍🔬 🧑🏿‍🔬	1467	scientist|biologist|chemist|engineer|mathematician|physicist|om|stiinta|biolog|chimist|fizician|inginer
+👨‍🔬 👨🏻‍🔬 👨🏼‍🔬 👨🏽‍🔬 👨🏾‍🔬 👨🏿‍🔬	1212	man|scientist|biologist|chemist|engineer|mathematician|physicist|om|stiinta|barbat|biolog|chimist|fizician|inginer|matematician
+👩‍🔬 👩🏻‍🔬 👩🏼‍🔬 👩🏽‍🔬 👩🏾‍🔬 👩🏿‍🔬	1134	woman|scientist|biologist|chemist|engineer|mathematician|physicist|om|stiinta|femeie|bioloaga|biolog|biologa|chimist|chimista|fizician|fiziciana|inginer|matematician|matematiciana|persoana
+🧑‍💻 🧑🏻‍💻 🧑🏼‍💻 🧑🏽‍💻 🧑🏾‍💻 🧑🏿‍💻	1467	technologist|coder|computer|developer|inventor|software|specialist|specialista|it|dezvoltator|inventatoare|inventator|programatoare|programator|tehnic|tehnolog|tehnologa
+👨‍💻 👨🏻‍💻 👨🏼‍💻 👨🏽‍💻 👨🏾‍💻 👨🏿‍💻	838	man|technologist|coder|computer|developer|inventor|software|specialist|it|barbat|calculator|dezvoltator|informatician|inventator|itst|programator
+👩‍💻 👩🏻‍💻 👩🏼‍💻 👩🏽‍💻 👩🏾‍💻 👩🏿‍💻	816	woman|technologist|coder|computer|developer|inventor|software|specialista|it|calculator|coderita|dezvoltatoare|dezvoltator|femeie|programator|informaticiana|itsta|programatoare
+🧑‍🎤 🧑🏻‍🎤 🧑🏼‍🎤 🧑🏽‍🎤 🧑🏾‍🎤 🧑🏿‍🎤	1467	singer|actor|entertainer|rock|rockstar|star|cantaret|cantareata|actrita|comediant|comedianta|solist|solista|vedeta
+👨‍🎤 👨🏻‍🎤 👨🏼‍🎤 👨🏽‍🎤 👨🏾‍🎤 👨🏿‍🎤	1147	man|singer|actor|entertainer|rock|rockstar|star|cantaret|barbat|comediant|divertisment|vedeta
+👩‍🎤 👩🏻‍🎤 👩🏼‍🎤 👩🏽‍🎤 👩🏾‍🎤 👩🏿‍🎤	1076	woman|singer|actor|entertainer|rock|rockstar|star|cantareata|actrita|comedianta|divertisment|femeie|vedeta
+🧑‍🎨 🧑🏻‍🎨 🧑🏼‍🎨 🧑🏽‍🎨 🧑🏾‍🎨 🧑🏿‍🎨	1467	artist|palette|artista|paleta
+👨‍🎨 👨🏻‍🎨 👨🏼‍🎨 👨🏽‍🎨 👨🏾‍🎨 👨🏿‍🎨	1202	man|artist|palette|barbat|paleta|pictor
+👩‍🎨 👩🏻‍🎨 👩🏼‍🎨 👩🏽‍🎨 👩🏾‍🎨 👩🏿‍🎨	1167	woman|artist|palette|artista|femeie|paleta|pictorita
+🧑‍✈️ 🧑🏻‍✈️ 🧑🏼‍✈️ 🧑🏽‍✈️ 🧑🏾‍✈️ 🧑🏿‍✈️	1467	pilot|plane|avion
+👨‍✈️ 👨🏻‍✈️ 👨🏼‍✈️ 👨🏽‍✈️ 👨🏾‍✈️ 👨🏿‍✈️	1090	man|pilot|plane|barbat|avion
+👩‍✈️ 👩🏻‍✈️ 👩🏼‍✈️ 👩🏽‍✈️ 👩🏾‍✈️ 👩🏿‍✈️	1256	woman|pilot|plane|femeie|avion
+🧑‍🚀 🧑🏻‍🚀 🧑🏼‍🚀 🧑🏽‍🚀 🧑🏾‍🚀 🧑🏿‍🚀	1467	astronaut|rocket|space|astronauta|racheta
+👨‍🚀 👨🏻‍🚀 👨🏼‍🚀 👨🏽‍🚀 👨🏾‍🚀 👨🏿‍🚀	1171	man|astronaut|rocket|space|barbat|cosmonaut|racheta|spatiu
+👩‍🚀 👩🏻‍🚀 👩🏼‍🚀 👩🏽‍🚀 👩🏾‍🚀 👩🏿‍🚀	1207	woman|astronaut|rocket|space|astronauta|cosmonaut|cosmonauta|femeie|racheta|spatiu
+🧑‍🚒 🧑🏻‍🚒 🧑🏼‍🚒 🧑🏽‍🚒 🧑🏾‍🚒 🧑🏿‍🚒	1467	firefighter|fire|firetruck|pompier|masina|pompieri
+👨‍🚒 👨🏻‍🚒 👨🏼‍🚒 👨🏽‍🚒 👨🏾‍🚒 👨🏿‍🚒	1209	man|firefighter|fire|firetruck|pompier|barbat|masina|pompieri
+👩‍🚒 👩🏻‍🚒 👩🏼‍🚒 👩🏽‍🚒 👩🏾‍🚒 👩🏿‍🚒	1258	woman|firefighter|fire|firetruck|pompier|femeie|camion|masina|pompieri|persoana
+👮 👮🏻 👮🏼 👮🏽 👮🏾 👮🏿	338	police|officer|apprehend|arrest|citation|cop|law|over|pulled|undercover|politist|politista|citatie|justitie|ofiter|persoana|politie|acoperire|tras|dreapta
+👮‍♂️ 👮🏻‍♂️ 👮🏼‍♂️ 👮🏽‍♂️ 👮🏾‍♂️ 👮🏿‍♂️	1467	man|police|officer|apprehend|arrest|citation|cop|law|over|pulled|undercover|politist|ofiter|politie|barbat
+👮‍♀️ 👮🏻‍♀️ 👮🏼‍♀️ 👮🏽‍♀️ 👮🏾‍♀️ 👮🏿‍♀️	1467	woman|police|officer|apprehend|arrest|citation|cop|law|over|pulled|undercover|politista|arest|citatie|femeie|politist|lege|ofiter|politie|acoperire|tras|dreapta
+🕵️ 🕵🏻 🕵🏼 🕵🏽 🕵🏾 🕵🏿	628	detective|sleuth|spy|detectiv|agent|secret|barbat|investigatie|lupa|palarie|spion
+🕵️‍♂️ 🕵🏻‍♂️ 🕵🏼‍♂️ 🕵🏽‍♂️ 🕵🏾‍♂️ 🕵🏿‍♂️	1467	man|detective|sleuth|spy|detectiv|barbat|agent|secret|spion
+🕵️‍♀️ 🕵🏻‍♀️ 🕵🏼‍♀️ 🕵🏽‍♀️ 🕵🏾‍♀️ 🕵🏿‍♀️	1467	woman|detective|sleuth|spy|detectiv|femeie|agenta|secreta|detectiva|spioana|spion
+💂 💂🏻 💂🏼 💂🏽 💂🏾 💂🏿	964	guard|buckingham|helmet|london|palace|gardian|caciula|garda|regala|londra|om|palatul|paza|paznic|protectie|soldat
+💂‍♂️ 💂🏻‍♂️ 💂🏼‍♂️ 💂🏽‍♂️ 💂🏾‍♂️ 💂🏿‍♂️	1467	man|guard|buckingham|helmet|london|palace|gardian|barbat|garda|paza|protectie
+💂‍♀️ 💂🏻‍♀️ 💂🏼‍♀️ 💂🏽‍♀️ 💂🏾‍♀️ 💂🏿‍♀️	1467	woman|guard|buckingham|helmet|london|palace|gardian|femeie|beefeater|garda|reginei|londra|palatul|paza|paznic|protectie
+🥷 🥷🏻 🥷🏼 🥷🏽 🥷🏾 🥷🏿	1467	ninja|assassin|fight|fighter|hidden|person|secret|skills|sly|soldier|stealth|war|asasin|ascuns|invizibil|luptator|persoana|razboinic
+👷 👷🏻 👷🏼 👷🏽 👷🏾 👷🏿	719	construction|worker|build|fix|hardhat|hat|man|person|rebuild|remodel|repair|work|constructor|casca|protectie|constructii|munca|muncitor|persoana|reparatii|santier
+👷‍♂️ 👷🏻‍♂️ 👷🏼‍♂️ 👷🏽‍♂️ 👷🏾‍♂️ 👷🏿‍♂️	1467	man|construction|worker|build|fix|hardhat|hat|rebuild|remodel|repair|work|muncitor|constructii
+👷‍♀️ 👷🏻‍♀️ 👷🏼‍♀️ 👷🏽‍♀️ 👷🏾‍♀️ 👷🏿‍♀️	1467	woman|construction|worker|build|fix|hardhat|hat|man|rebuild|remodel|repair|work|muncitoare|constructii|casca|femeie|constructor|muncitor|santier
+🫅 🫅🏻 🫅🏼 🫅🏽 🫅🏾 🫅🏿	1467	person|crown|monarch|noble|regal|royal|royalty|persoana|coroana|monarh|monarhie|nobil|regalitate
+🤴 🤴🏻 🤴🏼 🤴🏽 🤴🏾 🤴🏿	529	prince|crown|fairy|fairytale|fantasy|king|royal|royalty|tale|print|principe|regal|rege
+👸 👸🏻 👸🏼 👸🏽 👸🏾 👸🏿	313	princess|crown|fairy|fairytale|fantasy|queen|royal|royalty|tale|printesa|basm|coroana|fantezie|fata|poveste|regina
+👳 👳🏻 👳🏼 👳🏽 👳🏾 👳🏿	602	person|wearing|turban|persoana
+👳‍♂️ 👳🏻‍♂️ 👳🏼‍♂️ 👳🏽‍♂️ 👳🏾‍♂️ 👳🏿‍♂️	1467	man|wearing|turban|barbat
+👳‍♀️ 👳🏻‍♀️ 👳🏼‍♀️ 👳🏽‍♀️ 👳🏾‍♀️ 👳🏿‍♀️	1467	woman|wearing|turban|femeie
+👲 👲🏻 👲🏼 👲🏽 👲🏾 👲🏿	1057	person|skullcap|cap|chinese|gua|guapi|hat|mao|pi|barbat|boneta|chinezeasca|caciula|palarie|china
+🧕 🧕🏻 🧕🏼 🧕🏽 🧕🏾 🧕🏿	891	woman|headscarf|bandana|head|hijab|kerchief|mantilla|tichel|femeie|naframa|batic|broboada|capul|acoperit|esarfa
+🤵 🤵🏻 🤵🏼 🤵🏽 🤵🏾 🤵🏿	875	person|tuxedo|formal|wedding|persoana|smoching|barbat|frac|costum|ginere|mire|patru|ace|smoking
+🤵‍♂️ 🤵🏻‍♂️ 🤵🏼‍♂️ 🤵🏽‍♂️ 🤵🏾‍♂️ 🤵🏿‍♂️	1467	man|tuxedo|formal|groom|wedding|barbat|smoching
+🤵‍♀️ 🤵🏻‍♀️ 🤵🏼‍♀️ 🤵🏽‍♀️ 🤵🏾‍♀️ 🤵🏿‍♀️	1467	woman|tuxedo|formal|wedding|femeie|smoching
+👰 👰🏻 👰🏼 👰🏽 👰🏾 👰🏿	560	person|veil|wedding|persoana|voal|casatorie|femeie|mireasa|nunta
+👰‍♂️ 👰🏻‍♂️ 👰🏼‍♂️ 👰🏽‍♂️ 👰🏾‍♂️ 👰🏿‍♂️	1467	man|veil|wedding|barbat|voal
+👰‍♀️ 👰🏻‍♀️ 👰🏼‍♀️ 👰🏽‍♀️ 👰🏾‍♀️ 👰🏿‍♀️	1467	woman|veil|bride|wedding|femeie|voal
+🤰 🤰🏻 🤰🏼 🤰🏽 🤰🏾 🤰🏿	369	pregnant|woman|femeie|insarcinata|gravida|persoana
+🫃 🫃🏻 🫃🏼 🫃🏽 🫃🏾 🫃🏿	1467	pregnant|man|belly|bloated|full|overeat|barbat|insarcinat|balonat|burta|gravid|umflat
+🫄 🫄🏻 🫄🏼 🫄🏽 🫄🏾 🫄🏿	1467	pregnant|person|belly|bloated|full|overeat|stuffed|persoana|insarcinata|balonat|balonata|burta|gravida|insarcinat|umflat|umflata
+🤱 🤱🏻 🤱🏼 🤱🏽 🤱🏾 🤱🏿	614	breast|feeding|baby|mom|mother|nursing|woman|alaptare|san|bebelus|copil|mama|piept
+👩‍🍼 👩🏻‍🍼 👩🏼‍🍼 👩🏽‍🍼 👩🏾‍🍼 👩🏿‍🍼	1467	woman|feeding|baby|feed|mom|mother|nanny|newborn|nursing|femeie|hranind|bebelus|alaptare|biberon|bona|hranire|ingrijire|iubire|mama|nou|nascut|persoana
+👨‍🍼 👨🏻‍🍼 👨🏼‍🍼 👨🏽‍🍼 👨🏾‍🍼 👨🏿‍🍼	1467	man|feeding|baby|dad|father|feed|nanny|newborn|nursing|barbat|hranind|bebelus|biberon|bona|hranire|ingrijire|iubire|nou|nascut|persoana|tata
+🧑‍🍼 🧑🏻‍🍼 🧑🏼‍🍼 🧑🏽‍🍼 🧑🏾‍🍼 🧑🏿‍🍼	1467	person|feeding|baby|feed|nanny|newborn|nursing|parent|persoana|hranind|bebelus|alaptare|barbat|biberon|bona|femeie|hranire|ingrijire|mama|nou|nascut|tata
+👼 👼🏻 👼🏼 👼🏽 👼🏾 👼🏿	234	baby|angel|church|face|fairy|fairytale|fantasy|tale|bebelus|ingeras|aripi|aura|aureola|basm|biserica|copil|fantezie|fata|inger|poveste
+🎅 🎅🏻 🎅🏼 🎅🏽 🎅🏾 🎅🏿	890	santa|claus|celebration|christmas|fairy|fantasy|father|holiday|merry|tale|xmas|mos|craciun|basm|gerila|mosul|poveste|sarbatoare
+🤶 🤶🏻 🤶🏼 🤶🏽 🤶🏾 🤶🏿	1180	mrs|claus|celebration|christmas|fairy|fantasy|holiday|merry|mother|santa|tale|xmas|doamna|craciun|craciunita|mama|sarbatoare
+🧑‍🎄 🧑🏻‍🎄 🧑🏼‍🎄 🧑🏽‍🎄 🧑🏾‍🎄 🧑🏿‍🎄	1467	mx|claus|celebration|christmas|fairy|fantasy|holiday|merry|santa|tale|xmas|craciun|caciula|craciunita|iarna|mos|poveste|sarbatoare
+🦸 🦸🏻 🦸🏼 🦸🏽 🦸🏾 🦸🏿	1467	superhero|good|hero|superpower|supererou|bine|bun|eroina|erou|supereroina|superputere|superputeri
+🦸‍♂️ 🦸🏻‍♂️ 🦸🏼‍♂️ 🦸🏽‍♂️ 🦸🏾‍♂️ 🦸🏿‍♂️	1467	man|superhero|good|hero|superpower|supererou|barbat|bun|erou|superputere
+🦸‍♀️ 🦸🏻‍♀️ 🦸🏼‍♀️ 🦸🏽‍♀️ 🦸🏾‍♀️ 🦸🏿‍♀️	1467	woman|superhero|good|hero|heroine|superpower|supererou|femeie|buna|eroina|erou|superputere
+🦹 🦹🏻 🦹🏼 🦹🏽 🦹🏾 🦹🏿	1467	supervillain|bad|criminal|evil|superpower|villain|super|ticalos|fortele|raului|infractor|malefic|personaj|negativ|rau|putere|puteri|superputere
+🦹‍♂️ 🦹🏻‍♂️ 🦹🏼‍♂️ 🦹🏽‍♂️ 🦹🏾‍♂️ 🦹🏿‍♂️	1467	man|supervillain|bad|criminal|evil|superpower|villain|super|ticalos|barbat|malefic|superputere
+🦹‍♀️ 🦹🏻‍♀️ 🦹🏼‍♀️ 🦹🏽‍♀️ 🦹🏾‍♀️ 🦹🏿‍♀️	1467	woman|supervillain|bad|criminal|evil|superpower|villain|super|ticalos|femeie|criminala|malefica|superputere|ticaloasa
+🧙 🧙🏻 🧙🏼 🧙🏽 🧙🏾 🧙🏿	798	mage|fantasy|magic|play|sorcerer|sorceress|sorcery|spell|summon|witch|wizard|mag|magician|vraci|vrajitor
+🧙‍♂️ 🧙🏻‍♂️ 🧙🏼‍♂️ 🧙🏽‍♂️ 🧙🏾‍♂️ 🧙🏿‍♂️	1467	man|mage|fantasy|magic|play|sorcerer|sorceress|sorcery|spell|summon|witch|wizard|barbat|mag|magician|vraci|vrajitor
+🧙‍♀️ 🧙🏻‍♀️ 🧙🏼‍♀️ 🧙🏽‍♀️ 🧙🏾‍♀️ 🧙🏿‍♀️	1467	woman|mage|fantasy|magic|play|sorcerer|sorceress|sorcery|spell|summon|witch|wizard|femeie|mag|magiciana|vrajitoare
+🧚 🧚🏻 🧚🏼 🧚🏽 🧚🏾 🧚🏿	266	fairy|fairytale|fantasy|myth|person|pixie|tale|wings|zana|aripi|basm|fantezie|mit|oberon|poveste|puck|titania
+🧚‍♂️ 🧚🏻‍♂️ 🧚🏼‍♂️ 🧚🏽‍♂️ 🧚🏾‍♂️ 🧚🏿‍♂️	1467	man|fairy|fairytale|fantasy|myth|oberon|person|pixie|puck|tale|wings|barbat|zana
+🧚‍♀️ 🧚🏻‍♀️ 🧚🏼‍♀️ 🧚🏽‍♀️ 🧚🏾‍♀️ 🧚🏿‍♀️	1467	woman|fairy|fairytale|fantasy|myth|person|pixie|tale|titania|wings|femeie|zana
+🧛 🧛🏻 🧛🏼 🧛🏽 🧛🏾 🧛🏿	1000	vampire|blood|dracula|fangs|halloween|scary|supernatural|teeth|undead|vampir|colti|costum|sange|strigoi|supranatural
+🧛‍♂️ 🧛🏻‍♂️ 🧛🏼‍♂️ 🧛🏽‍♂️ 🧛🏾‍♂️ 🧛🏿‍♂️	1467	man|vampire|blood|fangs|halloween|scary|supernatural|teeth|undead|barbat|vampir|dracula|strigoi
+🧛‍♀️ 🧛🏻‍♀️ 🧛🏼‍♀️ 🧛🏽‍♀️ 🧛🏾‍♀️ 🧛🏿‍♀️	1467	woman|vampire|blood|fangs|halloween|scary|supernatural|teeth|undead|femeie|vampir|strigoaie
+🧜 🧜🏻 🧜🏼 🧜🏽 🧜🏾 🧜🏿	567	merperson|creature|fairytale|folklore|ocean|sea|siren|trident|persoana|sirena|basm|coada|creatura|marina|folclor|poveste|sirene|apa
+🧜‍♂️ 🧜🏻‍♂️ 🧜🏼‍♂️ 🧜🏽‍♂️ 🧜🏾‍♂️ 🧜🏿‍♂️	1467	merman|creature|fairytale|folklore|neptune|ocean|poseidon|sea|siren|trident|triton|barbat|sirena
+🧜‍♀️ 🧜🏻‍♀️ 🧜🏼‍♀️ 🧜🏽‍♀️ 🧜🏾‍♀️ 🧜🏿‍♀️	1467	mermaid|creature|fairytale|folklore|merwoman|ocean|sea|siren|trident|sirena
+🧝 🧝🏻 🧝🏼 🧝🏽 🧝🏾 🧝🏿	1032	elf|elves|enchantment|fantasy|folklore|magic|magical|myth|legolas|magie|spiridus
+🧝‍♂️ 🧝🏻‍♂️ 🧝🏼‍♂️ 🧝🏽‍♂️ 🧝🏾‍♂️ 🧝🏿‍♂️	1467	man|elf|elves|enchantment|fantasy|folklore|magic|magical|myth|barbat|magie
+🧝‍♀️ 🧝🏻‍♀️ 🧝🏼‍♀️ 🧝🏽‍♀️ 🧝🏾‍♀️ 🧝🏿‍♀️	1467	woman|elf|elves|enchantment|fantasy|folklore|magic|magical|myth|femeie|elfa|magie
+🧞	787	genie|djinn|fantasy|jinn|lamp|myth|rub|wishes|duh
+🧞‍♂️	1467	man|genie|djinn|fantasy|jinn|lamp|myth|rub|wishes|barbat|duh
+🧞‍♀️	1467	woman|genie|djinn|fantasy|jinn|lamp|myth|rub|wishes|femeie|duh
+🧟	687	zombie|apocalypse|dead|halloween|horror|scary|undead|walking|zombi|morti|vii|strigoi
+🧟‍♂️	1467	man|zombie|apocalypse|dead|halloween|horror|scary|undead|walking|barbat|zombi|morti|vii|strigoi
+🧟‍♀️	1467	woman|zombie|apocalypse|dead|halloween|horror|scary|undead|walking|femeie|zombi|morti|vii|strigoi
+🧌	1467	troll|fairy|fantasy|monster|tale|trolling|trol|basm|fantezie|monstru|poveste
+🫈	9999	hairy|creature|bigfoot|cryptid|forest|giant|sasquatch|woodwose|yeti|creatura|paroasa|criptid|gigant|padure|paros
+💆 💆🏻 💆🏼 💆🏽 💆🏾 💆🏿	206	person|getting|massage|face|headache|relax|relaxing|salon|soothe|spa|tension|therapy|treatment|persoana|primeste|masaj|facial|durere|cap|fata|relaxare|tensiune|terapie|tratament
+💆‍♂️ 💆🏻‍♂️ 💆🏼‍♂️ 💆🏽‍♂️ 💆🏾‍♂️ 💆🏿‍♂️	1467	man|getting|massage|face|headache|relax|relaxing|salon|soothe|spa|tension|therapy|treatment|barbat|primeste|masaj|facial|durere|cap|fata|relaxant|relaxare|tensiune
+💆‍♀️ 💆🏻‍♀️ 💆🏼‍♀️ 💆🏽‍♀️ 💆🏾‍♀️ 💆🏿‍♀️	1467	woman|getting|massage|face|headache|relax|relaxing|salon|soothe|spa|tension|therapy|treatment|femeie|primeste|masaj|facial|fata
+💇 💇🏻 💇🏼 💇🏽 💇🏾 💇🏿	549	person|getting|haircut|barber|beauty|chop|cosmetology|cut|groom|hair|parlor|shears|style|persoana|se|tunde|coafat|coafor|femeie|foarfeca|frizerie|frumusete|par|salon|stil|tuns|tunsoare
+💇‍♂️ 💇🏻‍♂️ 💇🏼‍♂️ 💇🏽‍♂️ 💇🏾‍♂️ 💇🏿‍♂️	1467	man|getting|haircut|barber|beauty|chop|cosmetology|cut|groom|hair|parlor|person|shears|style|barbat|se|tunde|barbier|coafor|frizerie|frumusete|par|tunsoare
+💇‍♀️ 💇🏻‍♀️ 💇🏼‍♀️ 💇🏽‍♀️ 💇🏾‍♀️ 💇🏿‍♀️	1467	woman|getting|haircut|barber|beauty|chop|cosmetology|cut|groom|hair|parlor|person|shears|style|femeie|se|tunde|coafor|tunsoare
+🚶 🚶🏻 🚶🏼 🚶🏽 🚶🏾 🚶🏿	153	person|walking|amble|gait|hike|man|pace|pedestrian|stride|stroll|walk|persoana|merge|agale|barbat|deplasare|drumetie|pas|mers|jos|pieton|plimbare|ritm
+🚶‍♂️ 🚶🏻‍♂️ 🚶🏼‍♂️ 🚶🏽‍♂️ 🚶🏾‍♂️ 🚶🏿‍♂️	1467	man|walking|amble|gait|hike|pace|pedestrian|stride|stroll|walk|barbat|merge|mers|plimbare
+🚶‍♀️ 🚶🏻‍♀️ 🚶🏼‍♀️ 🚶🏽‍♀️ 🚶🏾‍♀️ 🚶🏿‍♀️	1467	woman|walking|amble|gait|hike|man|pace|pedestrian|stride|stroll|walk|femeie|merge|agale|deplasare|drumetie|pas|mers|om|jos|persoana|pieton|plimbare
+🚶‍➡️ 🚶🏻‍➡️ 🚶🏼‍➡️ 🚶🏽‍➡️ 🚶🏾‍➡️ 🚶🏿‍➡️	1467	person|walking|facing|right|persoana|merge|orientate|dreapta|agale|barbat|deplasare|drumetie|pas|mers|jos|pieton|plimbare|ritm
+🚶‍♀️‍➡️ 🚶🏻‍♀️‍➡️ 🚶🏼‍♀️‍➡️ 🚶🏽‍♀️‍➡️ 🚶🏾‍♀️‍➡️ 🚶🏿‍♀️‍➡️	1467	woman|walking|facing|right|femeie|merge|orientate|dreapta|agale|deplasare|drumetie|pas|mers|om|jos|persoana|pieton|plimbare
+🚶‍♂️‍➡️ 🚶🏻‍♂️‍➡️ 🚶🏼‍♂️‍➡️ 🚶🏽‍♂️‍➡️ 🚶🏾‍♂️‍➡️ 🚶🏿‍♂️‍➡️	1467	man|walking|facing|right|barbat|merge|orientate|dreapta|mers|plimbare
+🧍 🧍🏻 🧍🏼 🧍🏽 🧍🏾 🧍🏿	1467	person|standing|stand|persoana|picioare|sta|drept|drepti|ridicat
+🧍‍♂️ 🧍🏻‍♂️ 🧍🏼‍♂️ 🧍🏽‍♂️ 🧍🏾‍♂️ 🧍🏿‍♂️	1467	man|standing|stand|barbat|picioare|ridicat
+🧍‍♀️ 🧍🏻‍♀️ 🧍🏼‍♀️ 🧍🏽‍♀️ 🧍🏾‍♀️ 🧍🏿‍♀️	1467	woman|standing|stand|femeie|picioare|ridicata
+🧎 🧎🏻 🧎🏼 🧎🏽 🧎🏾 🧎🏿	1467	person|kneeling|kneel|knees|persoana|genunchi|ingenunchea|ingenunchere
+🧎‍♂️ 🧎🏻‍♂️ 🧎🏼‍♂️ 🧎🏽‍♂️ 🧎🏾‍♂️ 🧎🏿‍♂️	1467	man|kneeling|kneel|knees|barbat|genunchi|ingenuncheat|ingenunchind
+🧎‍♀️ 🧎🏻‍♀️ 🧎🏼‍♀️ 🧎🏽‍♀️ 🧎🏾‍♀️ 🧎🏿‍♀️	1467	woman|kneeling|kneel|knees|femeie|genunchi|ingenuncheata|ingenunchind
+🧎‍➡️ 🧎🏻‍➡️ 🧎🏼‍➡️ 🧎🏽‍➡️ 🧎🏾‍➡️ 🧎🏿‍➡️	1467	person|kneeling|facing|right|persoana|genunchi|orientate|dreapta|ingenunchea|ingenunchere
+🧎‍♀️‍➡️ 🧎🏻‍♀️‍➡️ 🧎🏼‍♀️‍➡️ 🧎🏽‍♀️‍➡️ 🧎🏾‍♀️‍➡️ 🧎🏿‍♀️‍➡️	1467	woman|kneeling|facing|right|femeie|genunchi|orientate|dreapta|ingenuncheata|ingenunchind
+🧎‍♂️‍➡️ 🧎🏻‍♂️‍➡️ 🧎🏼‍♂️‍➡️ 🧎🏽‍♂️‍➡️ 🧎🏾‍♂️‍➡️ 🧎🏿‍♂️‍➡️	1467	man|kneeling|facing|right|barbat|genunchi|orientate|dreapta|ingenuncheat|ingenunchind
+🧑‍🦯 🧑🏻‍🦯 🧑🏼‍🦯 🧑🏽‍🦯 🧑🏾‍🦯 🧑🏿‍🦯	1467	person|white|cane|accessibility|blind|probing|persoana|baston|nevazatori|accesibilitate|nevazator|orb
+🧑‍🦯‍➡️ 🧑🏻‍🦯‍➡️ 🧑🏼‍🦯‍➡️ 🧑🏽‍🦯‍➡️ 🧑🏾‍🦯‍➡️ 🧑🏿‍🦯‍➡️	1467	person|white|cane|facing|right|persoana|baston|nevazatori|orientate|dreapta|accesibilitate|nevazator|orb
+👨‍🦯 👨🏻‍🦯 👨🏼‍🦯 👨🏽‍🦯 👨🏾‍🦯 👨🏿‍🦯	1467	man|white|cane|accessibility|blind|probing|barbat|baston|nevazatori|accesibilitate|orbi|nevazator|orb|persoana
+👨‍🦯‍➡️ 👨🏻‍🦯‍➡️ 👨🏼‍🦯‍➡️ 👨🏽‍🦯‍➡️ 👨🏾‍🦯‍➡️ 👨🏿‍🦯‍➡️	1467	man|white|cane|facing|right|barbat|baston|nevazatori|orientate|dreapta|accesibilitate|orbi|nevazator|orb|persoana
+👩‍🦯 👩🏻‍🦯 👩🏼‍🦯 👩🏽‍🦯 👩🏾‍🦯 👩🏿‍🦯	1467	woman|white|cane|accessibility|blind|probing|femeie|baston|nevazatori|accesibilitate|orbi|nevazatoare|oarba|persoana
+👩‍🦯‍➡️ 👩🏻‍🦯‍➡️ 👩🏼‍🦯‍➡️ 👩🏽‍🦯‍➡️ 👩🏾‍🦯‍➡️ 👩🏿‍🦯‍➡️	1467	woman|white|cane|facing|right|femeie|baston|nevazatori|orientate|dreapta|accesibilitate|orbi|nevazatoare|oarba|persoana
+🧑‍🦼 🧑🏻‍🦼 🧑🏼‍🦼 🧑🏽‍🦼 🧑🏾‍🦼 🧑🏿‍🦼	1467	person|motorized|wheelchair|accessibility|persoana|scaun|rotile|motorizat|accesibilitate
+🧑‍🦼‍➡️ 🧑🏻‍🦼‍➡️ 🧑🏼‍🦼‍➡️ 🧑🏽‍🦼‍➡️ 🧑🏾‍🦼‍➡️ 🧑🏿‍🦼‍➡️	1467	person|motorized|wheelchair|facing|right|persoana|scaun|rotile|motorizat|orientate|dreapta|accesibilitate
+👨‍🦼 👨🏻‍🦼 👨🏼‍🦼 👨🏽‍🦼 👨🏾‍🦼 👨🏿‍🦼	1467	man|motorized|wheelchair|accessibility|barbat|scaun|rotile|motorizat|accesibilitate|electric|rulant|persoana
+👨‍🦼‍➡️ 👨🏻‍🦼‍➡️ 👨🏼‍🦼‍➡️ 👨🏽‍🦼‍➡️ 👨🏾‍🦼‍➡️ 👨🏿‍🦼‍➡️	1467	man|motorized|wheelchair|facing|right|barbat|scaun|rotile|motorizat|orientate|dreapta|accesibilitate|electric|rulant|persoana
+👩‍🦼 👩🏻‍🦼 👩🏼‍🦼 👩🏽‍🦼 👩🏾‍🦼 👩🏿‍🦼	1467	woman|motorized|wheelchair|accessibility|femeie|scaun|rotile|motorizat|accesibilitate|electric|rulant|persoana
+👩‍🦼‍➡️ 👩🏻‍🦼‍➡️ 👩🏼‍🦼‍➡️ 👩🏽‍🦼‍➡️ 👩🏾‍🦼‍➡️ 👩🏿‍🦼‍➡️	1467	woman|motorized|wheelchair|facing|right|femeie|scaun|rotile|motorizat|orientate|dreapta|accesibilitate|electric|rulant|persoana
+🧑‍🦽 🧑🏻‍🦽 🧑🏼‍🦽 🧑🏽‍🦽 🧑🏾‍🦽 🧑🏿‍🦽	1467	person|manual|wheelchair|accessibility|persoana|scaun|rotile|accesibilitate
+🧑‍🦽‍➡️ 🧑🏻‍🦽‍➡️ 🧑🏼‍🦽‍➡️ 🧑🏽‍🦽‍➡️ 🧑🏾‍🦽‍➡️ 🧑🏿‍🦽‍➡️	1467	person|manual|wheelchair|facing|right|persoana|scaun|rotile|orientate|dreapta|accesibilitate
+👨‍🦽 👨🏻‍🦽 👨🏼‍🦽 👨🏽‍🦽 👨🏾‍🦽 👨🏿‍🦽	1467	man|manual|wheelchair|accessibility|barbat|scaun|rotile|accesibilitate|rulant|persoana
+👨‍🦽‍➡️ 👨🏻‍🦽‍➡️ 👨🏼‍🦽‍➡️ 👨🏽‍🦽‍➡️ 👨🏾‍🦽‍➡️ 👨🏿‍🦽‍➡️	1467	man|manual|wheelchair|facing|right|barbat|scaun|rotile|orientate|dreapta|accesibilitate|rulant|persoana
+👩‍🦽 👩🏻‍🦽 👩🏼‍🦽 👩🏽‍🦽 👩🏾‍🦽 👩🏿‍🦽	1467	woman|manual|wheelchair|accessibility|femeie|scaun|rotile|accesibilitate|rulant|persoana
+👩‍🦽‍➡️ 👩🏻‍🦽‍➡️ 👩🏼‍🦽‍➡️ 👩🏽‍🦽‍➡️ 👩🏾‍🦽‍➡️ 👩🏿‍🦽‍➡️	1467	woman|manual|wheelchair|facing|right|femeie|scaun|rotile|orientate|dreapta|accesibilitate|rulant|persoana
+🏃 🏃🏻 🏃🏼 🏃🏽 🏃🏾 🏃🏿	100	person|running|fast|hurry|marathon|move|quick|race|racing|run|rush|speed|persoana|alearga|alergare|cursa|fuga|graba|grabeste|te|maraton|rapid|repede|sport|vin|viteza
+🏃‍♂️ 🏃🏻‍♂️ 🏃🏼‍♂️ 🏃🏽‍♂️ 🏃🏾‍♂️ 🏃🏿‍♂️	1467	man|running|fast|hurry|marathon|move|quick|race|racing|run|rush|speed|barbat|alearga|alergare|fuga|maraton
+🏃‍♀️ 🏃🏻‍♀️ 🏃🏼‍♀️ 🏃🏽‍♀️ 🏃🏾‍♀️ 🏃🏿‍♀️	1467	woman|running|fast|hurry|marathon|move|quick|race|racing|run|rush|speed|femeie|alearga|alergare|alergator|alergand|fuge|fugind|fuga|graba|grabeste|te|maraton|rapid|repede|vin|viteza
+🏃‍➡️ 🏃🏻‍➡️ 🏃🏼‍➡️ 🏃🏽‍➡️ 🏃🏾‍➡️ 🏃🏿‍➡️	1467	person|running|facing|right|persoana|alearga|orientate|dreapta|alergare|cursa|fuga|graba|grabeste|te|maraton|rapid|repede|sport|vin|viteza
+🏃‍♀️‍➡️ 🏃🏻‍♀️‍➡️ 🏃🏼‍♀️‍➡️ 🏃🏽‍♀️‍➡️ 🏃🏾‍♀️‍➡️ 🏃🏿‍♀️‍➡️	1467	woman|running|facing|right|femeie|alearga|orientate|dreapta|alergare|alergator|alergand|fuge|fugind|fuga|graba|grabeste|te|maraton|rapid|repede|vin|viteza
+🏃‍♂️‍➡️ 🏃🏻‍♂️‍➡️ 🏃🏼‍♂️‍➡️ 🏃🏽‍♂️‍➡️ 🏃🏾‍♂️‍➡️ 🏃🏿‍♂️‍➡️	1467	man|running|facing|right|barbat|alearga|orientate|dreapta|alergare|fuga|maraton
+🧑‍🩰 🧑🏻‍🩰 🧑🏼‍🩰 🧑🏽‍🩰 🧑🏾‍🩰 🧑🏿‍🩰	9999	ballet|dancer|balerin|balerina|balet|dansatoare|dansator
+💃 💃🏻 💃🏼 💃🏽 💃🏾 💃🏿	79	woman|dancing|dance|dancer|elegant|festive|flair|flamenco|groove|let's|salsa|tango|dansatoare|dans|dansator|femeie|festiv|hai|pasiune|persoana|ritm
+🕺 🕺🏻 🕺🏼 🕺🏽 🕺🏾 🕺🏿	182	man|dancing|dance|dancer|elegant|festive|flair|flamenco|groove|let's|salsa|tango|dansator|barbat|danseaza|dans|femeie|festiv|hai|ritm
+🕴️ 🕴🏻 🕴🏼 🕴🏽 🕴🏾 🕴🏿	753	person|suit|levitating|business|persoana|costum|levitand|afaceri|om|leviteaza|pluteste
+👯	376	people|bunny|ears|bestie|bff|counterpart|dancer|double|ear|identical|pair|party|partying|soulmate|twin|twinsies|persoane|poarta|urechi|iepuras|dans|dansatoare|distractie|fete|petrecarete|gemene|identice|fel|pereche|petrecere|suflete
+👯‍♂️	1467	men|bunny|ears|bestie|bff|counterpart|dancer|double|ear|identical|pair|party|partying|people|soulmate|twin|twinsies|barbati|poarta|urechi|iepuras|costum|dans|dansator|dansatori|distractie|gemeni|identici|fel|petrecere
+👯‍♀️	1467	women|bunny|ears|bestie|bff|counterpart|dancer|double|ear|identical|pair|party|partying|people|soulmate|twin|twinsies|femei|poarta|urechi|iepuras|dans|distractie|petrecere
+🧖 🧖🏻 🧖🏼 🧖🏽 🧖🏾 🧖🏿	842	person|steamy|room|day|luxurious|pamper|relax|sauna|spa|steam|steambath|unwind|persoana|baie|aburi|turceasca|hamam|relaxare
+🧖‍♂️ 🧖🏻‍♂️ 🧖🏼‍♂️ 🧖🏽‍♂️ 🧖🏾‍♂️ 🧖🏿‍♂️	1467	man|steamy|room|day|luxurious|pamper|relax|sauna|spa|steam|steambath|unwind|barbat|baie|aburi
+🧖‍♀️ 🧖🏻‍♀️ 🧖🏼‍♀️ 🧖🏽‍♀️ 🧖🏾‍♀️ 🧖🏿‍♀️	1467	woman|steamy|room|day|luxurious|pamper|relax|sauna|spa|steam|steambath|unwind|femeie|baie|aburi
+🧗 🧗🏻 🧗🏼 🧗🏽 🧗🏾 🧗🏿	1192	person|climbing|climb|climber|mountain|rock|scale|up|persoana|se|catara|catarare|catarator|munte
+🧗‍♂️ 🧗🏻‍♂️ 🧗🏼‍♂️ 🧗🏽‍♂️ 🧗🏾‍♂️ 🧗🏿‍♂️	1467	man|climbing|climb|climber|mountain|rock|scale|up|barbat|se|catara|catarare|cataratoare
+🧗‍♀️ 🧗🏻‍♀️ 🧗🏼‍♀️ 🧗🏽‍♀️ 🧗🏾‍♀️ 🧗🏿‍♀️	1467	woman|climbing|climb|climber|mountain|rock|scale|up|femeie|se|catara|catarare|catarator
+🤺	937	person|fencing|fencer|sword|persoana|practica|scrima|sabie|scrimer|scrimera|spada|spadasin|sport
+🏇 🏇🏻 🏇🏼 🏇🏽 🏇🏾 🏇🏿	584	horse|racing|jockey|racehorse|riding|sport|curse|cai|cal|cursa|calaret|calarit|concurs|echitatie|jocheu
+⛷️	1120	skier|ski|snow|persoana|schiaza|nea|omat|schi|schior|zapada
+🏂 🏂🏻 🏂🏼 🏂🏽 🏂🏾 🏂🏿	1058	snowboarder|ski|snow|snowboard|sport|persoana|practica|board|placa|practicant|boarder|zapada
+🏌️ 🏌🏻 🏌🏼 🏌🏽 🏌🏾 🏌🏿	572	person|golfing|ball|birdie|caddy|driving|golf|green|pga|putt|range|tee|persoana|joaca|baiat|mingi|jucator|minge|sport
+🏌️‍♂️ 🏌🏻‍♂️ 🏌🏼‍♂️ 🏌🏽‍♂️ 🏌🏾‍♂️ 🏌🏿‍♂️	1467	man|golfing|ball|birdie|caddy|driving|golf|green|pga|putt|range|tee|barbat|joaca
+🏌️‍♀️ 🏌🏻‍♀️ 🏌🏼‍♀️ 🏌🏽‍♀️ 🏌🏾‍♀️ 🏌🏿‍♀️	1467	woman|golfing|ball|birdie|caddy|driving|golf|green|pga|putt|range|tee|femeie|joaca|minge
+🏄 🏄🏻 🏄🏼 🏄🏽 🏄🏾 🏄🏿	506	person|surfing|beach|ocean|sport|surf|surfer|swell|waves|persoana|practica|face|placa|plaja|valuri
+🏄‍♂️ 🏄🏻‍♂️ 🏄🏼‍♂️ 🏄🏽‍♂️ 🏄🏾‍♂️ 🏄🏿‍♂️	1467	man|surfing|beach|ocean|sport|surf|surfer|swell|waves|barbat|practica
+🏄‍♀️ 🏄🏻‍♀️ 🏄🏼‍♀️ 🏄🏽‍♀️ 🏄🏾‍♀️ 🏄🏿‍♀️	1467	woman|surfing|beach|ocean|person|sport|surf|surfer|swell|waves|femeie|practica|face|placa|valuri
+🚣 🚣🏻 🚣🏼 🚣🏽 🚣🏾 🚣🏿	938	person|rowing|boat|canoe|cruise|fishing|lake|oar|paddle|raft|river|row|rowboat|persoana|vasleste|barca|vasle|croaziera|lac|pescuit|rafting|rau|vaslit
+🚣‍♂️ 🚣🏻‍♂️ 🚣🏼‍♂️ 🚣🏽‍♂️ 🚣🏾‍♂️ 🚣🏿‍♂️	1467	man|rowing|boat|canoe|cruise|fishing|lake|oar|paddle|raft|river|row|rowboat|barbat|vasleste|barca|vasle
+🚣‍♀️ 🚣🏻‍♀️ 🚣🏼‍♀️ 🚣🏽‍♀️ 🚣🏾‍♀️ 🚣🏿‍♀️	1467	woman|rowing|boat|canoe|cruise|fishing|lake|oar|paddle|raft|river|row|rowboat|femeie|vasleste|barca|vasle|lac|pescuit|rau
+🏊 🏊🏻 🏊🏼 🏊🏽 🏊🏾 🏊🏿	482	person|swimming|freestyle|sport|swim|swimmer|triathlon|persoana|inoata|craul|inot|inotator|natatie|stilul|liber|triatlon
+🏊‍♂️ 🏊🏻‍♂️ 🏊🏼‍♂️ 🏊🏽‍♂️ 🏊🏾‍♂️ 🏊🏿‍♂️	1467	man|swimming|freestyle|sport|swim|swimmer|triathlon|barbat|inoata|inot|natatie
+🏊‍♀️ 🏊🏻‍♀️ 🏊🏼‍♀️ 🏊🏽‍♀️ 🏊🏾‍♀️ 🏊🏿‍♀️	1467	woman|swimming|freestyle|man|sport|swim|swimmer|triathlon|femeie|inoata|inot|inotatoare|natatie
+⛹️ ⛹🏻 ⛹🏼 ⛹🏽 ⛹🏾 ⛹🏿	821	person|bouncing|ball|athletic|basketball|championship|dribble|net|player|throw|persoana|bate|mingea|baschet|dribling|jucator|minge|om|sport
+⛹️‍♂️ ⛹🏻‍♂️ ⛹🏼‍♂️ ⛹🏽‍♂️ ⛹🏾‍♂️ ⛹🏿‍♂️	1467	man|bouncing|ball|athletic|basketball|championship|dribble|net|player|throw|barbat|bate|mingea|minge
+⛹️‍♀️ ⛹🏻‍♀️ ⛹🏼‍♀️ ⛹🏽‍♀️ ⛹🏾‍♀️ ⛹🏿‍♀️	1467	woman|bouncing|ball|athletic|basketball|championship|dribble|net|player|throw|femeie|bate|mingea|baschet|minge|jucatoare
+🏋️ 🏋🏻 🏋🏼 🏋🏽 🏋🏾 🏋🏿	515	person|lifting|weights|barbell|bodybuilder|deadlift|lifter|powerlifting|weight|weightlifter|workout|persoana|ridica|greutati|antrenament|barbat|culturism|culturist|haltere|halterofil|sala|sport
+🏋️‍♂️ 🏋🏻‍♂️ 🏋🏼‍♂️ 🏋🏽‍♂️ 🏋🏾‍♂️ 🏋🏿‍♂️	1467	man|lifting|weights|barbell|bodybuilder|deadlift|lifter|powerlifting|weight|weightlifter|workout|barbat|ridica|greutati|haltere|halterofil
+🏋️‍♀️ 🏋🏻‍♀️ 🏋🏼‍♀️ 🏋🏽‍♀️ 🏋🏾‍♀️ 🏋🏿‍♀️	1467	woman|lifting|weights|barbell|bodybuilder|deadlift|lifter|powerlifting|weight|weightlifter|workout|femeie|ridica|greutati|antrenament|haltere|halterofila
+🚴 🚴🏻 🚴🏼 🚴🏽 🚴🏾 🚴🏿	466	person|biking|bicycle|bicyclist|bike|cycle|cyclist|riding|sport|persoana|bicicleta|biciclist|bicla|ciclism|ciclist
+🚴‍♂️ 🚴🏻‍♂️ 🚴🏼‍♂️ 🚴🏽‍♂️ 🚴🏾‍♂️ 🚴🏿‍♂️	1467	man|biking|bicycle|bicyclist|bike|cycle|cyclist|riding|sport|barbat|bicicleta|biciclist|ciclism|ciclist
+🚴‍♀️ 🚴🏻‍♀️ 🚴🏼‍♀️ 🚴🏽‍♀️ 🚴🏾‍♀️ 🚴🏿‍♀️	1467	woman|biking|bicycle|bicyclist|bike|cycle|cyclist|riding|sport|femeie|bicicleta|biciclista|bicla|ciclism|ciclista
+🚵 🚵🏻 🚵🏼 🚵🏽 🚵🏾 🚵🏿	1067	person|mountain|biking|bicycle|bicyclist|bike|cycle|cyclist|riding|sport|persoana|bicicleta|montana|biciclist|bicla|ciclism|ciclist|montan|munte
+🚵‍♂️ 🚵🏻‍♂️ 🚵🏼‍♂️ 🚵🏽‍♂️ 🚵🏾‍♂️ 🚵🏿‍♂️	1467	man|mountain|biking|bicycle|bicyclist|bike|cycle|cyclist|riding|sport|barbat|bicicleta|montana|biciclist|ciclist|montan
+🚵‍♀️ 🚵🏻‍♀️ 🚵🏼‍♀️ 🚵🏽‍♀️ 🚵🏾‍♀️ 🚵🏿‍♀️	1467	woman|mountain|biking|bicycle|bicyclist|bike|cycle|cyclist|riding|sport|femeie|bicicleta|montana|biciclista|bicla|ciclism|ciclista|montan|munte
+🤸 🤸🏻 🤸🏼 🤸🏽 🤸🏾 🤸🏿	311	person|cartwheeling|active|cartwheel|excited|flip|gymnastics|happy|somersault|persoana|face|roata|activa|dat|peste|cap|entuziasta|gimnastica|om|sport
+🤸‍♂️ 🤸🏻‍♂️ 🤸🏼‍♂️ 🤸🏽‍♂️ 🤸🏾‍♂️ 🤸🏿‍♂️	1467	man|cartwheeling|active|cartwheel|excited|flip|gymnastics|happy|somersault|barbat|face|roata|activ|dat|peste|cap|entuziast|gimnast|gimnastica|sport
+🤸‍♀️ 🤸🏻‍♀️ 🤸🏼‍♀️ 🤸🏽‍♀️ 🤸🏾‍♀️ 🤸🏿‍♀️	1467	woman|cartwheeling|active|cartwheel|excited|flip|gymnastics|happy|somersault|femeie|face|roata|activa|entuziasta|gimnasta|gimnastica|sport
+🤼	833	people|wrestling|combat|duel|grapple|ring|tournament|wrestle|persoane|practica|lupta|luptator|luptatori|lupte|meci|om|sport
+🤼‍♂️	1467	men|wrestling|combat|duel|grapple|ring|tournament|wrestle|barbat|practica|barbati|lupte|meci|sport|turneu
+🤼‍♀️	1467	women|wrestling|combat|duel|grapple|ring|tournament|wrestle|femeie|practica|femei|lupta|luptatoare|lupte|sport
+🤽 🤽🏻 🤽🏼 🤽🏽 🤽🏾 🤽🏿	1176	person|playing|water|polo|sport|swimming|waterpolo|persoana|joaca|apa|om|acvatic|nautic
+🤽‍♂️ 🤽🏻‍♂️ 🤽🏼‍♂️ 🤽🏽‍♂️ 🤽🏾‍♂️ 🤽🏿‍♂️	1467	man|playing|water|polo|sport|swimming|waterpolo|barbat|joaca|apa|jucator|acvatic|nautic
+🤽‍♀️ 🤽🏻‍♀️ 🤽🏼‍♀️ 🤽🏽‍♀️ 🤽🏾‍♀️ 🤽🏿‍♀️	1467	woman|playing|water|polo|sport|swimming|waterpolo|femeie|joaca|apa|jucatoare|acvatic|nautic
+🤾 🤾🏻 🤾🏼 🤾🏽 🤾🏾 🤾🏿	925	person|playing|handball|athletics|ball|catch|chuck|hurl|lob|pitch|sport|throw|toss|persoana|joaca|handbal|arunca|mingea|minge|om|prinde
+🤾‍♂️ 🤾🏻‍♂️ 🤾🏼‍♂️ 🤾🏽‍♂️ 🤾🏾‍♂️ 🤾🏿‍♂️	1467	man|playing|handball|athletics|ball|catch|chuck|hurl|lob|pitch|sport|throw|toss|barbat|joaca|handbal|handbalist
+🤾‍♀️ 🤾🏻‍♀️ 🤾🏼‍♀️ 🤾🏽‍♀️ 🤾🏾‍♀️ 🤾🏿‍♀️	1467	woman|playing|handball|athletics|ball|catch|chuck|hurl|lob|pitch|sport|throw|toss|femeie|joaca|handbal|arunca|handbalista|prinde
+🤹 🤹🏻 🤹🏼 🤹🏽 🤹🏾 🤹🏿	907	person|juggling|act|balance|balancing|handle|juggle|manage|multitask|skill|persoana|jongleaza|abilitate|echilibru|jongla|jongler|jonglerie|multitasking
+🤹‍♂️ 🤹🏻‍♂️ 🤹🏼‍♂️ 🤹🏽‍♂️ 🤹🏾‍♂️ 🤹🏿‍♂️	1467	man|juggling|act|balance|balancing|handle|juggle|manage|multitask|skill|barbat|jongleza|jongla|jongler|jonglerie|multitasking
+🤹‍♀️ 🤹🏻‍♀️ 🤹🏼‍♀️ 🤹🏽‍♀️ 🤹🏾‍♀️ 🤹🏿‍♀️	1467	woman|juggling|act|balance|balancing|handle|juggle|manage|multitask|skill|femeie|jongleaza|jongla|jongler|jonglerie|multitasking
+🧘 🧘🏻 🧘🏼 🧘🏽 🧘🏾 🧘🏿	460	person|lotus|position|cross|legged|legs|meditation|peace|relax|serenity|yoga|yogi|zen|persoana|pozitia|meditatie|persona
+🧘‍♂️ 🧘🏻‍♂️ 🧘🏼‍♂️ 🧘🏽‍♂️ 🧘🏾‍♂️ 🧘🏿‍♂️	1467	man|lotus|position|cross|legged|legs|meditation|peace|relax|serenity|yoga|yogi|zen|barbat|pozitia|meditatie
+🧘‍♀️ 🧘🏻‍♀️ 🧘🏼‍♀️ 🧘🏽‍♀️ 🧘🏾‍♀️ 🧘🏿‍♀️	1467	woman|lotus|position|cross|legged|legs|meditation|peace|relax|serenity|yoga|yogi|zen|femeie|pozitia|meditatie
+🛀 🛀🏻 🛀🏼 🛀🏽 🛀🏾 🛀🏿	738	person|taking|bath|bathtub|tub|persoana|face|baie|cada|om
+🛌 🛌🏻 🛌🏼 🛌🏽 🛌🏾 🛌🏿	606	person|bed|bedtime|good|goodnight|hotel|nap|night|sleep|tired|zzz|persoana|pat|dormi|adormit|doarme|dormit|nani|noapte|buna|oboseala|obosit|om|ora|culcare|pui|somn|usor|somnic|zzzz
+🧑‍🤝‍🧑 🧑🏻‍🤝‍🧑🏻 🧑🏼‍🤝‍🧑🏼 🧑🏽‍🤝‍🧑🏽 🧑🏾‍🤝‍🧑🏾 🧑🏿‍🤝‍🧑🏿	1467	people|holding|hands|bae|bestie|bff|couple|dating|flirt|friends|hand|hold|twins|persoane|tinandu|se|mana|tine|cuplu|persoana|tin|tinut
+👭 👭🏻 👭🏼 👭🏽 👭🏾 👭🏿	419	women|holding|hands|bae|bestie|bff|couple|dating|flirt|friends|girls|hand|hold|sisters|twins|femei|tinandu|se|mana|afectiune|amice|cele|mai|bune|prietene|cuplu|fete|gemene|iubi|legatura|prietenie|relatie|sora|surioara|surori
+👫 👫🏻 👫🏼 👫🏽 👫🏾 👫🏿	411	woman|man|holding|hands|bae|bestie|bff|couple|dating|flirt|friends|hand|hold|twins|barbat|femeie|tinandu|se|mana|amici|cuplu|indragostiti|iubi|iubire|iubiti|prieteni|tine
+👬 👬🏻 👬🏼 👬🏽 👬🏾 👬🏿	693	men|holding|hands|bae|bestie|bff|boys|brothers|couple|dating|flirt|friends|hand|hold|twins|barbati|tinandu|se|mana|afectiune|amici|baieti|cei|mai|buni|prieteni|cuplu|frate|frati|fratior|gemeni|iubi|legatura|prietenie|relatie
+💏 💏🏻 💏🏼 💏🏽 💏🏾 💏🏿	304	kiss|anniversary|babe|bae|couple|date|dating|heart|love|mwah|person|romance|together|xoxo|sarut|aniversare|cuplu|dragoste|inima|intalnire|iubire|pupic|romantic
+👩‍❤️‍💋‍👨 👩🏻‍❤️‍💋‍👨🏻 👩🏼‍❤️‍💋‍👨🏼 👩🏽‍❤️‍💋‍👨🏽 👩🏾‍❤️‍💋‍👨🏾 👩🏿‍❤️‍💋‍👨🏿	1253	kiss|woman|man|sarut|femeie|barbat|aniversare|cuplu|dragoste|inima|intalnire|iubire|pupic|romantic
+👨‍❤️‍💋‍👨 👨🏻‍❤️‍💋‍👨🏻 👨🏼‍❤️‍💋‍👨🏼 👨🏽‍❤️‍💋‍👨🏽 👨🏾‍❤️‍💋‍👨🏾 👨🏿‍❤️‍💋‍👨🏿	1015	kiss|man|sarut|barbat|aniversare|cuplu|dragoste|inima|intalnire|iubire|pupic|romantic
+👩‍❤️‍💋‍👩 👩🏻‍❤️‍💋‍👩🏻 👩🏼‍❤️‍💋‍👩🏼 👩🏽‍❤️‍💋‍👩🏽 👩🏾‍❤️‍💋‍👩🏾 👩🏿‍❤️‍💋‍👩🏿	678	kiss|woman|sarut|femeie|aniversare|cuplu|dragoste|inima|intalnire|iubire|pupic|romantic
+💑 💑🏻 💑🏼 💑🏽 💑🏾 💑🏿	383	couple|heart|anniversary|babe|bae|dating|kiss|love|person|relationship|romance|together|you|cuplu|inima|aniversare|doi|dragoste|inimioara|iubire|pupic|romantic|sarut
+👩‍❤️‍👨 👩🏻‍❤️‍👨🏻 👩🏼‍❤️‍👨🏼 👩🏽‍❤️‍👨🏽 👩🏾‍❤️‍👨🏾 👩🏿‍❤️‍👨🏿	1292	couple|heart|woman|man|cuplu|inima|femeie|barbat|aniversare|doi|dragoste|inimioara|iubire|pupic|romantic|sarut
+👨‍❤️‍👨 👨🏻‍❤️‍👨🏻 👨🏼‍❤️‍👨🏼 👨🏽‍❤️‍👨🏽 👨🏾‍❤️‍👨🏾 👨🏿‍❤️‍👨🏿	1063	couple|heart|man|cuplu|inima|barbat|aniversare|doi|dragoste|inimioara|iubire|pupic|romantic|sarut
+👩‍❤️‍👩 👩🏻‍❤️‍👩🏻 👩🏼‍❤️‍👩🏼 👩🏽‍❤️‍👩🏽 👩🏾‍❤️‍👩🏾 👩🏿‍❤️‍👩🏿	1001	couple|heart|woman|cuplu|inima|femeie|aniversare|doi|dragoste|inimioara|iubire|pupic|romantic|sarut
+👨‍👩‍👦	1427	family|man|woman|boy|familie|barbat|femeie|baiat|copil
+👨‍👩‍👧	1019	family|man|woman|girl|familie|barbat|femeie|fata|copil
+👨‍👩‍👧‍👦	966	family|man|woman|girl|boy|familie|barbat|femeie|fata|baiat|copil
+👨‍👩‍👦‍👦	1214	family|man|woman|boy|familie|barbat|femeie|baiat|copil
+👨‍👩‍👧‍👧	1237	family|man|woman|girl|familie|barbat|femeie|fata|copil
+👨‍👨‍👦	1350	family|man|boy|familie|barbat|baiat|copil
+👨‍👨‍👧	1385	family|man|girl|familie|barbat|fata|copil
+👨‍👨‍👧‍👦	1361	family|man|girl|boy|familie|barbat|fata|baiat|copil
+👨‍👨‍👦‍👦	1326	family|man|boy|familie|barbat|baiat|copil
+👨‍👨‍👧‍👧	1322	family|man|girl|familie|barbat|fata|copil
+👩‍👩‍👦	1384	family|woman|boy|familie|femeie|baiat|copil
+👩‍👩‍👧	1293	family|woman|girl|familie|femeie|fata|copil
+👩‍👩‍👧‍👦	1327	family|woman|girl|boy|familie|femeie|fata|baiat|copil
+👩‍👩‍👦‍👦	1376	family|woman|boy|familie|femeie|baiat|copil
+👩‍👩‍👧‍👧	1318	family|woman|girl|familie|femeie|fata|copil
+👨‍👦	1271	family|man|boy|familie|barbat|baiat|copil
+👨‍👦‍👦	1369	family|man|boy|familie|barbat|baiat|copil
+👨‍👧	1254	family|man|girl|familie|barbat|fata|copil
+👨‍👧‍👦	1335	family|man|girl|boy|familie|barbat|fata|baiat|copil
+👨‍👧‍👧	1387	family|man|girl|familie|barbat|fata|copil
+👩‍👦	1137	family|woman|boy|familie|femeie|baiat|copil
+👩‍👦‍👦	1330	family|woman|boy|familie|femeie|baiat|copil
+👩‍👧	1092	family|woman|girl|familie|femeie|fata|copil
+👩‍👧‍👦	1275	family|woman|girl|boy|familie|femeie|fata|baiat|copil
+👩‍👧‍👧	1321	family|woman|girl|familie|femeie|fata|copil
+🗣️	116	speaking|head|face|silhouette|speak|cap|vorbitor|fata|profil|silueta|vorbeste|vorbi|vorbire
+👤	481	bust|silhouette|mysterious|shadow|silueta|mister|misterios|umbra
+👥	510	busts|silhouette|bff|bust|everyone|friend|friends|people|siluete|busturi|amici|oameni|prieten|silueta|toata|lumea
+🫂	1467	people|hugging|comfort|embrace|farewell|friendship|goodbye|hello|hug|love|thanks|persoane|imbratisate|adio|imbratisare|iubire|revedere|multumesc|persoana|prietenie|salut
+👪	808	family|child|familie|copil
+🧑‍🧑‍🧒	1467	family|adult|child|familie|copil
+🧑‍🧑‍🧒‍🧒	1467	family|adult|child|familie|copil
+🧑‍🧒	1467	family|adult|child|familie|copil
+🧑‍🧒‍🧒	1467	family|adult|child|familie|copil
+👣	412	footprints|barefoot|clothing|footprint|omw|print|walk|urme|pasi|descult|haine|drum|picioarele|goale|talpa|urma
+🫆	1467	fingerprint|clue|crime|detective|forensics|identity|mystery|print|safety|trace|amprenta|criminalistica|identitate|investigatie|siguranta
+# Animals & Nature
+🐵	537	monkey|face|animal|banana|fata|maimuta|cap
+🐒	371	monkey|animal|banana|maimuta
+🦍	581	gorilla|animal|gorila|salbatic
+🦧	1467	orangutan|animal|ape|monkey|urangutan|maimuta|primat|primate
+🐶	147	dog|face|adorbs|animal|pet|puppies|puppy|fata|caine|adorabil|companie|catel|catelus|cutu|domestic|pui
+🐕	270	dog|animal|animals|dogs|pet|caine|companie|domestic|animale|caini
+🦮	1467	guide|dog|accessibility|animal|blind|caine|ghid|accesibilitate|insotitor|nevazator|orb
+🐕‍🦺	1467	service|dog|accessibility|animal|assistance|caine|asistenta|accesibilitate|servicii|utilitar
+🐩	685	poodle|animal|dog|fluffy|pudel|caine|canis|pufos|rasa
+🐺	443	wolf|animal|face|lup|fata|salbatic
+🦊	689	fox|animal|face|vulpe|fata
+🦝	1467	raccoon|animal|curious|sly|raton|curios|siret|smecher|ursulet|spalator|viclean
+🐱	263	cat|face|animal|kitten|kitty|pet|fata|pisica|companie|cap|domestic|pisicuta|pisoi
+🐈	309	cat|animal|animals|cats|kitten|pet|pisica|companie|domestic|animale|pisici|pisicuta|pisoi
+🐈‍⬛	1467	black|cat|animal|feline|halloween|meow|unlucky|pisica|neagra|felina|ghinion|mata|miau|miorlait|motan|negru
+🦁	354	lion|alpha|animal|face|leo|mane|order|rawr|roar|safari|strong|zodiac|leu|cap|coama|fata|horoscop|puternic|raget|rege|salbatic|zodie
+🐯	413	tiger|face|animal|big|cat|predator|fata|tigru|prada|cap|felina
+🐅	583	tiger|animal|big|cat|predator|zoo|tigru|prada|animale|felina|gradina|zoologica|salbatic
+🐆	811	leopard|animal|big|cat|predator|zoo|prada|animale|felina|gradina|zoologica|salbatic
+🐴	380	horse|face|animal|dressage|equine|farm|horses|fata|cal|calut|cap|domestic|echitatie|ferma|manz
+🫎	1467	moose|alces|animal|antlers|elk|mammal|elan|cerb|cornut|mamifer
+🫏	1467	donkey|animal|ass|burro|hinny|mammal|mule|stubborn|magar|asin|catar|incapatanat|mamifer
+🐎	397	horse|animal|equestrian|farm|racehorse|racing|cal|domestic|armasar|curse|echitatie|ecvestru|ferma|intrecere
+🦄	292	unicorn|face|animal|cap|fantastic|fantezie|fata|inorog|licorna
+🦓	920	zebra|animal|stripe|salbatic|dungi
+🦌	759	deer|animal|cerb|salbatic
+🦬	1467	bison|animal|buffalo|herd|wisent|bizon|bour|bufal|cireada|zimbru
+🐮	542	cow|face|animal|farm|milk|moo|cap|vaca|domestic|fata|ferma|lapte|mu
+🐂	561	ox|animal|animals|bull|farm|taurus|zodiac|bou|domestic|animale|horoscop|taur|zodie
+🐃	779	water|buffalo|animal|zoo|bivol|domestic|animale|apa|bizon|gradina|zoologica
+🐄	540	cow|animal|animals|farm|milk|moo|vaca|domestic|animale|ferma|lapte|mu
+🐷	202	pig|face|animal|bacon|farm|pork|cap|porc|domestic|fata|ferma|purcelus|slanina|sunca
+🐖	428	pig|animal|bacon|farm|pork|sow|porc|domestic|animale|ferma|purcel|scroafa|slanina
+🐗	931	boar|animal|pig|mistret|salbatic|porc|vier
+🐽	406	pig|nose|animal|face|farm|smell|snout|rat|fata|ferma|nas|porc
+🐏	819	ram|animal|aries|horns|male|sheep|zodiac|zoo|berbec|domestic|animale|coarne|horoscop|oaie
+🐑	647	ewe|animal|baa|farm|female|fluffy|lamb|sheep|wool|oaie|domestic|berbec|ferma|lana|miel|mioara|pufos
+🐐	452	goat|animal|capricorn|farm|milk|zodiac|capra|domestic|animale|ferma|lapte|tap
+🐪	902	camel|animal|desert|dromedary|hump|one|dromader|camila|cocoasa
+🐫	956	two|hump|camel|animal|bactrian|desert|camila|cocoasa|cocoase
+🦙	1467	llama|alpaca|animal|guanaco|vicuna|wool|lama|blana|lana
+🦒	880	giraffe|animal|spots|girafa|pete
+🐘	532	elephant|animal|elefant|salbatic|jungla|savana
+🦣	1467	mammoth|animal|extinction|large|tusk|wooly|mamut|colti|disparitie|extinctie|fildes|lanos|mare
+🦏	1051	rhinoceros|animal|rinocer|salbatic
+🦛	1467	hippopotamus|animal|hippo|hipopotam|hipo
+🐭	665	mouse|face|animal|fata|soarece|cap|soricel
+🐁	844	mouse|animal|animals|soarece|animale|rozator|soricel
+🐀	673	rat|animal|sobolan|rozator
+🐹	727	hamster|animal|face|pet|companie|cap|fata
+🐰	340	rabbit|face|animal|bunny|pet|fata|iepure|companie|cap|iepuras
+🐇	573	rabbit|animal|bunny|pet|iepure|companie|iepuras|rozator
+🐿️	775	chipmunk|animal|squirrel|veverita|rozator
+🦫	1467	beaver|animal|dam|teeth|castor|baraj|dinti|rontait
+🦔	1065	hedgehog|animal|spiny|arici|ace|tepi|tepos
+🦇	782	bat|animal|vampire|liliac|vampir
+🐻	310	bear|animal|face|grizzly|growl|honey|urs|cap|fata|miere|ursulet
+🐻‍❄️	1467	polar|bear|animal|arctic|white|urs|alb
+🐨	834	koala|animal|australia|bear|down|face|marsupial|under|urs|ursulet
+🐼	307	panda|animal|bamboo|face|bambus|cap|fata|urs
+🦥	1467	sloth|lazy|slow|lenes|animal|lent|puturos|trandav
+🦦	1467	otter|animal|fishing|playful|vidra|alunecos|jucaus|pescuit
+🦨	1467	skunk|animal|stink|sconcs|imputit|miros|urat|mirositor|puti
+🦘	1467	kangaroo|animal|joey|jump|marsupial|cangur|australia|salt|saritura|topait
+🦡	1467	badger|animal|honey|pester|bursuc|pacoste|viezure|melivor
+🐾	195	paw|prints|feet|paws|print|urme|labute|labe|picioare
+🦃	993	turkey|bird|gobble|thanksgiving|curcan|pasare|ziua|recunostintei
+🐔	407	chicken|animal|bird|ornithology|gaina|closca|galinacee|ornitologie|pasare|pui
+🐓	449	rooster|animal|bird|ornithology|cocos|animale|galinacee|masculin|ornitologie|pasare
+🐣	370	hatching|chick|animal|baby|bird|egg|pui|gaoace|eclozare|ou|pasare|puisor
+🐤	645	baby|chick|animal|bird|ornithology|pui|gaina|galinacee|ornitologie|pasare|puisor
+🐥	331	front|facing|baby|chick|animal|bird|newborn|ornithology|pui|gaina|fata|nou|nascut|pasare|puisor
+🐦	416	bird|animal|ornithology|pasare|ornitologie
+🐧	590	penguin|animal|antarctica|bird|ornithology|pinguin|antartica|frig|gheata|ornitologie|pasare
+🕊️	260	dove|bird|fly|ornithology|peace|porumbita|pace|pasare|porumbel|zbor
+🦅	432	eagle|animal|bird|ornithology|vultur|acvila|ornitologie|pasare|soim
+🦆	652	duck|animal|bird|ornithology|rata|ornitologie|pasare
+🦢	1467	swan|animal|bird|cygnet|duckling|ornithology|ugly|lebada|gratie|ornitologie|pasare|ratusca|cea|urata
+🦉	700	owl|animal|bird|ornithology|wise|bufnita|noapte|intelepciune|intelept|ornitologie|pasare
+🦤	1467	dodo|animal|bird|extinction|large|ornithology|disparitie|extinctie|mare|mauritius|ornitologie|pasare
+🪶	1467	feather|bird|flight|light|plumage|pana|pasare|penaj|usor|zbor
+🦩	1467	flamingo|animal|bird|flamboyant|ornithology|tropical|colorat|flamboaiant|ornitologie|pasare|roz|viu
+🦚	1467	peacock|animal|bird|colorful|ornithology|ostentatious|peahen|pretty|proud|paun|colorat|fita|fite|mandra|mandrie|mandru|orgoliu|ornitologie|ostentatie|ostentativ|parada|pasare|frumoasa
+🦜	1467	parrot|animal|bird|ornithology|pirate|talk|papagal|mare|imitatie|ornitologie|pasare|pirat|vorbit|vorbitor
+🪽	1467	wing|angelic|ascend|aviation|bird|fly|flying|heavenly|mythology|soar|aripa|aviatie|mitologie|pasare|zbor
+🐦‍⬛	1467	black|bird|animal|beak|caw|corvid|crow|ornithology|raven|rook|pasare|neagra|cioara|corb|mierla
+🪿	1467	goose|animal|bird|duck|flock|fowl|gaggle|gander|geese|honk|ornithology|silly|gasca|gagait|gansac|gasculita|pasare|prostut
+🐦‍🔥	1467	phoenix|ascend|ascension|emerge|fantasy|firebird|glory|immortal|rebirth|reincarnation|reinvent|renewal|revival|revive|rise|transform|ascensiune|fantezie|glorie|nemurire|pasare|foc|regenerare|reincarnare|reinventare|renastere|transformare
+🐸	215	frog|animal|face|broasca|batracian|broscoi
+🐊	531	crocodile|animal|zoo|crocodil|animale|gradina|zoologica|reptila
+🐢	435	turtle|animal|terrapin|tortoise|broasca|testoasa|carapace
+🦎	790	lizard|animal|reptile|soparla|reptila|taratoare
+🐍	350	snake|animal|bearer|ophiuchus|serpent|zodiac|sarpe|ofiucus|reptila|taratoare
+🐲	757	dragon|face|animal|fairy|fairytale|tale|fata|balaur|basm|cap|fantastic|poveste
+🐉	680	dragon|animal|fairy|fairytale|knights|tale|balaur|basm|cavaler|cavaleri|poveste
+🦕	942	sauropod|brachiosaurus|brontosaurus|dinosaur|diplodocus|brahiozaur|brontozaur|dinozaur|diplodoc
+🦖	518	t|rex|dinosaur|tyrannosaurus|dinozaur|tiranozaur
+🐳	392	spouting|whale|animal|beach|face|ocean|balena|improscand|apa|jet|plaja
+🐋	656	whale|animal|beach|ocean|balena|acvatic|mamifer|plaja|urias
+🐬	420	dolphin|animal|beach|flipper|ocean|delfin|mamifer|acvatic
+🫍	9999	orca|marine|ocean|whale|balena|marin
+🦭	1467	seal|animal|lion|ocean|sea|foca|leu|mare
+🐟	257	fish|animal|dinner|fishes|fishing|pisces|zodiac|peste|cina|horoscop|pescuit|pesti|zodie
+🐠	474	tropical|fish|animal|fishes|peste|exotic|pesti
+🐡	814	blowfish|animal|fish|peste|balon|tepos|tepi
+🦈	543	shark|animal|fish|rechin|peste
+🐙	469	octopus|animal|creature|ocean|caracatita|tentacule
+🐚	595	spiral|shell|animal|beach|conch|sea|cochilie|spiralata|plaja|scoica|spirala
+🪸	1467	coral|change|climate|ocean|reef|sea|recif
+🪼	1467	jellyfish|animal|aquarium|burn|invertebrate|jelly|life|marine|ocean|ouch|plankton|sea|sting|stinger|tentacles|meduza|au|gelatina|intepatura|marina|nevertebrata|urzicatura
+🦀	393	crab|cancer|zodiac|rac|horoscop|zodie
+🦞	1467	lobster|animal|bisque|claws|seafood|homar|clesti|fructe|mare|european|rosu|supa|crema|crustacee
+🦐	455	shrimp|food|shellfish|small|crevete|fructe|mare|mancare|mic
+🦑	686	squid|animal|food|mollusk|calmar|calamar|mancare|molusca
+🦪	1467	oyster|diving|pearl|stridie|mancare|perla|scoica|scufundare
+🐌	624	snail|animal|escargot|garden|nature|slug|melc|cochilie|codobelc|gradina|natura
+🦋	180	butterfly|insect|pretty|fluture|fluturas|frumos|insecta
+🐛	621	bug|animal|garden|insect|gandac|gradina|insecta
+🐜	502	ant|animal|garden|insect|furnica|colonie|gradina|insecta
+🐝	264	honeybee|animal|bee|bumblebee|honey|insect|nature|spring|albina|aripi|bondar|insecta|miere|natura|polen|primavara
+🪲	1467	beetle|animal|bug|insect|carabus|gandac|insecta
+🐞	494	lady|beetle|animal|garden|insect|ladybird|ladybug|nature|buburuza|buline|carabus|gargarita|gradina|insecta|natura
+🦗	924	cricket|animal|bug|grasshopper|insect|orthoptera|greier|greiere|insecta|lacusta
+🪳	1467	cockroach|animal|insect|pest|roach|gandac|bucatarie|carabus|insecta|parazit
+🕷️	580	spider|animal|insect|paianjen|arahnida|insecta|panza
+🕸️	751	spider|web|panza|paianjen|capcana
+🦂	835	scorpion|scorpio|scorpius|zodiac|horoscop|insecta|venin|zodie
+🦟	1467	mosquito|bite|disease|fever|insect|malaria|pest|virus|tantar|boala|ciupitura|febra|insecta|intepatura|malarie|piscatura
+🪰	1467	fly|animal|disease|insect|maggot|pest|rotting|musca|boala|daunator|descompunere|insecta|putrezire
+🪱	1467	worm|animal|annelid|earthworm|parasite|vierme|anelid|parazit|rama
+🦠	1467	microbe|amoeba|bacteria|science|virus|microb|amiba|bacterie|bacterii|biologie|stiinta
+💐	101	bouquet|anniversary|birthday|date|flower|love|plant|romance|buchet|flori|aniversare|dragoste|intalnire|iubire|plante|romantic|zi|nastere
+🌸	41	cherry|blossom|flower|plant|spring|springtime|floare|cires|parfum|planta|pom|primavara
+💮	339	white|flower|floare|alba|puritate
+🪷	1467	lotus|beauty|buddhism|calm|flower|hinduism|peace|purity|serenity|budism|floare|india|nufar|puritate|vietnam
+🏵️	523	rosette|plant|rozeta|floare|planta
+🌹	31	rose|beauty|elegant|flower|love|plant|red|valentine|trandafir|floare|frumusete|iubire|planta|rosu
+🥀	218	wilted|flower|dying|floare|ofilita|ofilire|ofilit|trandafir
+🌺	108	hibiscus|flower|plant|floare|planta
+🌻	110	sunflower|flower|outdoors|plant|sun|floarea|soarelui|camp|floare|galben|planta|soare
+🌼	125	blossom|buttercup|dandelion|flower|plant|boboc|eforescenta|floare|inflorire|papadie|planta
+🌷	89	tulip|blossom|flower|growth|plant|lalea|floare|mugur|planta|primavara
+🪻	1467	hyacinth|bloom|bluebonnet|flower|indigo|lavender|lilac|lupine|plant|purple|shrub|snapdragon|spring|violet|zambila|floare|gura|leului|hyacinthus|iacint|lavanda|lila|lupin|primavara
+🌱	169	seedling|plant|sapling|sprout|young|rasad|inmuguri|lastar|mugur|muguri|planta
+🪴	1467	potted|plant|decor|grow|house|nurturing|pot|planta|ghiveci|casa|creste|cultiva
+🌲	379	evergreen|tree|christmas|forest|pine|arbore|conifer|brad|copac|craciun|pom
+🌳	301	deciduous|tree|forest|green|habitat|shedding|arbore|foios|copac|frunze|cazatoare|padure|verde
+🌴	212	palm|tree|beach|plant|tropical|palmier|copac|exotic|plaja
+🌵	334	cactus|desert|drought|nature|plant|arid|natura|planta|seceta|tepi
+🌾	342	sheaf|rice|ear|grain|grains|plant|snop|orez|apa|cereala|grane|planta|spic
+🌿	140	herb|leaf|plant|planta|aromatica|condiment|frunza
+☘️	253	shamrock|irish|plant|trifoi|irlandez|noroc|planta
+🍀	88	four|leaf|clover|4|irish|lucky|plant|trifoi|patru|foi|frunze|irlandez|noroc|norocos|planta
+🍁	244	maple|leaf|falling|frunza|artar|cadere|rosu
+🍂	320	fallen|leaf|autumn|fall|falling|frunza|cadere|frunze|cazatoare|toamna
+🍃	146	leaf|fluttering|wind|blow|flutter|frunza|plutind|aer|plutire|vant
+🪹	1467	empty|nest|branch|home|nesting|cuib|gol|cuibarire
+🪺	1467	nest|eggs|bird|branch|egg|nesting|cuib|oua|cuibareala|cuibarit
+🍄	337	mushroom|fungus|toadstool|ciuperca|otravitoare|fungi|planta
+🪾	1467	leafless|tree|bare|barren|branches|dead|drought|trunk|winter|wood|copac|desfrunzit|arid|frunze|iarna|nefertil|neroditor|seceta|sterp
+# Food & Drink
+🍇	366	grapes|dionysus|fruit|grape|struguri|boabe|dionis|fruct|fructe|vin|vita|vie
+🍈	487	melon|cantaloupe|fruit|pepene|galben|cantalup|fruct|fructe
+🍉	330	watermelon|fruit|pepene|verde|fruct|fructe|rosu
+🍊	233	tangerine|c|citrus|fruit|nectarine|orange|vitamin|mandarina|citrice|fruct|fructe|portocala|vitamina
+🍋	285	lemon|citrus|fruit|sour|lamaie|amar|citrice|fruct|fructe
+🍋‍🟩	1467	lime|acidity|citrus|cocktail|fruit|garnish|key|margarita|mojito|refreshing|salsa|sour|tangy|tequila|tropical|zest|limeta|acru|astringent|citrice|fruct|lamaie|verde
+🍌	315	banana|fruit|potassium|exotic|fruct|fructe|mancare|potasiu
+🍍	445	pineapple|colada|fruit|pina|tropical|ananas|exotic|fruct|fructe
+🥭	1467	mango|food|fruit|tropical|fruct|fructe|mancare
+🍎	232	red|apple|diet|food|fruit|health|ripe|mar|rosu|copt|dieta|fruct|fructe|sanatate|sanatos
+🍏	353	green|apple|fruit|mar|verde|fruct|fructe
+🍐	615	pear|fruit|para|fruct|fructe
+🍑	210	peach|fruit|piersica|fruct|fructe
+🍒	196	cherries|berries|cherry|fruit|red|cirese|cireasa|fruct|fructe|lux|rosu|scump
+🍓	155	strawberry|berry|fruit|capsuna|baca|fruct|fructe
+🫐	1467	blueberries|berries|berry|bilberry|blue|blueberry|food|fruit|afine|afina|albastru|fructe|padure|mancare
+🥝	671	kiwi|fruit|food|fruct|fructe|mancare
+🍅	293	tomato|food|fruit|vegetable|rosie|fruct|fructe|leguma|mancare|tomata
+🫒	1467	olive|food|maslina|mancare
+🥥	889	coconut|colada|palm|pina|nuca|cocos|cocotier|palmier
+🥑	534	avocado|food|fruit|fruct|fructe|mancare
+🍆	275	eggplant|aubergine|vegetable|vanata|leguma
+🥔	641	potato|food|vegetable|cartof|cartofi|leguma|legume|mancare
+🥕	441	carrot|food|vegetable|morcov|leguma|legume|mancare
+🌽	483	ear|corn|crops|farm|maize|maze|stiulete|porumb|cereala|cereale|ferma|recolta
+🌶️	332	hot|pepper|ardei|iute|leguma|mancare|picant
+🫑	1467	bell|pepper|capsicum|food|vegetable|ardei|gras|capia|iute|gogosar|leguma|mancare
+🥒	512	cucumber|food|pickle|vegetable|castravete|legume|mancare|muratura|muraturi
+🥬	1467	leafy|green|bok|burgers|cabbage|choy|kale|lettuce|salad|verdeturi|choi|burger|frunze|salata|laptuca|mancare|verde|varza|chinezeasca|furajera
+🥦	501	broccoli|cabbage|wild|brocoli|conopida
+🧄	1467	garlic|flavoring|usturoi|aroma|catel|condiment|mancare
+🧅	1467	onion|flavoring|ceapa|aroma|condiment|mancare
+🥜	752	peanuts|food|nut|peanut|vegetable|arahide|alune|leguma|legume|mancare|nuci
+🫘	1467	beans|food|kidney|legume|small|fasole|boabe|rosie|leguma|mancare
+🌰	626	chestnut|almond|plant|castana|aluna|pamant|migdala|migdale|planta
+🫚	1467	ginger|root|beer|health|herb|natural|spice|radacina|ghimbir|bere|condiment
+🫛	1467	pea|pod|beans|beanstalk|edamame|legume|soybean|vegetable|veggie|pastaie|mazare|boabe|leguma|leguminoasa
+🍄‍🟫	1467	brown|mushroom|food|fungi|fungus|nature|pizza|portobello|shiitake|shroom|spore|sprout|toppings|truffle|vegetable|vegetarian|veggie|ciuperca|maro|aliment|leguma|natura|topping|trufe
+🫜	1467	root|vegetable|beet|food|garden|radish|salad|turnip|vegetarian|leguma|radacinoasa|gadina|nap|pastarnac|radacina|sfecla|telina
+🍞	384	bread|carbs|food|grain|loaf|restaurant|toast|wheat|paine|aliment|carbohidrati|faina|franzela|glucide|mancare
+🥐	660	croissant|bread|breakfast|crescent|food|french|roll|croasant|corn|cornulet|frantuzesc|mancare|paine
+🥖	728	baguette|bread|food|french|bagheta|paine|frantuzeasca|franzela|mancare
+🫓	1467	flatbread|arepa|bread|food|gordita|lavash|naan|pita|lipie|mancare|paine
+🥨	973	pretzel|convoluted|twisted|covrig|covrigei|covrigel|covrigi|impletit
+🥯	1467	bagel|bakery|bread|breakfast|schmear|brutarie|covrig|branza|topita|moale|mancare|mic|dejun|paine|patiserie
+🥞	505	pancakes|breakfast|crepe|food|hotcake|pancake|clatite|clatita|mancare
+🧇	1467	waffle|breakfast|indecisive|iron|gofra|fier|calcat|mancare|mic|dejun|nehotarat|vafa
+🧀	500	cheese|wedge|bucata|branza|cascaval|mancare
+🍖	357	meat|bone|os|carne
+🍗	476	poultry|leg|bone|chicken|drumstick|hungry|turkey|pulpa|pasare|aliment|ciocanel|copan|pui|copanele|curcan|foame|os
+🥩	493	cut|meat|chop|lambchop|porkchop|red|steak|bucata|carne|antricot|rosie|cotlet|friptura|halca
+🥓	557	bacon|breakfast|food|meat|carne|costita|mancare|mic|dejun|sunca
+🍔	362	hamburger|burger|eat|fast|food|hungry|carne|foame|mancare
+🍟	421	french|fries|fast|food|cartofi|prajiti|mancare
+🍕	314	pizza|cheese|food|hungry|pepperoni|slice|branza|fast|felie|foame|mancare
+🌭	734	hot|dog|frankfurter|hotdog|sausage|carnat|fast|food|mustar
+🥪	847	sandwich|bread|sandvici|fast|food|paine|sandvis
+🌮	627	taco|mexican|fast|food|lipie|mancare
+🌯	983	burrito|mexican|wrap|lipie|mancare|rulada|sandvici|rulat|sandvis
+🫔	1467	tamale|food|mexican|pamonha|wrapped|coltunas|mancare|mexicana
+🥙	1049	stuffed|flatbread|falafel|food|gyro|kebab|lipie|umpluta|giros|lipii|umplute|mancare|saorma
+🧆	1467	falafel|chickpea|meatball|chifteluta|mancare|naut
+🥚	535	egg|breakfast|food|ou|mancare|mic|dejun
+🍳	522	cooking|breakfast|easy|egg|fry|frying|over|pan|restaurant|side|sunny|up|gatit|mic|dejun|ou|prajit|oua|ochiuri|tigaie
+🥘	940	shallow|pan|food|casserole|paella|cratita|mancare|oala|tigaie
+🍲	794	pot|food|soup|stew|oala|mancare|bol|castron|ciorba|supa|tocana
+🫕	1467	fondue|cheese|chocolate|food|melted|pot|ski|branza|ciocolata|elvetia|mancare|elvetiana|topita|vas|gatit
+🥣	1011	bowl|spoon|breakfast|cereal|congee|oatmeal|porridge|castron|lingura|bol|cereale|mic|dejun|terci
+🥗	709	green|salad|food|salata|verde|legume|mancare
+🍿	361	popcorn|corn|movie|pop|cinematograf|film|floricele|porumb
+🧈	1467	butter|dairy|unt|lactate|mancare
+🧂	1467	salt|condiment|flavor|mad|salty|shaker|taste|upset|sare|gust|mancare|sarat|savoare|solnita
+🥫	1045	canned|food|can|mancare|conserva
+🍱	694	bento|box|food|mancare|japoneza|pachet|japonia
+🍘	981	rice|cracker|food|biscuit|orez|mancare
+🍙	744	rice|ball|food|japanese|chiftelute|orez|galusca|galuste|japonez|japonia|mancare|perisoare
+🍚	388	cooked|rice|food|orez|gatit|mancare|preparare
+🍛	381	curry|rice|food|orez|condiment|mancare
+🍜	306	steaming|bowl|chopsticks|food|noodle|pho|ramen|soup|castron|aburind|betisoare|bol|fierbinte|mancare|supa|taitei
+🍝	553	spaghetti|food|meatballs|pasta|restaurant|spaghete|chiftele|italia|mancare|italieneasca|paste
+🍠	718	roasted|sweet|potato|food|cartof|dulce|copt|mancare
+🍢	824	oden|food|kebab|restaurant|seafood|skewer|stick|frigaruie|japoneza|bat|frigarui|fructe|mare|mancare
+🍣	374	sushi|food|mancare
+🍤	451	fried|shrimp|prawn|tempura|crevete|prajit|prajire
+🍥	554	fish|cake|swirl|food|pastry|restaurant|rulada|japoneza|peste|desert|mancare|paste|pateu|patiserie
+🥮	1467	moon|cake|autumn|festival|yuebing|prajitura|lunii|mancare|mooncake|chinezeasca|dovleac|toamna
+🍡	471	dango|dessert|japanese|skewer|stick|sweet|galuste|japoneze|bat|desert|dulce|dulciuri|frigarui|frigaruie|galusca|japoneza|japonia
+🥟	754	dumpling|empanada|gyoza|jiaozi|pierogi|potsticker|galuste|chinezesti|galusca|umplutura
+🥠	1216	fortune|cookie|prophecy|prajiturele|ravas|prajitura|profetie|viitor
+🥡	1260	takeout|box|chopsticks|delivery|food|oyster|pail|mancare|pachet|betisoare|livrare|chinezeasca|livrata|domiciliu
+🍦	316	soft|ice|cream|dessert|food|icecream|restaurant|serve|sweet|inghetata|crema|cornet|desert|dulce|mancare
+🍧	524	shaved|ice|dessert|restaurant|sweet|desert|fulgi|gheata|dulce|inghetata
+🍨	426	ice|cream|dessert|food|restaurant|sweet|inghetata|crema|desert|dulce|mancare
+🍩	373	doughnut|breakfast|dessert|donut|food|sweet|gogoasa|americana|desert|dulce|glazura|mancare
+🍪	347	cookie|chip|chocolate|dessert|sweet|fursec|bucati|ciocolata|desert|dulce
+🎂	109	birthday|cake|bday|celebration|dessert|happy|pastry|sweet|tort|aniversar|aluat|aniversare|cofetarie|desert|dulce|multi|ani|lma|petrecere|sarbatoare|zi|nastere
+🍰	258	shortcake|cake|dessert|pastry|slice|sweet|tarta|aluat|desert|dulce|felie|patiserie|prajitura|tort
+🧁	1467	cupcake|bakery|dessert|sprinkles|sugar|sweet|treat|briosa|bunatate|cofetarie|desert|dulce|mancare|patiserie|prajitura|zahar
+🥧	857	pie|apple|filling|fruit|meat|pastry|pumpkin|slice|placinta|aluat|fruct|fructe|patiserie|dovleac|mere|umplutura
+🍫	288	chocolate|bar|candy|dessert|halloween|sweet|tooth|baton|ciocolata|desert|dulce
+🍬	303	candy|cavities|dessert|halloween|restaurant|sweet|tooth|wrapper|bomboana|carii|desert|dulce
+🍭	274	lollipop|candy|dessert|food|restaurant|sweet|acadea|bat|bomboana|desert|dulce|mancare
+🍮	365	custard|dessert|pudding|sweet|sarlota|budinca|desert|dulce
+🍯	385	honey|pot|barrel|bear|food|honeypot|jar|sweet|borcan|miere|dulce|mancare|albine|urs
+🍼	305	baby|bottle|babies|birth|born|drink|infant|milk|newborn|biberon|bautura|bebe|bebelus|lapte|nou|nascut|sticla|suzeta
+🥛	576	glass|milk|drink|pahar|lapte|bautura
+☕	129	hot|beverage|cafe|caffeine|chai|coffee|drink|morning|steaming|tea|bautura|fierbinte|cafea|cafenea|ceai|cald|ceasca|cofeina|dimineata
+🫖	1467	teapot|brew|drink|food|pot|tea|ceainic|bautura|ceai|mancare|obiect
+🍵	415	teacup|without|handle|beverage|cup|drink|oolong|tea|ceasca|maner|bautura|cana|ceai
+🍶	539	sake|bar|beverage|bottle|cup|drink|restaurant|alcool|bautura|cana|ceasca|sticla
+🍾	242	bottle|popping|cork|bar|drink|sticla|careia|ii|sare|dopul|bautura|dop|sampanie|sarbatoare
+🍷	255	wine|glass|alcohol|bar|beverage|booze|club|drink|drinking|drinks|restaurant|pahar|vin|alcool|baut|bautura
+🍸	402	cocktail|glass|alcohol|bar|booze|club|drink|drinking|drinks|mad|martini|men|pahar|alcool|bautura|bauturi
+🍹	398	tropical|drink|alcohol|bar|booze|club|cocktail|drinking|drinks|drunk|mai|party|tai|tropics|bautura|tropicala|alcool|baut|bauturi|beat|exotic|petrecere
+🍺	165	beer|mug|alcohol|bar|booze|drink|drinking|drinks|octoberfest|oktoberfest|pint|stein|summer|halba|bere|alcool|bautura|german|germania
+🍻	145	clinking|beer|mugs|alcohol|bar|booze|bottoms|cheers|clink|drinking|drinks|halbe|bere|ciocnite|alcool|baut|bautura|bauturi|ciocnit|halba|noroc|pana|fund
+🥂	237	clinking|glasses|celebrate|clink|drink|glass|pahare|ciocnite|bautura|ciocnit|noroc|pahar|sarbatoare|sarbatorire|sarbatorit
+🥃	394	tumbler|glass|liquor|scotch|shot|whiskey|whisky|pahar|lichior|spirtoase|tarie
+🫗	1467	pouring|liquid|accident|drink|empty|glass|oops|pour|spill|water|lichid|turnat|bautura|gol|pahar|varsa
+🥤	552	cup|straw|drink|juice|malt|soda|soft|water|pahar|pai|apa|bautura|racoritoare|fresh|sifon|suc
+🧋	1467	bubble|tea|boba|food|milk|pearl|ceai|perle|bautura|lapte|mancare|taiwan|tapioca
+🧃	1467	beverage|box|juice|straw|sweet|cutie|bautura|suc|dulce|pai
+🧉	1467	mate|drink|bautura|yerba
+🧊	1467	ice|cold|cube|iceberg|cub|gheata|aisberg|bautura|inghetat|rece|sloi
+🥢	900	chopsticks|hashi|jeotgarak|kuaizi|betisoare|japoneze|bete|sushi|betigase|mancat
+🍽️	499	fork|knife|plate|cooking|dinner|eat|furculita|cutit|farfurie|gatit|mancare|mancat|tacamuri
+🍴	358	fork|knife|breakfast|breaky|cooking|cutlery|delicious|dinner|eat|feed|food|hungry|lunch|restaurant|yum|yummy|furculita|cutit|cina|foame|gatit|gustare|hrana|mancare|masa|mi|e|mic|dejun|pap|tacamuri
+🥄	906	spoon|eat|tableware|lingura|mancare|tacamuri
+🔪	298	kitchen|knife|chef|cooking|hocho|tool|weapon|cutit|bucatarie|arma|bucatar|gatit|instrument|unealta
+🫙	1467	jar|condiment|container|empty|nothing|sauce|store|borcan|depozitare|gol|recipient|sos
+🏺	1174	amphora|aquarius|cooking|drink|jug|tool|weapon|zodiac|amfora|baut|gatit|horoscop|ulcior|urcior|varsator|vas|vaza|zodie
+# Activity
+🎃	592	jack|lantern|celebration|halloween|pumpkin|dovleac|felinar|bostan|fata|lanterna|lumanare|sarbatoare
+🎄	750	christmas|tree|celebration|brad|craciun|pom|sarbatoare
+🎆	382	fireworks|boom|celebration|entertainment|yolo|artificii|bum|cer|divertisment|sarbatoare
+🎇	492	sparkler|boom|celebration|fireworks|sparkle|foc|bengal|artificii|petrecere|sarbatoare|scantei
+🧨	1467	firecracker|dynamite|explosive|fire|fireworks|light|pop|popping|spark|petarda|artificii|bum|dinamita|explozibil|exploziv|foc|lumina|pocnet|pocnitoare|scanteie
+✨	37	sparkles|magic|sparkle|star|stelute|luminite|magie|scantei|sclipici|stea|steluta|stralucire
+🎈	135	balloon|birthday|celebrate|celebration|balon|aer|festiv|petrecere|sarbatoare|zi|nastere
+🎉	33	party|popper|awesome|birthday|celebrate|celebration|excited|hooray|tada|woohoo|tun|confetti|aniversare|bravo|con|confeti|entuziasm|entuziasmat|felicitari|petrecere|sarbatoare|super|zi|nastere
+🎊	103	confetti|ball|celebrate|celebration|party|woohoo|minge|aniversare|confeti|petrecere|sarbatoare
+🎋	638	tanabata|tree|banner|celebration|japanese|copac|japonez|japonia|sarbatoare|steag
+🎍	1010	pine|decoration|bamboo|celebration|japanese|plant|decoratiune|japoneza|pin|bambus|decor|japonez|planta|sarbatoare
+🎎	802	japanese|dolls|celebration|doll|festival|papusi|japoneze|japonez|japonia|papusa|sarbatoare
+🎏	579	carp|streamer|celebration|crap|decorativ|vant|sarbatoare
+🎐	878	wind|chime|bell|celebration|clopotei|vant|clopotel
+🎑	1029	moon|viewing|ceremony|celebration|ceremonia|lunii|ceremonie|luna|sarbatoare
+🧧	1467	red|envelope|gift|good|hongbao|lai|luck|money|see|plic|rosu|bani|cadou|dar|noroc
+🎀	164	ribbon|celebration|funda|aniversare|festiv|fundita|panglica|sarbatoare
+🎁	132	wrapped|gift|birthday|bow|box|celebration|christmas|present|surprise|cadou|impachetat|aniversare|craciun|cutie|funda|fundita|petrecere|sarbatoare|surpriza|zi|nastere
+🎗️	438	reminder|ribbon|celebration|panglica|memoriam|comemorare|sustinere
+🎟️	679	admission|tickets|ticket|bilete|intrare|acces|bilet|tichet
+🎫	598	ticket|admission|stub|bilet|cotor|intrare|tichet
+🎖️	725	military|medal|award|celebration|medalie|militara|decoratie|onoare|premiu|sarbatoare
+🏆	130	trophy|champion|champs|prize|slay|sport|victory|win|winning|trofeu|campion|campionii|cupa|premiu|victorie
+🏅	563	sports|medal|award|gold|winner|medalie|sportiva|aur|castigator|invingator|performanta|premiu|sport
+🥇	345	1st|place|medal|first|gold|medalie|locul|i|aur|intai|primul|loc
+🥈	837	2nd|place|medal|second|silver|medalie|locul|ii|doilea|argint|doi
+🥉	885	3rd|place|medal|bronze|third|medalie|locul|iii|treilea|bronz|trei
+⚽	127	soccer|ball|football|futbol|sport|minge|fotbal
+⚾	297	baseball|ball|sport|minge
+🥎	1467	softball|ball|glove|sports|underarm|baseball|manusa|minge|oina|sport|subrat
+🏀	246	basketball|ball|hoop|sport|baschet|cos|minge
+🏐	658	volleyball|ball|game|volei|joc|mana|meci|minge|sport
+🏈	513	american|football|ball|bowl|sport|super|fotbal|balon|oval|minge
+🏉	807	rugby|football|ball|sport|balon|oval|fotbal|minge
+🎾	594	tennis|ball|racquet|sport|tenis|minge|racheta
+🥏	1467	flying|disc|ultimate|zburator|frisbee
+🎳	1014	bowling|ball|game|sport|strike|bila|joc|minge|popice
+🏏	664	cricket|game|ball|bat|crichet|bata|joc|meci|minge|sport
+🏑	1094	field|hockey|ball|game|stick|hochei|camp|crosa|gazon|meci|minge|sport
+🏒	737	ice|hockey|game|puck|stick|hochei|gheata|crosa|puc|meci|sport
+🥍	1467	lacrosse|ball|goal|sports|stick|bat|crosa|gol|minge|plasa|poarta|sport
+🏓	990	ping|pong|ball|bat|game|paddle|pingpong|table|tennis|joc|minge|paleta|sport|tenis|masa
+🏸	1111	badminton|birdie|game|racquet|shuttlecock|fluturas|racheta|sport
+🥊	431	boxing|glove|manusa|box|manusi|pugilism|sport
+🥋	696	martial|arts|uniform|judo|karate|taekwondo|costum|arte|martiale|sport|uniforma
+🥅	864	goal|net|plasa|portii|gol|poarta|sport
+⛳	569	flag|hole|golf|sport|steag|gaura|joc
+⛸️	1055	ice|skate|skating|patina|gheata|patinaj|patinoar
+🎣	577	fishing|pole|entertainment|fish|sport|undita|agrement|pescuit|peste
+🤿	1467	diving|mask|scuba|snorkeling|masca|scufundari|scufundare|tub|respirat
+🎽	1117	running|shirt|athletics|sash|tricou|alegare|alergare|alergari|atletism|maiou|sport
+🎿	1276	skis|ski|snow|sport|schiuri|nea|omat|partie|schi|zapada
+🛷	1381	sled|luge|sledge|sleigh|snow|toboggan|sanie|nea|omat|partie|sanius|saniuta|zapada
+🥌	1332	curling|stone|game|rock|piatra|joc|sport
+🎯	251	bullseye|bull|dart|direct|entertainment|game|hit|target|fix|tinta|aruncare|centru|darts|divertisment|reusita
+🪀	1467	yo|fluctuate|toy|fluctua|jucarie|yoyo
+🪁	1467	kite|fly|soar|zmeu|inalta|plana|pluti|zbura
+🔫	272	water|pistol|gun|handgun|revolver|tool|weapon|apa|arma|foc|pistolet
+🎱	625	pool|8|ball|8ball|billiard|eight|game|biliard|bila|gaura|joc|opt
+🔮	400	crystal|ball|fairy|fairytale|fantasy|fortune|future|magic|tale|tool|glob|cristal|ghici|basm|fantezie|instrument|magie|noroc|poveste|soarta|viitor
+🪄	1467	magic|wand|magician|witch|wizard|bagheta|magica|magie|scamatorie|vraja|vrajitoare|vrajitor|vrajitorie
+🎮	414	video|game|controller|entertainment|joc|divertisment|playstation
+🕹️	950	joystick|game|video|videogame|joc|maneta
+🎰	922	slot|machine|casino|gamble|gambling|game|slots|jocuri|mecanice|cazinou|joc|noroc|maneta|pacanele
+🎲	575	game|die|dice|entertainment|zar|divertisment|joc|noroc
+🧩	1467	puzzle|piece|clue|interlocking|jigsaw|piesa|componenta|indiciu|joc|logica|mozaic|potrivire
+🧸	1467	teddy|bear|plaything|plush|stuffed|toy|ursulet|plus|jucarie|urs
+🪅	1467	pinata|candy|celebrate|celebration|cinco|festive|mayo|party|pinada|bomboane|mexican|petrecere|sarbatoare|sarbatorire
+🪩	1467	mirror|ball|dance|disco|glitter|party|glob|oglinzi|dans|petrecere|sclipici|stralucire
+🪆	1467	nesting|dolls|babooshka|baboushka|babushka|doll|matryoshka|russia|matrioska|jucarie|lemn|papusa|ruseasca|rusesc|rusia
+♠️	378	spade|suit|card|game|pica|carti|inima|neagra|joc|negru
+♥️	13	heart|suit|card|emotion|game|hearts|cupa|carti|dragoste|inima|rosie|iubire|joc|rosu
+♦️	399	diamond|suit|card|game|caro|carou|carti|joc|romb
+♣️	470	club|suit|card|clubs|game|trefla|carti|joc
+♟️	1467	chess|pawn|dupe|expendable|pion|sah|consumabil|sacrificiu
+🃏	815	joker|card|game|wildcard|carte|carti|joc|pacalici
+🀄	869	mahjong|red|dragon|game|rosu|joc
+🎴	1160	flower|playing|cards|card|game|japanese|carti|joc|flori|carte|japoneza|august|floare|japonia
+🎭	520	performing|arts|actor|actress|art|entertainment|mask|theater|theatre|thespian|arte|interpretative|actrita|arta|divertisment|masca|masti|shakespeare|spectacol|teatru
+🖼️	866	framed|picture|art|frame|museum|painting|tablou|inramat|arta|muzeu|pictura|rama
+🎨	473	artist|palette|art|artsy|arty|colorful|creative|entertainment|museum|painter|painting|paleta|pictor|arta|artistic|colorat|creativ|culori|desen|divertisment|muzeu|pictura
+🧵	1467	thread|needle|sewing|spool|string|ata|ac|cusut|bobina|coarda|croitorie|fir|mosor
+🪡	1467	sewing|needle|embroidery|sew|stitches|sutures|tailoring|thread|ac|cusut|ata|activitate|broderie|croitorie
+🧶	1467	yarn|ball|crochet|knit|fir|textil|croseta|crosetat|ghem|impletit|lana|tricot|tricota|tricotat
+🪢	1467	knot|cord|rope|tangled|tie|twine|twist|nod|ata|fir|franghie|incurcatura|infinit|lega|sfoara
+# Travel & Places
+🌍	324	globe|showing|europe|africa|earth|world|europa|glob|pamantesc|globul|lume|pamant|planeta|terra
+🌎	277	globe|showing|americas|earth|world|americile|glob|americi|pamantesc|lume|pamant|planeta|terra
+🌏	403	globe|showing|asia|australia|earth|world|glob|pamantesc|globul|lume|pamant|planeta|terra
+🌐	497	globe|meridians|earth|internet|web|world|worldwide|glob|meridiane|meridianele|pamantesc|lume|pamant
+🗺️	825	world|map|harta|lumii|lume
+🗾	1027	map|japan|harta|japoniei|japonia
+🧭	1467	compass|direction|magnetic|navigation|orienteering|busola|compas|directie|navigatie|orientare|pol
+🏔️	913	snow|capped|mountain|cold|varf|munte|inzapezit|culme|frig|versant|zapada
+⛰️	788	mountain|munte|masiv|pisc|stanca|varf
+🛘	9999	landslide|avalanche|danger|disaster|earthquake|mountain|mudslide|rocks|alunecare|teren|avalansa|caderi|pietre|cutremur|dezastru|munte|pericol|stanci
+🌋	600	volcano|eruption|mountain|nature|vulcan|eruptie|lava|munte|natura
+🗻	714	mount|fuji|mountain|nature|muntele|munte|natura
+🏕️	944	camping|merge|cortul|cort
+🏖️	462	beach|umbrella|umbrela|plaja|apa
+🏜️	980	desert|nisip
+🏝️	508	desert|island|insula|pustie|pustiu
+🏞️	987	national|park|parc|rezervatie|naturala
+🏟️	732	stadium|stadion|arena|public|sport
+🏛️	1024	classical|building|cladire|clasica|antic|arhitectura|clasic|stil
+🏗️	984	building|construction|crane|cladire|constructie|macara|santier
+🧱	1467	brick|bricks|clay|mortar|wall|caramida|argila|caramizi|perete|zid|zidarie
+🪨	1467	rock|boulder|heavy|solid|stone|tough|piatra|bolovan|greu|roca|stanca|tare
+🪵	1467	wood|log|lumber|timber|lemn|bustean|buturuga|cherestea|masa|lemnoasa
+🛖	1467	hut|home|house|roundhouse|shelter|yurt|coliba|adapost|casa|casuta|cocioaba|iurta|loc
+🏘️	955	houses|house|case|cartier|casa|constructie
+🏚️	1116	derelict|house|home|casa|parasita|abandon|abandonata|parasit
+🏠	368	house|building|country|heart|home|ranch|settle|simple|suburban|suburbia|where|casa|acasa|dulce|tara|pamant|cladire|locuinta|suburbie
+🏡	490	house|garden|building|country|heart|home|ranch|settle|simple|suburban|suburbia|where|casa|gradina|acasa|curte|dulce|tara|cladire|locuinta|suburbie|verdeata
+🏢	908	office|building|city|cubical|job|cladire|birouri|bloc|corporatisti|munca|slujba
+🏣	1126	japanese|post|office|building|oficiu|postal|japonez|cladire|japonia|posta|japoneza
+🏤	1143	post|office|building|european|oficiu|postal|cladire|europa|posta
+🏥	655	hospital|building|doctor|medicine|spital|cladire|medic|medicina|sanatate
+🏦	1043	bank|building|banca|cladire
+🏨	949	hotel|building|cazare|cladire
+🏩	586	love|hotel|building|dragoste|cazare|cladire|iubire
+🏪	1119	convenience|store|24|building|hours|magazin|non|stop|ore|cladire|mic|cartier|mixt|nonstop|program|supermarket
+🏫	830	school|building|scoala|cladire|educatie|invatamant
+🏬	1146	department|store|building|magazin|universal|cladire|etaj|general|mare|raioane
+🏭	1173	factory|building|fabrica|cladire|productie|uzina
+🏯	960	japanese|castle|building|castel|japonez|cladire|japonia
+🏰	698	castle|building|european|castel|cladire|europa
+💒	601	wedding|chapel|hitched|nuptials|romance|nunta|biserica|capela|ceremonie|nuptiala|inima|religie|romantic
+🗼	724	tokyo|tower|turnul|tokio|turn
+🗽	662	statue|liberty|new|ny|nyc|york|statuia|libertatii|libertate|statuie
+⛪	800	church|bless|chapel|christian|cross|religion|biserica|binecuvantare|capela|cladire|crestin|crestinism|cruce|religie|rugaciune
+🕌	672	mosque|islam|masjid|muslim|religion|moschee|cult|musulman|religie
+🛕	1467	hindu|temple|templu|hindus|cladire|hinduism
+🕍	1284	synagogue|jew|jewish|judaism|religion|temple|sinagoga|cult|evreiesc|evreu|iudaism|iudeic|religie|templu
+⛩️	713	shinto|shrine|religion|altar|cult|religie|sanctuar|templu
+🕋	526	kaaba|hajj|islam|muslim|religion|umrah|lacas|cult|islamic|musulman|religie
+⛲	1077	fountain|fantana|arteziana|apa
+⛺	957	tent|camping|cort|merge|cortul
+🌁	1179	foggy|fog|incetosat|ceata|meteo|vreme
+🌃	446	night|stars|star|noapte|instelata|oras|stele
+🏙️	972	cityscape|city|peisaj|urban|cladiri|oras|orizont|citadin|zgarie|nori
+🌄	593	sunrise|over|mountains|morning|sun|rasarit|dupa|munti|dimineata|munte|soare
+🌅	528	sunrise|morning|nature|sun|rasarit|dimineata|natura|soare
+🌆	946	cityscape|at|dusk|building|city|evening|landscape|sun|sunset|peisaj|urban|apus|cladire|cladiri|inserare|oras|panorama|urbana|seara|soare|zgarie|nori
+🌇	806	sunset|building|dusk|sun|apus|amurg|cladire|cladiri|crepuscul|inserare|soare
+🌉	962	bridge|at|night|pod|luminat|noaptea|lumina|noapte
+♨️	300	hot|springs|hotsprings|steaming|izvoare|termale|aburi|apa|caldura|fierbinte|izvor|termal
+🎠	843	carousel|horse|entertainment|calut|carusel|cal|distractie|divertisment
+🛝	1467	playground|slide|amusement|park|play|playing|sliding|theme|tobogan|joaca|parc|distractii|tematic
+🎡	730	ferris|wheel|amusement|park|theme|roata|mare|balci|carnaval|distractie|parc|distractii|tematic
+🎢	901	roller|coaster|amusement|park|theme|montagne|russe|adrenalina|parc|distractie|distractii
+💈	909	barber|pole|cut|fresh|haircut|shave|semn|frizerie|barbier|barbierit|culoare|indicator|ras|stalp|tuns|tunsoare
+🎪	743	circus|tent|cort|circ
+🚂	571	locomotive|caboose|engine|railway|steam|train|trains|travel|locomotiva|aburi|calatorie|cale|ferata|motor|transport|tren
+🚃	617	railway|car|electric|train|tram|travel|trolleybus|vagon|feroviar|sina|tramvai|transport|troleibuz|troleu
+🚄	841	high|speed|train|railway|shinkansen|tren|mare|viteza|cale|ferata
+🚅	865	bullet|train|high|speed|nose|railway|shinkansen|travel|tren|mare|viteza|varf|aerodinamic|cale|ferata
+🚆	1163	train|arrived|choo|railway|tren|cale|ferata|sine|sosire|sosit
+🚇	1084	metro|subway|travel|metrou|calatorie|tren|tunel
+🚈	1233	light|rail|arrived|monorail|railway|tren|usor|cale|ferata|monorai|sina|sine|sosire|sosit
+🚉	1127	station|railway|train|gara|cale|ferata|halta|statie|tren
+🚊	1232	tram|trolleybus|tramvai|transport|troleibuz|troleu
+🚝	1268	monorail|vehicle|monorai|monosina|tren|vehicul
+🚞	1208	mountain|railway|car|trip|cale|ferata|montana|calatorie|excursie|munte|sina|vagon
+🚋	1081	tram|car|bus|trolley|trolleybus|vagon|tramvai|autobuz|troleibuz|troleu
+🚌	653	bus|school|vehicle|autobuz|scoala|transport|vehicul
+🚍	1110	oncoming|bus|cars|autobuz|se|apropie|autoturism|autovehicul|masini|sosire|vehicul
+🚎	1184	trolleybus|bus|tram|trolley|troleibuz|autobuz|tramvai|transport|comun|troleu|vehicul
+🚐	1062	minibus|bus|drive|van|vehicle|microbuz|autobuz|condus|furgoneta|sofat|transport|vehicul
+🚑	632	ambulance|emergency|vehicle|ambulanta|urgenta|vehicul
+🚒	657	fire|engine|truck|masina|pompieri|incendiu|vehicul
+🚓	607	police|car|5|0|cops|patrol|masina|politie|autovehicul|garda|militie|patrula
+🚔	668	oncoming|police|car|masina|politie|se|apropie|autovehicul|sosire
+🚕	826	taxi|cab|cabbie|car|drive|vehicle|yellow|autovehicul|masina|galben|taximetrie|taximetrist
+🚖	1048	oncoming|taxi|cab|cabbie|cars|drove|hail|yellow|se|apropie|apropiere|autovehicul|condus|masina|sofat|galben|taximetrie|taximetrist|uber
+🚗	294	automobile|car|driving|vehicle|automobil|condus|masina|sofat|vehicul
+🚘	517	oncoming|automobile|car|cars|drove|vehicle|automobil|se|apropie|conduce|condus|masina|masini|sofat|sosire|vehicul
+🚙	589	sport|utility|vehicle|car|drive|recreational|sportutility|vehicul|calatorie|calatorii|jeep|masina|suv|vacanta
+🛻	1467	pickup|truck|automobile|car|flatbed|pick|up|transportation|camioneta|automobil|camion|masina|papuc|transport
+🚚	762	delivery|truck|car|drive|vehicle|camion|marfa|condus|livrare|sofat|vehicul
+🚛	905	articulated|lorry|car|drive|move|semi|truck|vehicle|camion|articulat|condus|sofat|vehicul
+🚜	968	tractor|vehicle|agricultura|vehicul
+🏎️	721	racing|car|zoom|masina|curse|cursa|intrecere
+🏍️	574	motorcycle|racing|motocicleta|curse|motor|transport
+🛵	863	motor|scooter|scuter|motocicleta|motoreta|motoscuter
+🦽	1467	manual|wheelchair|accessibility|scaun|rotile|accesibilitate|rulant|transport
+🦼	1467	motorized|wheelchair|accessibility|scaun|rotile|motorizat|accesibilitate|electric|rulant|transport
+🛺	1467	auto|rickshaw|tuk|autoricsa|transport
+🚲	544	bicycle|bike|class|cycle|cycling|cyclist|gang|ride|spin|spinning|bicicleta|bicla|ciclism|ciclist|vehicul
+🛴	1047	kick|scooter|trotineta|scuter
+🛹	1467	skateboard|board|skate|skater|wheels|placa|roti|sport
+🛼	1467	roller|skate|blades|skates|sport|patina|rotile|calatorii|patinaj|patinat
+🚏	1280	bus|stop|busstop|statie|autobuz|oprire
+🛣️	1142	motorway|highway|road|autostrada|autovehicule|drum|sosea
+🛤️	1240	railway|track|train|cale|ferata|sina|sine|tren
+🛢️	1005	oil|drum|butoi|combustibil|petrol
+⛽	780	fuel|pump|diesel|fuelpump|gas|gasoline|station|pompa|combustibil|alimentare|benzina|benzinarie
+🛞	1467	wheel|car|circle|tire|turn|vehicle|roata|anvelopa|cauciuc|cerc|invarti
+🚨	160	police|car|light|alarm|alert|beacon|emergency|revolving|siren|girofar|politie|alerta|far|lumina|masina|semnal|luminos|sirena|sirene|urgenta
+🚥	1102	horizontal|traffic|light|intersection|signal|stop|stoplight|semafor|orizontal|intersectie|lumini|semnal|trafic
+🚦	915	vertical|traffic|light|drove|intersection|signal|stop|stoplight|semafor|condus|intersectie|semnal|sofat|trafic
+🛑	349	stop|sign|octagonal|semnul|indicator|octogon|oprire|semn
+🚧	861	construction|barrier|santier|bariera|constructie|indicator
+⚓	559	anchor|ship|tool|ancora|ancorare|instrument|nava|vapor|vas
+🛟	1467	ring|buoy|float|life|lifesaver|preserver|rescue|safety|save|saver|swim|colac|salvare|pluta|pluti|plutire|siguranta
+⛵	784	sailboat|boat|resort|sailing|sea|yacht|barca|panze|iaht|navigatie|statiune
+🛶	1195	canoe|boat|barca
+🚤	697	speedboat|billionaire|boat|lake|luxury|millionaire|summer|travel|barca|viteza|motor|calatorie|iaht|lac|lux|miliardar|milionar|salupa|vara
+🛳️	997	passenger|ship|vas|pasageri|croaziera|nava|vapor
+⛴️	1130	ferry|boat|passenger|feribot|ambarcatiune|nava|pasageri|transport|vapor
+🛥️	1177	motor|boat|motorboat|barca|iaht|motonava|salupa|vapor|viteza
+🚢	701	ship|boat|passenger|travel|vapor|calatorie|maritim|nava|naval|navigatie|pasageri|vas
+✈️	163	airplane|aeroplane|fly|flying|jet|plane|travel|avion|aeronava|calatorie|voiaj|zbor
+🛩️	813	small|airplane|aeroplane|plane|aeronava|mica|avion|mici|dimensiuni|mic|usor
+🛫	613	airplane|departure|aeroplane|check|departures|plane|plecare|avion|aeronava|calatorie|decolare|imbarcare|plecari
+🛬	982	airplane|arrival|aeroplane|arrivals|arriving|landing|plane|sosire|avion|aeronava|aterizare|pista|sosiri
+🪂	1467	parachute|hang|glide|parasail|skydive|parasuta|deltaplanorism|parasailing|parasutism|salt|sport
+💺	1075	seat|chair|loc|mijloc|transport|liber|scaun
+🚁	873	helicopter|copter|roflcopter|travel|vehicle|elicopter|calatorie|elice|vehicul|zbor
+🚟	1313	suspension|railway|cale|ferata|suspendata|cabluri|sine
+🚠	1324	mountain|cableway|cable|gondola|lift|ski|telecabina|montana|cablu|munte|schi|telegondola|transport
+🚡	1224	aerial|tramway|cable|car|gondola|ropeway|tramvai|aerian|cablu|telecabina|telegondola|transport
+🛰️	1050	satellite|space|satelit|cosmos|spatiu
+🚀	199	rocket|launch|rockets|space|travel|racheta|calatorie|cosmos|lansare|rachete|spatiu
+🛸	897	flying|saucer|aliens|extra|terrestrial|ufo|farfurie|zburatoare|extraterestrii|extraterestru|ozn
+🛎️	930	bellhop|bell|hotel|sonerie|receptie|clopotel
+🧳	1467	luggage|bag|packing|roller|suitcase|travel|bagaj|calatorie|geamantan|geanta|voiaj|impachetare|impachetat|troler|valiza
+⌛	887	hourglass|done|sand|time|timer|clepsidra|nisipul|scurs|cronometru|nisip|temporizator|timp
+⏳	618	hourglass|not|done|flowing|hours|sand|timer|waiting|yolo|clepsidra|nisip|se|scurge|asteptare|curge|nisipul|cronometru|curgere|ore|temporizator|timp
+⌚	599	watch|clock|time|ceas|mana|timp
+⏰	322	alarm|clock|hours|hrs|late|time|waiting|ceas|desteptator|alarma|asteptare|ora|tarziu
+⏱️	611	stopwatch|clock|time|cronometru|ceas|ora|timp
+⏲️	1085	timer|clock|temporizator|ceas|cronometru
+🕰️	989	mantelpiece|clock|time|ceas|etajera|semineu|ora|timp
+🕛	1069	twelve|o'clock|12|00|clock|time|ora|douasprezece|fix|amiaza|ceas|doispe|doisprezece|miezul|noptii|timp
+🕧	1355	twelve|thirty|12|30|clock|time|ora|douasprezece|jumatate|ceas|doisprezece|treizeci|jumate
+🕐	1148	one|o'clock|1|00|clock|time|ora|unu|fix|13|ceas
+🕜	1345	one|thirty|1|30|clock|time|ora|unu|jumatate|13|ceas|jumate|treizeci
+🕑	1168	two|o'clock|2|00|clock|time|ora|doua|fix|14|ceas
+🕝	1342	two|thirty|2|30|clock|time|ora|doua|jumatate|14|ceas|treizeci|jumate
+🕒	1079	three|o'clock|3|00|clock|time|ora|trei|fix|15|ceas
+🕞	1382	three|thirty|3|30|clock|time|ora|trei|jumatate|15|ceas|jumate|treizeci
+🕓	1206	four|o'clock|4|00|clock|time|ora|patru|fix|16|ceas
+🕟	1325	four|thirty|30|4|clock|time|ora|patru|jumatate|16|ceas|jumate|treizeci
+🕔	1262	five|o'clock|5|00|clock|time|ora|cinci|fix|17|ceas
+🕠	1301	five|thirty|30|5|clock|time|ora|cinci|jumatate|17|ceas|treizeci|jumate|timp
+🕕	1225	six|o'clock|6|00|clock|time|ora|sase|fix|18|ceas|timp
+🕡	1357	six|thirty|30|6|clock|ora|sase|jumatate|18|ceas|jumate|timp|treizeci
+🕖	1242	seven|o'clock|0|7|00|clock|ora|sapte|fix|19|ceas
+🕢	1344	seven|thirty|30|7|clock|ora|sapte|jumatate|19|ceas|jumate|treizeci|timp
+🕗	1236	eight|o'clock|8|00|clock|time|ora|opt|fix|20|ceas|timp
+🕣	1360	eight|thirty|30|8|clock|time|ora|opt|jumatate|20|ceas|jumate|treizeci|timp
+🕘	1231	nine|o'clock|9|00|clock|time|ora|noua|fix|21|ceas
+🕤	1348	nine|thirty|30|9|clock|time|ora|noua|jumatate|21|ceas|jumate|treizeci|timp
+🕙	1250	ten|o'clock|0|10|00|clock|ora|zece|fix|22|ceas
+🕥	1370	ten|thirty|10|30|clock|time|ora|zece|jumatate|22|ceas|jumate|timp|treizeci
+🕚	1273	eleven|o'clock|11|00|clock|time|ora|unsprezece|fix|23|ceas
+🕦	1343	eleven|thirty|11|30|clock|time|ora|unsprezece|jumatate|23|ceas|unspe|jumate|treizeci
+🌑	667	new|moon|dark|space|luna|noua|intunecat|intuneric|spatiu
+🌒	888	waxing|crescent|moon|dreams|space|luna|concava|crestere|crescatoare|semiluna|spatiu|vise
+🌓	961	first|quarter|moon|space|luna|primul|patrar|spatiu|unu
+🌔	971	waxing|gibbous|moon|space|luna|convexa|crestere|crescatoare|semiluna|spatiu
+🌕	519	full|moon|space|luna|plina|lumina|plin|rotund|spatiu
+🌖	1046	waning|gibbous|moon|space|luna|convexa|descrestere|descrescatoare|semiluna|spatiu
+🌗	1012	last|quarter|moon|space|luna|ultimul|patrar|patru|spatiu
+🌘	998	waning|crescent|moon|space|luna|concava|descrestere|crescatoare|semiluna|spatiu
+🌙	241	crescent|moon|ramadan|space|semiluna|crestere|islam|luna|crescatoare|spatiu
+🌚	179	new|moon|face|space|luna|noua|fata|intuneric|rotunda|spatiu
+🌛	457	first|quarter|moon|face|space|luna|fata|primul|patrar|spatiu|unu
+🌜	619	last|quarter|moon|face|dreams|luna|ultimul|patrar|fata|patru|vise
+🌡️	877	thermometer|weather|termometru|mercur|meteo|temperatura|vreme
+☀️	75	sun|bright|rays|space|sunny|weather|soare|insorit|lumina|luminos|meteo|raze|spatiu|stralucitor|vreme
+🌝	312	full|moon|face|bright|luna|plina|fata
+🌞	134	sun|face|beach|bright|day|heat|shine|sunny|sunshine|weather|soare|fata|caldura|insorit|luminos|meteo|plaja|raze|vreme|frumoasa|zi|insorita
+🪐	1467	ringed|planet|saturn|saturnine|planeta|inele|saturnian|spatiu
+⭐	92	star|astronomy|medium|stars|white|stea|astronomie|stele|steluta
+🌟	85	glowing|star|glittery|glow|night|shining|sparkle|win|stea|stralucitoare|noapte|sclipici|sclipicios|sclipitor|stralucire|victorie
+🌠	325	shooting|star|falling|night|space|stea|cazatoare|cadere|cer|cometa|meteor|noapte|spatiu
+🌌	448	milky|way|space|calea|lactee|constelatie|spatiu|stele
+☁️	328	cloud|weather|nor|innorat|meteo|norisor|vreme
+⛅	564	sun|behind|cloud|cloudy|weather|soare|nori|innorat|meteo|nor|vreme
+⛈️	536	cloud|lightning|rain|thunder|thunderstorm|nor|fulger|ploaie|furtuna|poaie|soare|trasnet|tunet|vreme
+🌤️	533	sun|behind|small|cloud|weather|soare|dupa|nor|mic|meteo|vreme
+🌥️	848	sun|behind|large|cloud|weather|soare|dupa|nor|mare|innorat|meteo|vreme
+🌦️	932	sun|behind|rain|cloud|weather|soare|dupa|nor|ploaie|meteo|norisor|vreme
+🌧️	283	cloud|rain|weather|nor|ploaie|meteo|norisor|vreme
+🌨️	702	cloud|snow|cold|weather|nor|ninsoare|fulgi|vreme|zapada
+🌩️	817	cloud|lightning|weather|nor|fulger|vreme
+🌪️	479	tornado|cloud|weather|whirlwind|tornada|meteo|nor|vant|vartej|vreme
+🌫️	766	fog|cloud|weather|ceata|meteo|nor|vreme
+🌬️	556	wind|face|blow|cloud|fata|sufland|vant|nor|sufla|suflare|suflu
+🌀	279	cyclone|dizzy|hurricane|twister|typhoon|weather|ciclon|ameteala|ametit|meteo|taifun|tornada|uragan|vartej|vortex|vreme
+🌈	94	rainbow|gay|genderqueer|glbt|glbtq|lesbian|lgbt|lgbtq|lgbtqia|nature|pride|queer|rain|trans|transgender|weather|curcubeu|cer|culori|homosexual|lesbiane|natura|transsexual|vreme
+🌂	767	closed|umbrella|clothing|rain|umbrela|inchisa|accesoriu|ploaie|strans
+☂️	650	umbrella|clothing|rain|umbrela|accesoriu|deschis|ploaie
+☔	240	umbrella|rain|drops|clothing|drop|weather|umbrela|picaturi|ploaie|meteo|stropi|stopi|vreme
+⛱️	829	umbrella|ground|rain|sun|umbrela|sol|ploaie|soare
+⚡	133	high|voltage|danger|electric|electricity|lightning|nature|thunder|thunderbolt|zap|inalta|tensiune|curent|electricitate|fulger|natura|pericol|tunet|voltaj|mare
+❄️	211	snowflake|cold|snow|weather|fulg|nea|frig|ger|meteo|omat|rece|vreme|zapada
+☃️	527	snowman|cold|man|snow|om|zapada|frig|ger|nea|omat
+⛄	610	snowman|without|snow|cold|man|om|zapada|frig|ger
+☄️	386	comet|space|cometa|spatiu
+🔥	14	fire|af|burn|flame|hot|lit|litaf|tool|foc|arde|arsura|caldura|fierbinte|flacara|flama|lumina
+💧	204	droplet|cold|comic|drop|nature|sad|sweat|tear|water|weather|picatura|apa|banda|desenata|benzi|desenate|desene|lacrima|lichid|natura|rece|transpiratie|trist|tristete|vreme
+🌊	200	water|wave|nature|ocean|surf|surfer|surfing|val|apa|mare|natura
+# Objects
+👓	511	glasses|clothing|eye|eyeglasses|eyewear|ochelari|soare|vedere|ochi
+🕶️	677	sunglasses|dark|eye|eyewear|glasses|ochelari|soare|intunecat|ochi|protectie
+🥽	1467	goggles|dive|eye|protection|scuba|swimming|welding|ochelari|protectie|inot|protectia|vederii|oculara|schi|scufundari|sudura
+🥼	1467	lab|coat|clothes|doctor|dr|experiment|jacket|scientist|white|halat|laborator|camasa|haina|alb|imbracaminte|medic|om|stiinta
+🦺	1467	safety|vest|emergency|vesta|siguranta|imbracaminte|reflectorizant|urgenta|reflectorizanta
+👔	622	necktie|clothing|employed|serious|shirt|tie|cravata|angajat|birou|camasa|haine|imbracaminte|munca|seriozitate
+👕	690	t|shirt|blue|casual|clothes|clothing|collar|dressed|shopping|tshirt|weekend|tricou|albastru|cumparaturi|haine|imbracaminte|polo
+👖	809	jeans|blue|casual|clothes|clothing|denim|dressed|pants|shopping|trousers|weekend|blugi|albastru|cumparaturi|haine|imbracaminte|jeansi|pantalon|pantaloni
+🧣	1170	scarf|bundle|cold|neck|up|esarfa|frig|fular|gat|ger|infofolit
+🧤	1031	gloves|hand|manusi|mana|manusa
+🧥	1193	coat|brr|bundle|cold|jacket|up|palton|frig|geaca|ger|haina|infofolit|jacheta|pardesiu
+🧦	1026	socks|stocking|sosete|ciorapi
+👗	623	dress|clothes|clothing|dressed|fancy|shopping|rochie|cumparaturi|dama|elegant|haine|imbracaminte
+👘	910	kimono|clothing|comfortable|chimono|comod|haine|imbracaminte|japonez|japonia|traditional
+🥻	1467	sari|clothing|dress|imbracaminte|rochie
+🩱	1467	one|piece|swimsuit|bathing|suit|costum|inot|intreg|baie|dres|imbracaminte
+🩲	1467	briefs|bathing|one|piece|suit|swimsuit|underwear|slip|chilot|chiloti|costum|baie|imbracaminte|lenjerie
+🩳	1467	shorts|bathing|pants|suit|swimsuit|underwear|sort|boxeri|costum|baie|imbracaminte|lenjerie|slip
+👙	422	bikini|bathing|beach|clothing|pool|suit|swim|costum|baie|feminin|haine|imbracaminte|inot|piscina|plaja|soare
+👚	926	woman's|clothes|blouse|clothing|collar|dress|dressed|lady|shirt|shopping|woman|haine|dama|bluza|camasa|cumparaturi|femeie|feminin|guler|imbracaminte
+🪭	1467	folding|hand|fan|clack|clap|cool|cooling|dance|flirt|flutter|hot|shy|eventai|pliabil|canicula|dans|evantai|falfait|racire|racorire|timiditate
+👛	761	purse|clothes|clothing|coin|dress|fancy|handbag|shopping|poseta|accesorii|accesoriu|cumparaturi|elegant|feminin|geanta|haine|imbracaminte|monede
+👜	954	handbag|bag|clothes|clothing|dress|lady|purse|shopping|geanta|mana|accesoriu|cumparaturi|dama|feminin|haine|imbracaminte|poseta
+👝	1197	clutch|bag|clothes|clothing|dress|handbag|pouch|purse|gentuta|accesoriu|geanta|haine|imbracaminte|poseta
+🛍️	720	shopping|bags|bag|hotel|sacose|cumparaturi|plasa|plase|punga|transport
+🎒	881	backpack|backpacking|bag|bookbag|education|rucksack|satchel|school|rucsac|drumetie|educatie|geanta|ghiozdan|rechizite|scoala|transport
+🩴	1467	thong|sandal|beach|flip|flop|sandals|shoe|thongs|zori|slap|incaltaminte|obiect|papuci|plaja|sandale|slapi
+👞	785	man's|shoe|brown|clothes|clothing|feet|foot|kick|man|shoes|shopping|pantof|barbatesc|barbat|haine|imbracaminte|incaltaminte|maro|masculin|pantofi|picioare|picior|sut
+👟	604	running|shoe|athletic|clothes|clothing|fast|kick|shoes|shopping|sneaker|tennis|pantof|sport|adidasi|alergare|atletic|atletism|imbracaminte|incaltaminte|masculin|pantofi|rapid|repede|sut|tenisi
+🥾	1467	hiking|boot|backpacking|brown|camping|outdoors|shoe|bocanc|cizma|cizme|maro|drumetie|expeditie|gheata|aer|liber|incaltaminte|pantof
+🥿	1467	flat|shoe|ballet|comfy|flats|slip|slipper|pantof|toc|balerin|balerini|balet|cipici|confortabil|incaltaminte|mocasin|pantofi|papuc|talpici
+👠	440	high|heeled|shoe|clothes|clothing|dress|fashion|heel|heels|shoes|shopping|stiletto|woman|pantof|toc|cumparaturi|dama|eleganta|femeie|feminin|haine|incaltaminte|moda|pantofi|rochie|inalt|tocuri
+👡	927	woman's|sandal|clothing|shoe|woman|sanda|dama|caldura|femeie|feminin|incaltaminte|pantof|pantofi|sandale
+🩰	1467	ballet|shoes|dance|pantofi|balet|dans|incaltaminte|poante
+👢	797	woman's|boot|clothes|clothing|dress|shoe|shoes|shopping|woman|cizma|dama|cumparaturi|femeie|feminin|incaltaminte|pantof|pantofi
+🪮	1467	hair|pick|afro|comb|groom|pieptene|dinti|lungi|cret|par
+👑	119	crown|clothing|family|king|medieval|queen|royal|royalty|win|coroana|evul|mediu|familie|regala|imbracaminte|incoronat|invingator|regal|regalitate|rege|regina
+👒	747	woman's|hat|clothes|clothing|garden|hats|party|woman|palarie|dama|accesorii|femeie|feminin|haine|imbracaminte|panglica
+🎩	484	top|hat|clothes|clothing|fancy|formal|magic|tophat|joben|accesorii|eleganta|haine|imbracaminte|magie|palarie|patru|ace
+🎓	351	graduation|cap|celebration|clothing|education|hat|scholar|tichie|absolvent|absolvire|educatie|festiv|invatamant|palarie|sarbatorire|student
+🧢	405	billed|cap|baseball|bent|dad|hat|sapca|cozoroc
+🪖	1467	military|helmet|army|soldier|war|warrior|casca|militara|armata|luptator|militar|razboi|soldat
+⛑️	1115	rescue|worker's|helmet|aid|cross|face|hat|casca|pompier|salvator|ajutor|cruce|fata|prim
+📿	765	prayer|beads|clothing|necklace|religion|matanii|imbracaminte|lant|margele|meditatie|religie|rugaciune
+💄	439	lipstick|cosmetics|date|makeup|ruj|cosmetice|farduri|intalnire|machiaj|buze
+💍	235	ring|diamond|engaged|engagement|married|romance|shiny|sparkling|wedding|inel|briliant|casatorie|diamant|logodna|nunta|romantic|scanteietor|stralucitor
+💎	175	gem|stone|diamond|engagement|jewel|money|romance|wedding|piatra|pretioasa|bani|bijuterie|casatorie|diamant|logodna|nestemata|nunta|romantic|valoare
+🔇	1064	muted|speaker|mute|quiet|silent|sound|difuzor|sunet|dezactivat|liniste|mut|oprit|silentios|sonor|taiat
+🔈	988	speaker|low|volume|soft|sound|volum|scazut|difuzorului|boxa|dat|incet|difuzor|sunet|slab|mic
+🔉	965	speaker|medium|volume|sound|volum|mediu|difuzorului|difuzor|activat|pornit|sunet
+🔊	302	speaker|high|volume|loud|music|sound|volum|ridicat|difuzorului|dat|tare|difuzor|sunet|puternic|galagie|muzica|mare
+📢	268	loudspeaker|address|communication|loud|public|sound|portavoce|comunicare|difuzare|difuzor|mesaj|sunet
+📣	236	megaphone|cheering|sound|megafon|difuzare|difuzor|galerie|sunet
+📯	953	postal|horn|post|corn|goarna|posta|trambita|trompeta
+🔔	299	bell|break|church|sound|clopotel|biserica|clopot|pauza|sonerie|sunet
+🔕	969	bell|slash|forbidden|mute|no|not|prohibited|quiet|silent|sound|clopotel|taiat|clopot|dezactivat|interzis|liniste|mut|nu|oprit|silentios|sonerie|dezactivata|sunet
+🎼	229	musical|score|music|note|partitura|cheia|sol|cheie|muzica|nota|muzicala|portativ
+🎵	120	musical|note|music|sound|nota|muzicala|muzica|sunet
+🎶	58	musical|notes|music|note|sound|muzicale|muzica|nota|sunet
+🎙️	390	studio|microphone|mic|music|microfon|muzica
+🎚️	1020	level|slider|music|glisor|nivel|ajustare|volum|muzica
+🎛️	1072	control|knobs|music|butoane|volum|muzica|reglaj|reglare
+🎤	208	microphone|karaoke|mic|music|sing|sound|microfon|cantec|muzica|sunet|voce
+🎧	243	headphone|earbud|sound|casca|audio|extraauriculara|intraauriculara|casti|sunet
+📻	551	radio|entertainment|tbt|video|divertisment
+🎷	661	saxophone|instrument|music|sax|saxofon|jazz|muzica
+🪗	1467	accordion|box|concertina|instrument|music|squeeze|squeezebox|acordeon|armonica|burduf|muzica
+🎸	271	guitar|instrument|music|strat|chitara|muzical|muzica
+🎹	486	musical|keyboard|instrument|music|piano|claviatura|muzicala|clape|muzical|muzica|pian
+🎺	596	trumpet|instrument|music|trompeta|muzica
+🪊	9999	trombone|brass|instrument|jazz|music|sad|slide|trombon|alamuri|culisa|muzica|suflat|trist
+🎻	408	violin|instrument|music|vioara|muzical|muzica
+🪕	1467	banjo|music|stringed|coarde|corzi|instrument|muzica|strune
+🥁	461	drum|drumsticks|music|toba|bete|muzica
+🪘	1467	long|drum|beat|conga|instrument|rhythm|toba|inalta|bataie|muzica|ritm
+🪇	1467	maracas|cha|dance|instrument|music|party|percussion|rattle|shake|shaker|muzica|percutie|scuturat|zornait
+🪈	1467	flute|band|fife|flautist|instrument|marching|music|orchestra|piccolo|pipe|recorder|woodwind|flaut|fluier|suflat|lemn|muzica|tub
+🪉	1467	harp|cupid|instrument|love|music|orchestra|harpa|cupidon|dragoste|muzica
+📱	239	mobile|phone|cell|communication|telephone|telefon|mobil|celular|comunicare|dispozitiv|mobilitate
+📲	252	mobile|phone|arrow|build|call|cell|communication|receive|telephone|telefon|mobil|sageata|celular|comunicare|dispozitiv|primire|primit|receptie|receptiona
+☎️	203	telephone|phone|telefon|fix
+📞	321	telephone|receiver|communication|phone|voip|receptor|telefon|comunicare
+📟	1255	pager|communication|comunicare|dispozitiv
+📠	1083	fax|machine|communication|echipament|comunicare|dispozitiv
+🔋	804	battery|baterie|energie
+🪫	1467	low|battery|drained|electronic|energy|power|baterie|slaba|cosumata|energie|scazuta
+🔌	791	electric|plug|electricity|fisa|electrica|electricitate|priza|stecher
+💻	454	laptop|computer|office|pc|personal|birou|calculator|notebook|portabil
+🖥️	733	desktop|computer|monitor|birou|calculator
+🖨️	1295	printer|computer|imprimanta|calculator|imprimare|printa|tiparire
+⌨️	1190	keyboard|computer|tastatura|calculator|taste
+🖱️	1155	computer|mouse|maus|calculator|dispozitiv|periferic
+🖲️	1303	trackball|computer|calculator|dispozitiv|periferic
+💽	1182	computer|disk|minidisk|optical|disc|calculator|cd|date|minidisc|optic|stocare|unitate|optica
+💾	1264	floppy|disk|computer|discheta|calculator|stocare
+💿	654	optical|disk|blu|ray|cd|computer|dvd|calculator|compact|date|disc|optic|unitate|optica
+📀	831	dvd|blu|ray|cd|computer|disk|optical|calculator|disc|optic
+🧮	1467	abacus|calculation|calculator|abac|calcul|calcule|numaratoare|socotitoare
+🎥	282	movie|camera|bollywood|cinema|film|hollywood|record|aparat|filmat|filma|video|profesionala|profesionista|filmare|inregistrare
+🎞️	742	film|frames|cinema|movie|pelicula|cadre|cinematograf|cliseu|negative|rola
+📽️	562	film|projector|cinema|movie|video|proiector|cinematograf|imagini
+🎬	389	clapper|board|action|movie|clacheta|actiune|film|filmare|motor
+📺	261	television|tv|video|televizor
+📷	269	camera|photo|selfie|snap|tbt|trip|video|foto|aparat|fotografiat|calatorie|excursie|fotografie|poza
+📸	225	camera|flash|video|foto|blit|aparat|fotografiat|fotografie
+📹	620	video|camera|camcorder|tbt|amator|filmare
+📼	1070	videocassette|old|school|tape|vcr|vhs|video|caseta|moda|veche|vintage
+🔍	731	magnifying|glass|tilted|left|lab|pointing|science|search|tool|lupa|inclinata|stanga|cautare|instrument|laborator|orientata|marire|sticla|stiinta|unealta
+🔎	682	magnifying|glass|tilted|right|contact|lab|pointing|science|search|tool|lupa|inclinata|dreapta|cautare|instrument|laborator|orientata|marire|sticla|stiinta|unealta
+🕯️	546	candle|light|lumanare|flacara|lumina
+💡	221	light|bulb|comic|electric|idea|bec|banda|desenata|benzi|desenate|desene|electricitate|idee|lumina
+🔦	994	flashlight|electric|light|tool|torch|lanterna|baterie|instrument|lumina
+🏮	846	red|paper|lantern|bar|light|restaurant|felinar|hartie|rosie|lampion|lumina|rosu
+🪔	1467	diya|lamp|light|oil|lampa|ulei
+📔	1165	notebook|decorative|cover|book|decorated|education|school|writing|caiet|coperta|decorativa|carnet|carte|decoratiune|educatie|invatamant|notite|scoala|scriere|scris
+📕	746	closed|book|education|carte|inchisa|educatie|inchis|invatamant
+📖	444	open|book|education|fantasy|knowledge|library|novels|reading|carte|deschisa|biblioteca|citit|cunoastere|cunostiinte|deschis|educatie|facultate|invatamant|roman|scoala
+📗	976	green|book|education|fantasy|library|reading|carte|verde|biblioteca|citit|educatie|facultate|invatamant|scoala
+📘	975	blue|book|education|fantasy|library|reading|carte|albastra|biblioteca|citit|educatie|invatamant
+📙	1056	orange|book|education|fantasy|library|reading|carte|portocalie|biblioteca|citit|educatie|invatamant|portocaliu
+📚	289	books|book|education|fantasy|knowledge|library|novels|reading|school|study|carti|biblioteca|carte|cunostiinte|educatie|facultate|invatat|invatatura|romane|scoala|studii|studiu
+📓	1091	notebook|carnet|caiet
+📒	1035	ledger|notebook|registru|caiet|notite|carnet|date
+📃	1099	page|curl|document|paper|pagina|rulata|coala|indoita|rasucita|rulare
+📜	977	scroll|paper|pergament|hartie|rulou|scriere|sul
+📄	1017	page|facing|up|document|paper|pagina|fata|sus|coala
+📰	695	newspaper|communication|news|paper|ziar|comunicare|gazeta|hartie|presa|publicatie|stiri
+🗞️	851	rolled|up|newspaper|news|paper|ziar|rulat|gazeta|hartie|publicatie|stire|stiri|infasurat
+📑	1196	bookmark|tabs|mark|marker|marcatoare|pagini|hartie|marcaj|marcator|semn|carte
+🔖	803	bookmark|mark|semn|carte|marcator|pagina
+🏷️	876	label|tag|eticheta
+💰	154	money|bag|bank|bet|billion|cash|cost|dollar|gold|million|moneybag|paid|paying|pot|rich|win|sac|bani|banca|bogat|bogatie|castig|castigat|dolar|dolari|miliard|milion|numerar|pariu|plata|platit|pret|punga
+🪎	9999	treasure|chest|gem|gold|jewels|loot|money|prize|silver|valuables|wealth|cufar|comori|argint|aur|bani|bijuterii|bogatie|nestemate|prada|premiu|valori
+🪙	1467	coin|dollar|euro|gold|metal|money|rich|silver|treasure|moneda|argint|aur|bani|bogatie|comoara|dolar
+💴	555	yen|banknote|bank|bill|currency|money|note|bancnota|bani|cash|hartie|moneda|schimb|valuta
+💵	296	dollar|banknote|bank|bill|currency|money|note|bancnota|dolar|banca|bani|dolari|hartie|moneda|schimb|valuta
+💶	712	euro|banknote|100|bank|bill|currency|money|note|rich|bancnota|banca|bani|bogat|cash|hartie|moneda|suta|valuta
+💷	836	pound|banknote|bank|bill|billion|cash|currency|money|note|pounds|bancnota|lira|sterlina|banca|lire|sterline|bani|hartie|miliard|milion|moneda|valuta
+💸	176	money|wings|bank|banknote|bill|billion|cash|dollar|fly|million|note|pay|bani|inaripati|aripi|banca|bancnota|hartie|miliard|milion|numerar|plata|zbor
+💳	707	credit|card|bank|cash|charge|money|pay|banca|bani|bancar|numerar|plata|platit|taxa
+🧾	1467	receipt|accounting|bookkeeping|evidence|invoice|proof|chitanta|contabilitate|dovada|evidenta|evidente|factura|proces|verbal|recipisa
+💹	1151	chart|increasing|yen|bank|currency|graph|growth|market|money|rise|trend|upward|grafic|ascendent|banca|bani|crestere|sus|piata|valutara|valuta
+✉️	630	envelope|e|mail|email|letter|plic|scrisoare
+📧	899	e|mail|email|letter|corespondenta|electronic|mesaj|plic|scrisoare
+📨	948	incoming|envelope|delivering|e|mail|email|letter|receive|sent|sosire|plic|mesaj|posta|primit|receptionat|scrisoare|trimis|trimit|vine
+📩	424	envelope|arrow|communication|down|e|mail|email|letter|outgoing|send|sent|plic|sageata|comunicare|expediat|jos|mesaj|plecare|posta|primit|receptionat|scrisoare|trimis
+📤	1265	outbox|tray|box|email|letter|mail|sent|tavita|iesire|corespondenta|cutie|postala|e|expediere|mesaj|scrisoare|tava|trimise|trimitere
+📥	970	inbox|tray|box|email|letter|mail|receive|zero|tavita|intrare|corespondenta|cutie|postala|e|gol|mesaj|primire|receptionare|scrisoare
+📦	633	package|box|communication|delivery|parcel|shipping|pachet|colet|comunicare|cutie|livrare|posta|transport|vama
+📫	1230	closed|mailbox|raised|flag|communication|mail|postbox|cutie|postala|inchisa|steagul|sus|casuta|corespondenta|inchis|posta
+📪	1289	closed|mailbox|lowered|flag|mail|postbox|cutie|postala|inchisa|steagul|jos|casuta|corespondenta|inchis|posta|scrisoare
+📬	872	open|mailbox|raised|flag|mail|postbox|cutie|postala|deschisa|steagul|sus|casuta|plina|corespondenta|deschis|posta
+📭	1288	open|mailbox|lowered|flag|mail|postbox|cutie|postala|deschisa|steagul|jos|casuta|goala|corespondenta|deschis|posta
+📮	568	postbox|mail|mailbox|cutie|postala|corespondenta|posta
+🗳️	845	ballot|box|urna|votare|vot|cutie|formular
+✏️	459	pencil|creion
+✒️	715	black|nib|pen|penita|neagra|stilou
+🖋️	740	fountain|pen|stilou|cerneala|penita|rezervor
+🖊️	853	pen|ballpoint|pix|carioca|mina|pasta|stilou
+🖌️	870	paintbrush|painting|pensula|pictat|pictura
+🖍️	1054	crayon|creion|colorat|cerat
+📝	363	memo|communication|media|notes|pencil|nota|comunicare|creion|informatii|notita|scriere
+💼	918	briefcase|office|servieta|birou|documente
+📁	1164	file|folder|dosar|arhivare|fisiere|fisier
+📂	1228	open|file|folder|dosar|arhivare|deschis|director|fisiere|fisier
+🗂️	1339	card|index|dividers|separatoare|dosare|organizare
+📅	739	calendar|date|data
+📆	703	tear|off|calendar|file|detasabile
+🗒️	1187	spiral|notepad|note|pad|blocnotes|spirala|caiet|carnet|notite
+🗓️	639	spiral|calendar|pad|spirala
+📇	1378	card|index|old|rolodex|school|repertoriu|carti|vizita|fisier|rotativ|carduri|moda|veche|vintage
+📈	609	chart|increasing|data|graph|growth|right|trend|up|upward|grafic|ascendent|crestere|date|diagrama|tendinta
+📉	770	chart|decreasing|data|down|downward|graph|negative|trend|grafic|descendent|curba|negativa|diagrama|scadere|tendinta
+📊	810	bar|chart|data|graph|diagrama|bare|coloane|grafic
+📋	1095	clipboard|do|list|notes|planseta|lista|lucruri|facut|notite
+📌	191	pushpin|collage|pin|piuneza|ac|colaj|fixare|pioneza
+📍	217	round|pushpin|location|map|pin|ac|gamalie|rotunda|bold|harta|indicator|locatie|piuneza
+📎	789	paperclip|agrafa|hartie|birou
+🖇️	748	linked|paperclips|link|paperclip|agrafe|hartie|inlantuite|agrafa|birou|unite|inlantuire|unire
+📏	868	straight|ruler|angle|edge|math|straightedge|rigla|linie|margine|dreapta|masurare|matematica
+📐	1154	triangular|ruler|angle|math|rule|set|slide|triangle|echer|linie|masurare|matematica|rigla|triunghi|unghi|drept
+✂️	410	scissors|cut|cutting|paper|tool|foarfece|taia|croitorie|foarfeca|hartie|instrument|taiere
+🗃️	1389	card|file|box|cutie|indosariere|dosar|fisiere|organizare
+🗄️	1406	file|cabinet|filing|paper|fiset|arhiva|birou|dulap|indosariere|sertare
+🗑️	874	wastebasket|can|garbage|trash|waste|cos|gunoi
+🔒	675	locked|closed|lock|private|lacat|inchis|blocat|incuiat|privat|siguranta
+🔓	786	unlocked|cracked|lock|open|unlock|lacat|deschis|debloca|deblocat|deschide|descuia|descuiat|spart
+🔏	1245	locked|pen|ink|lock|nib|privacy|lacat|stilou|cerneala|confidentialitate|penita
+🔐	585	locked|key|bike|closed|lock|secure|lacat|inchis|cheie|incuiat|bicicleta|securizat|sigur|siguranta
+🔑	643	key|keys|lock|major|password|unlock|cheie|descuia|incuia|lacat|parola
+🗝️	704	old|key|clue|lock|cheie|veche|inchis|incuiat|indiciu|lacat|vechi|vechime
+🔨	507	hammer|home|improvement|repairs|tool|ciocan|bricolaj|constructii|cui|instrument|reparatii|unealta
+🪓	1467	axe|ax|chop|hatchet|split|wood|topor|despica|lemn|reteza|secure|taiat|toporisca
+⛏️	928	pick|hammer|mining|tool|tarnacop|ciocan|instrument|minerit|pamant|sapat|unealta
+⚒️	795	hammer|pick|tool|ciocan|dalta|cheie|instrument|tarnacop
+🛠️	1021	hammer|wrench|spanner|tool|ciocan|cheie|fixa|piulite|franceza|instrument|unealta
+🗡️	663	dagger|knife|weapon|pumnal|arma|cutit
+⚔️	503	crossed|swords|weapon|sabii|incrucisate|arme|batalie|incrucisare|lupta|spade
+💣	214	bomb|boom|comic|dangerous|explosion|hot|bomba|banda|desenata|benzi|desenate|bum|desen|desene|explozie|fierbinte|fitil|periculos
+🪃	1467	boomerang|rebound|repercussion|weapon|bumerang|arma|inapoi|recuperare|repercusiune|revenire
+🏹	691	bow|arrow|archer|archery|sagittarius|tool|weapon|zodiac|arc|sageata|arcas|arma|instrument|sagetator|zodie
+🛡️	674	shield|weapon|scut|arma|protectie
+🪚	1467	carpentry|saw|carpenter|cut|lumber|tool|trim|fierastrau|tamplarie|cherestea|dulgher|ferastrau|instrument|lemne|obiect|scula|taiat|taiere|tamplar|unealta
+🔧	1039	wrench|home|improvement|spanner|tool|cheie|fixa|bricolaj|piulite|franceza|instrument|piulita|reparare|reparatii
+🪛	1467	screwdriver|flathead|handy|screw|tool|surubelnita|instrument|mester|priceput|repara|scula|surub|unealta
+🔩	1158	nut|bolt|home|improvement|tool|surub|piulita|bricolaj|instrument|unealta
+⚙️	711	gear|cog|cogwheel|tool|rotita|zimtata|instrument|roata|dintata|setari|zimti
+🗜️	1391	clamp|compress|tool|vice|menghina|comprimare|instrument|stransoare|unealta
+⚖️	591	balance|scale|justice|libra|scales|tool|weight|zodiac|balanta|cantar|cantarit|dreptate|egalitate|greutate|instrument|justitie|zodie
+🦯	1467	white|cane|accessibility|blind|probing|baston|nevazatori|accesibilitate|orbi|nevazator|orb
+🔗	525	link|links|za|conexiune|lant|legatura|veriga|zale
+⛓️‍💥	1467	broken|chain|break|breaking|cuffs|freedom|lant|rupt|catuse|libertate|rupere
+⛓️	862	chains|chain|lant|lanturi|zale
+🪝	1467	hook|catch|crook|curve|ensnare|point|selling|carlig|ademenit|agatat|argument|vanzare|captura|momeala|obiect|pescuit
+🧰	1467	toolbox|box|chest|mechanic|red|tool|trusa|scule|cufar|cutie|rosie|instrument|lada|mecanic|scula|unealta|unelte
+🧲	1467	magnet|attraction|horseshoe|magnetic|negative|positive|shape|u|atractie|forma|potcoava|pozitiv|negativ
+🪜	1467	ladder|climb|rung|step|scara|obiect|treapta|urca
+🪏	1467	shovel|bury|dig|garden|hole|plant|scoop|snow|spade|lopata|cazma|excavare|groapa|sapa|sapaturi
+⚗️	1266	alembic|chemistry|tool|alambic|chimie|instrument
+🧪	1467	test|tube|chemist|chemistry|experiment|lab|science|eprubeta|chimie|chimist|farmacist|laborator|stiinta
+🧫	1467	petri|dish|bacteria|biologist|biology|culture|lab|vas|bacterie|bacterii|biolog|biologa|biologie|cultura|laborator|pipeta
+🧬	1467	dna|biologist|evolution|gene|genetics|life|adn|biolog|biologa|biologie|evolutie|evolutionism|gena|genetica|viata
+🔬	1100	microscope|experiment|lab|science|tool|microscop|cercetare|instrument|laborator|medical|stiinta
+🔭	1008	telescope|contact|extraterrestrial|science|tool|telescop|cercetare|extraterestri|extraterestru|instrument|spatiu|stele|stiinta
+📡	805	satellite|antenna|aliens|contact|dish|science|antena|satelit|comunicare|extraterestri|stiinta
+💉	276	syringe|doctor|flu|medicine|needle|shot|sick|tool|vaccination|seringa|ac|antigripal|boala|bolnav|injectie|medicament|siringa|tratament|vaccin|vaccinare
+🩸	1467	drop|blood|bleed|donation|injury|medicine|menstruation|picatura|sange|ciclu|donare|medicina|menstruatie|rana|sangerare
+💊	396	pill|doctor|drugs|medicated|medicine|pills|sick|vitamin|pastila|boala|bolnav|doctorie|doctorii|farmacie|medic|medicament|medicamente|pastile|pilula|tratament|vitamine
+🩹	1467	adhesive|bandage|leucoplast|bandaj|adeziv|plasture
+🩼	1467	crutch|aid|cane|disability|help|hurt|injured|mobility|stick|carja|accidentare|baston|dizabilitate|sprijin|sustinerea|mersului
+🩺	1467	stethoscope|doctor|heart|medicine|stetoscop|inima|medicina
+🩻	1467	x|ray|bones|doctor|medical|skeleton|skull|xray|radiografie|oase|raze|schelet
+🚪	849	door|back|closet|front|usa|dulap|intrare
+🛗	1467	elevator|accessibility|hoist|lift|accesibilitate|ascensor
+🪞	1467	mirror|makeup|reflection|reflector|speculum|oglinda|obiect|oglindire|reflectare|reflexie
+🪟	1467	window|air|frame|fresh|opening|transparent|view|fereastra|aer|proaspat|casa|deschidere|geam|obiect|rama|vedere
+🛏️	839	bed|hotel|sleep|pat|cazare|somn
+🛋️	1189	couch|lamp|hotel|canapea|lampa|lumina|veioza
+🪑	1467	chair|seat|sit|scaun|loc|mobila|mobilier|sezut|stat|jos
+🚽	793	toilet|bathroom|toaleta|baie|buda|wc
+🪠	1467	plunger|cup|force|plumber|poop|suction|toilet|pompa|aspirare|chiuveta|desfundare|instalator|obiect|desfundat|toaleta|ventuza
+🚿	670	shower|water|dus|apa
+🛁	745	bathtub|bath|cada|baie
+🪤	1467	mouse|trap|bait|cheese|lure|mousetrap|snare|cursa|soareci|ademeni|capcana|momeala
+🪒	1467	razor|sharp|shave|brici|ascutit|barbierit|lama|ras
+🧴	1467	lotion|bottle|moisturizer|shampoo|sunscreen|flacon|lotiune|anti|uv|crema|hidratanta|protectie|solara|sampon|unguent
+🧷	1467	safety|pin|diaper|punk|rock|ac|siguranta|agrafa|clama|scutec
+🧹	1467	broom|cleaning|sweeping|witch|matura|curatat|curatenie|maturat|vrajitoare|zbor
+🧺	1467	basket|farming|laundry|picnic|cos|agricultura|recolta|rufe
+🧻	1467	roll|paper|toilet|towels|sul|hartie|toaleta|igienica|prosop|rola
+🪣	1467	bucket|cask|pail|vat|galeata|caldare|obiect|recipient|vas
+🧼	1467	soap|bar|bathing|clean|cleaning|lather|soapdish|sapun|baie|clabuc|curat|curatare|curatat|curatenie|imbaiere|sapuniera|spalare|spuma
+🫧	1467	bubbles|bubble|burp|clean|floating|pearl|soap|underwater|balonase|baloane|sapun|bule|clabuci|curat|subacvatic
+🪥	1467	toothbrush|bathroom|brush|clean|dental|hygiene|teeth|toiletry|periuta|dinti|baie|curatare|dantura|dentara|dinte|igiena|obiect|periaj|periere
+🧽	1467	sponge|absorbing|cleaning|porous|soak|burete|absorbant|curatare|curatat|curatenie|poros|stoarcere
+🧯	1467	fire|extinguisher|extinguish|quench|stingator|incendiu|anti|extinctor|foc|inabusire|stinge|stingere
+🛒	772	shopping|cart|trolley|carucior|cumparaturi|cos
+🚬	356	cigarette|smoking|tigara|fum|fumat|scrum
+⚰️	684	coffin|dead|death|vampire|cosciug|inmormantare|moarte|mort|sicriu|vampir
+🪦	1467	headstone|cemetery|dead|grave|graveyard|memorial|rip|tomb|tombstone|piatra|funerara|cimitir|groapa|inmormantare|loc|veci|mormant|mort|odihneasca|se|pace|somn
+⚱️	1304	funeral|urn|ashes|death|urna|funerara|cenusa|incinerare|inmormantare|moarte
+🧿	1467	nazar|amulet|bead|blue|charm|evil|eye|talisman|amuleta|albastru|deochi|farmec|margea|margica|noroc|ochiul|magic|raului
+🪬	1467	hamsa|amulet|fatima|fortune|guide|hand|mary|miriam|palm|protect|protection|amuleta|fecioara|maria|mana|protectie
+🗿	939	moai|face|moyai|statue|stoneface|travel|statuie|calatorie|fata|piatra|insula|pastelui|voiaj
+🪧	1467	placard|card|demonstration|notice|picket|plaque|protest|sign|placarda|anunt|demonstratie|greva|pancarta|picheta|semn|tabla
+🪪	1467	identification|card|credentials|document|id|license|security|carte|identitate|act|buletin|legitimatie|permis|securitate
+# Symbols
+🏧	1132	atm|sign|automated|bank|cash|money|teller|simbol|bancomat|automat|bancar|banca|bani|indicator
+🚮	477	litter|bin|sign|litterbin|simbol|folositi|cosul|gunoi|cos|deseuri|semn|folosirea|cosului
+🚰	1118	potable|water|drinking|apa|potabila|baut|bea|hidratare|potabil
+♿	867	wheelchair|symbol|access|handicap|simbol|scaun|rotile|acces|accesibil|accesibilitate|roti|carucior
+🚹	934	men's|room|bathroom|lavatory|man|restroom|toilet|wc|toaleta|barbati|baie|closet
+🚺	726	women's|room|bathroom|lavatory|restroom|toilet|wc|woman|toaleta|femei|baie|closet
+🚻	921	restroom|bathroom|lavatory|toilet|wc|toaleta|mixta|baie|closet
+🚼	986	baby|symbol|changing|simbol|bebelus|loc|schimbatul|bebelusilor|scutece
+🚾	1107	water|closet|bathroom|lavatory|restroom|toilet|wc|baie|barbati|toaleta
+🛂	1113	passport|control|pasapoarte|granita|pasaport|verificare
+🛃	1088	customs|packing|vama|bagaj|granita|impachetare|impachetat|pachet|punct|vamal
+🛄	1144	baggage|claim|arrived|bags|case|checked|journey|packing|plane|ready|travel|trip|recuperare|bagaje|ajuns|aterizat|avion|calatorie|checkin|gata|impachetat|vacanta|valiza|valize|voiaj
+🛅	1128	left|luggage|baggage|case|locker|depozitare|bagaje|dulap|pastrare|stocare|valiza|valize
+⚠️	183	warning|caution|avertisment|atentie|avertizare
+🚸	1169	children|crossing|child|pedestrian|traffic|trecere|copii|traverseaza|pietonal|pietoni|trafic|traversa|traversare
+⛔	545	no|entry|do|fail|forbidden|not|pass|prohibited|traffic|acces|interzis|interdictie|nu|treceti|aici|se|trece|trafic
+🚫	295	prohibited|entry|forbidden|no|not|smoke|interzis|fum|interdictie|intrare|nu
+🚳	1217	no|bicycles|bicycle|bike|forbidden|not|prohibited|interzis|accesul|bicicleta|bicla|biciclete|interdictie|nu
+🚭	1038	no|smoking|forbidden|not|prohibited|smoke|fumatul|interzis|fumat|interdictie|nu|se|fumeaza
+🚯	1068	no|littering|forbidden|litter|not|prohibited|nu|aruncati|gunoi|jos|interdictie|interzis
+🚱	1279	non|potable|water|dry|drinking|prohibited|apa|nepotabila|interdictie|interzis|uscat
+🚷	1247	no|pedestrians|forbidden|not|pedestrian|prohibited|interzis|accesul|pietonilor|interdictie|nu|pietoni
+📵	1114	no|mobile|phones|cell|forbidden|not|phone|prohibited|telephone|telefoanele|sunt|interzise|celular|telefoane|interdictie|interzis|mobil|nu|telefon
+🔞	323	no|one|under|eighteen|18|age|forbidden|not|prohibited|restriction|underage|interzis|ani|interdictie|minorilor|minor|minori|nu|restrictie|varsta
+☢️	777	radioactive|sign|radioactiv|pericol|radiatii|radioactivitate|simbol
+☣️	945	biohazard|sign|risc|biologic|pericol|simbol
+⬆️	409	up|arrow|cardinal|direction|north|sageata|orientata|sus|directie|indicator|nord
+↗️	498	up|right|arrow|direction|intercardinal|northeast|sageata|orientata|dreapta|sus|directie|indicator|nord|est
+➡️	173	right|arrow|cardinal|direction|east|sageata|orientata|dreapta|directie|est|indicator|punct
+↘️	458	down|right|arrow|direction|intercardinal|southeast|sageata|orientata|dreapta|jos|directie|indicator|sud|est
+⬇️	177	down|arrow|cardinal|direction|south|sageata|orientata|jos|directie|indicator|sud
+↙️	755	down|left|arrow|direction|intercardinal|southwest|sageata|orientata|stanga|jos|directie|indicator|sud|vest
+⬅️	496	left|arrow|cardinal|direction|west|sageata|orientata|stanga|directie|indicator|vest
+↖️	1013	up|left|arrow|direction|intercardinal|northwest|sageata|orientata|stanga|sus|directie|indicator|nord|vest
+↕️	947	up|down|arrow|sageata|sus|jos|indicator
+↔️	489	left|right|arrow|sageata|dreapta|stanga|indicator
+↩️	1041	right|arrow|curving|left|sageata|dreapta|curbata|stanga|curba|indicator|intoarcere
+↪️	763	left|arrow|curving|right|sageata|stanga|curbata|dreapta|curba|indicator|intoarcere
+⤴️	783	right|arrow|curving|up|sageata|dreapta|curbata|sus|curba|indicator|indreptata
+⤵️	238	right|arrow|curving|down|sageata|dreapta|curbata|jos|curba|indicator|intoarcere
+🔃	995	clockwise|vertical|arrows|arrow|refresh|reload|sageti|verticale|sens|orar|reincarcare|orientate|sensul|acelor|ceasornic|sincronizare
+🔄	635	counterclockwise|arrows|button|again|anticlockwise|arrow|deja|refresh|rewindershins|vu|buton|sageti|sens|antiorar|invers|acelor|ceasornic|dejavu|nou|iar|inca|data|repeta|sageata
+🔙	723	back|arrow|sageata|textul|inapoi|indicator
+🔚	1002	end|arrow|sageata|textul|final|indicator
+🔛	722	arrow|mark|sageata|textul|indemn|indicator|marcaj|sa|pornim
+🔜	538	soon|arrow|brb|omw|sageata|textul|curand|indicator|drum|sunt
+🔝	267	top|arrow|homie|up|sageata|textul|sus|varf
+🛐	892	place|worship|pray|religion|lacas|cult|altar|loc|rugaciune|religie
+⚛️	1078	atom|symbol|atheist|simbol|ateu
+🕉️	768	om|hindu|religion|simbol|hindus|hindusa|religie
+✡️	736	star|david|jew|jewish|judaism|religion|steaua|lui|evreu|iudaism|religie|stea
+☸️	1152	wheel|dharma|buddhist|religion|roata|dharmei|budism|budist|religie
+☯️	710	yin|yang|difficult|lives|religion|tao|taoist|total|yinyang|dificil|religie|taoism|vieti|ying
+✝️	429	latin|cross|christ|christian|religion|cruce|latina|crestin|crestinism|cristos|hristos|religie
+☦️	1162	orthodox|cross|christian|religion|cruce|ortodoxa|crestin|crestinism|ortodoxie|religie
+☪️	936	star|crescent|islam|muslim|ramadan|religion|stea|semiluna|islamism|musulman|musulmana|religie
+☮️	616	peace|symbol|healing|peaceful|semnul|pacii|pace|pasnic|simbol|vindecare
+🕎	1222	menorah|candelabrum|candlestick|hanukkah|jewish|judaism|religion|brate|hanuca|iudaism|lumanare|noua|religie|sfesnic
+🔯	1066	dotted|six|pointed|star|fortune|jewish|judaism|stea|sase|colturi|punct|centru|evreu|iudaism|noroc
+🪯	1467	khanda|deg|fateh|khalsa|religion|sikh|sikhism|tegh|religie
+♈	919	aries|horoscope|ram|zodiac|zodia|berbec|horoscop|zodie
+♉	1036	taurus|bull|horoscope|ox|zodiac|zodia|taur|horoscop|zodie
+♊	796	gemini|horoscope|twins|zodiac|zodia|gemeni|horoscop|zodie
+♋	893	cancer|crab|horoscope|zodiac|zodia|rac|horoscop|zodie
+♌	1040	leo|horoscope|lion|zodiac|zodia|leu|horoscop|zodie
+♍	1104	virgo|horoscope|zodiac|zodia|fecioara|horoscop|zodie
+♎	1093	libra|balance|horoscope|justice|scales|zodiac|zodia|balanta|horoscop|justitie|taler|zodie
+♏	978	scorpio|horoscope|scorpion|scorpius|zodiac|zodia|horoscop|zodie
+♐	1025	sagittarius|archer|horoscope|zodiac|zodia|sagetator|arcas|horoscop|zodie
+♑	1122	capricorn|goat|horoscope|zodiac|zodia|capra|horoscop|zodie
+♒	1042	aquarius|bearer|horoscope|water|zodiac|zodia|varsator|apa|horoscop|zodie
+♓	1037	pisces|fish|horoscope|zodiac|zodia|pesti|horoscop|zodie
+⛎	1358	ophiuchus|bearer|serpent|snake|zodiac|zodia|ofiucus|sarpe|ophicus|zodie
+🔀	1211	shuffle|tracks|button|arrow|crossed|buton|redare|aleatorie|amestecare|incrucisare|sageti
+🔁	812	repeat|button|arrow|clockwise|buton|repetare|sageti|sens|orar|sensul|acelor|ceasornic
+🔂	1234	repeat|single|button|arrow|clockwise|once|buton|repetare|unica|data|sens|orar|sensul|acelor|ceasornic|unic
+▶️	172	play|button|arrow|right|triangle|buton|redare|dreapta|sageata|triunghi
+⏩	472	fast|forward|button|arrow|double|buton|derulare|rapida|inainte|repede|dublu|sageata|triunghi
+⏭️	1221	next|track|button|arrow|scene|triangle|buton|melodia|urmatoare|inainte|sageata|scena|triunghi|urmatorul
+⏯️	1199	play|or|pause|button|arrow|right|triangle|buton|redare|suspendare|bare|pauza|intrerupere|dreapta|sageata|triunghi
+◀️	488	reverse|button|arrow|left|triangle|buton|inversare|inapoi|derulare|sageata|stanga|triunghi
+⏪	1086	fast|reverse|button|arrow|double|rewind|buton|derulare|rapida|inapoi|dublu|sageata|triunghi
+⏮️	1296	last|track|button|arrow|previous|scene|triangle|buton|melodia|anterioara|cantecul|anterior|derulare|inapoi|sageata|scena|triunghi|ultima
+🔼	1096	upwards|button|arrow|red|up|buton|sus|mai|sageata|triunghi
+⏫	1125	fast|up|button|arrow|double|buton|repede|sus|mai|dublu|sageata|triunghi
+🔽	570	downwards|button|arrow|down|red|buton|jos|mai|sageata|triunghi
+⏬	608	fast|down|button|arrow|double|buton|repede|jos|mai|dublu|sageata|triunghi
+⏸️	1257	pause|button|bar|double|vertical|buton|suspendare|bare|intrerupere|pauza|doua
+⏹️	1135	stop|button|square|buton|oprire|patrat
+⏺️	1053	record|button|circle|buton|inregistrare|cerc
+⏏️	1431	eject|button|buton|ejectare
+🎦	1149	cinema|camera|film|movie|video|cinematograf|filmare|pelicula
+🔅	629	dim|button|brightness|low|buton|scadere|luminozitatii|diminuare|lumina|intunecare|luminozitate|reducere
+🔆	509	bright|button|brightness|light|buton|crestere|luminozitatii|luminozitate|lumina|luminos
+📶	1080	antenna|bars|bar|cell|communication|mobile|phone|signal|telephone|bare|semnal|antena|bara|retea|celular|comunicare|mobil|telefon
+🛜	1467	wireless|broadband|computer|connectivity|hotspot|internet|network|router|smartphone|wi|fi|wifi|wlan|banda|larga|conectivitate|fir|punct|acces|retea
+📳	1161	vibration|mode|cell|communication|mobile|phone|telephone|modul|vibrare|celular|mobil|telefon|vibratie
+📴	1153	mobile|phone|off|cell|telephone|inchidere|telefoane|celular|dezactivare|inchis|mobil|oprit|telefon
+♀️	1467	female|sign|woman|semn|feminin|femeie
+♂️	1467	male|sign|man|semn|masculin|barbat
+⚧️	1467	transgender|symbol|simbol
+✖️	423	multiply|cancel|multiplication|sign|x|inmultire|anulare|inmulti|semn|semnul|inmultirii|ingrosat
+➕	547	plus|adunare|matematica|semn
+➖	442	minus|heavy|math|sign|liniuta|mate|matematica|scadere|semn|ingrosat
+➗	1235	divide|division|heavy|math|sign|impartire|matematica|semn|semnul|impartirii|ingrosat
+🟰	1467	heavy|equals|sign|answer|equal|equality|math|semn|gros|egal|egalitate|matematica
+♾️	1467	infinity|forever|unbounded|universal|infinit|etern|nelimitat
+‼️	34	double|exclamation|mark|bangbang|punctuation|semn|dublu|exclamare|dubla|exclamatie|punctuatie
+⁉️	223	exclamation|question|mark|interrobang|punctuation|semn|exclamare|intrebare|exclamatie|punctuatie|semnul|exclamarii|intrebarii
+❓	174	red|question|mark|punctuation|semnul|intrebarii|rosu|intrebare|punctuatie|semn
+❔	749	white|question|mark|outlined|punctuation|semnul|intrebarii|alb|contur|intrebare|punctuatie|semn
+❕	464	white|exclamation|mark|outlined|punctuation|semnul|exclamarii|alb|contur|exclamare|exclamatie|punctuatie|semn
+❗	62	red|exclamation|mark|punctuation|semnul|exclamarii|exclamare|exclamatie|mirare|punctuatie|semn
+〰️	418	wavy|dash|punctuation|liniuta|ondulata|valuri|ondulat|valurit
+💱	1201	currency|exchange|bank|money|schimb|valutar|banca|bani|valuta
+💲	637	heavy|dollar|sign|billion|cash|charge|currency|million|money|pay|semnul|dolar|ingrosat|bani|miliard|milion|numerar|plata|valuta
+⚕️	1129	medical|symbol|aesculapius|medicine|staff|simbol|asclepios|esculap|medicamente|medicina|personal
+♻️	430	recycling|symbol|recycle|simbolul|reciclare|simbol
+⚜️	463	fleur|lis|knights|floare|crin|stilizata|cavaleri
+🔱	681	trident|emblem|anchor|poseidon|ship|tool|emblema|ancora|corabie|furca|instrument|maritim
+📛	773	name|badge|ecuson|nume|legitimatie
+🔰	436	japanese|symbol|beginner|chevron|green|leaf|tool|yellow|simbol|japonez|incepator|frunza|japonia|japoneza
+⭕	245	hollow|red|circle|heavy|large|cerc|rosu|gol|mare|ingrosat
+✅	93	check|mark|button|checked|checkmark|complete|completed|done|fixed|tick|buton|bifa|bifare|bifat|completat|finalizat|gata|semn|terminat
+☑️	281	check|box|ballot|checked|done|off|tick|caseta|votare|bifata|bifa|bifat|casuta|gata|vot
+✔️	98	check|mark|checked|checkmark|done|heavy|tick|bifa|ingrosata|bifat|gata|semn|bifare|terminat
+❌	136	cross|mark|cancel|multiplication|multiply|x|semnul|anulare|inchidere|inmultire
+❎	603	cross|mark|button|multiplication|multiply|square|x|buton|inmultire|patrat|semnul|inmultirii
+➰	648	curly|loop|curl|bucla|ondulata|carliont|onduleu
+➿	1033	double|curly|loop|curl|bucla|ondulata|dubla|dublu|onduleu
+〽️	914	part|alternation|mark|alternare|cantaret|marcaj|schimbare|semn
+✳️	676	eight|spoked|asterisk|asterisc|opt|colturi
+✴️	447	eight|pointed|star|stea|opt|colturi|alba
+❇️	597	sparkle|stralucire|lumina|sclipire
+©️	1467	copyright|c|drepturi|autor|drept
+®️	1467	registered|r|marca|inregistrata|inregistrat|oficial
+™️	1467	trade|mark|tm|trademark|marca|comerciala|inregistrata
+🫟	1467	splatter|drip|holi|ink|liquid|mess|paint|spill|stain|improscare|pata|stropi|varsa|vopsea
+#️⃣	1139	keycap|tasta
+*️⃣	1059	keycap|tasta
+0️⃣	516	keycap|0|tasta|zero
+1️⃣	333	keycap|1|tasta|unu
+2️⃣	367	keycap|2|tasta|doi
+3️⃣	495	keycap|3|tasta|trei
+4️⃣	646	keycap|4|tasta|patru
+5️⃣	699	keycap|5|tasta|cinci
+6️⃣	820	keycap|6|tasta|sase
+7️⃣	886	keycap|7|tasta|sapte
+8️⃣	963	keycap|8|tasta|opt
+9️⃣	929	keycap|9|tasta|noua
+🔟	1003	keycap|10|tasta
+🔠	1267	input|latin|uppercase|abcd|letters|introducere|majuscule|latine|caracter|litere|mari
+🔡	1394	input|latin|lowercase|abcd|letters|introducere|minuscule|latine|caracter|mic|latina|litere|mici|text
+🔢	1286	input|numbers|1234|introducere|numere|123|cifre
+🔣	1401	input|symbols|introducere|simboluri
+🔤	1277	input|latin|letters|abc|alphabet|introducere|litere|latine|alfabet|latina|text
+🅰️	465	button|blood|type|buton|grupa|sanguina|sange|sangvina
+🆎	1191	ab|button|blood|type|buton|grupa|sanguina|sange|sangvina
+🅱️	588	b|button|blood|type|buton|grupa|sanguina|sangvina
+🆑	1269	cl|button|buton
+🆒	855	cool|button|buton|textul|ok|tare
+🆓	1022	free|button|buton|textul|gratis|liber
+ℹ️	1004	information|i|informatii|punct|sursa
+🆔	760	id|button|identity|buton|identitate
+Ⓜ️	828	circled|m|circle|litera|intr|cerc
+🆕	688	new|button|buton|textul|nou
+🆖	1210	ng|button|buton
+🅾️	776	button|blood|type|buton|0|grupa|sanguina|sangvina
+🆗	642	ok|button|okay|buton|textul|bine
+🅿️	781	p|button|parking|buton|parcare
+🆘	359	sos|button|help|buton|s|ajutor
+🆙	832	up|button|mark|buton|textul|exclamare|sus
+🆚	769	vs|button|versus|buton|textul|contra|impotriva
+🈁	1400	japanese|here|button|katakana|buton|semnificatia|aici|japoneza|intr|patrat|japozeza|ココ
+🈂️	1351	japanese|service|charge|button|katakana|buton|semnificatia|taxa|serviciu|japoneza|japozeza|intr|patrat|サ
+🈷️	1386	japanese|monthly|amount|button|ideograph|buton|semnificatia|valoare|lunara|japoneza|ideograma|月
+🈶	1278	japanese|not|free|charge|button|ideograph|buton|semnificatia|contra|cost|japoneza|ideograma|nu|e|gratis|有
+🈯	1323	japanese|reserved|button|ideograph|buton|semnificatia|rezervat|japoneza|ideograma|指
+🉐	871	japanese|bargain|button|ideograph|buton|semnificatia|ocazie|japoneza|afacere|chilipir|ideograma
+🈹	1238	japanese|discount|button|ideograph|buton|semnificatia|reducere|japoneza|ideograma|割
+🈚	1223	japanese|free|charge|button|ideograph|buton|semnificatia|gratis|japoneza|gratuit|ideograma|無
+🈲	1159	japanese|prohibited|button|ideograph|buton|semnificatia|interzis|japoneza|ideograma|禁
+🉑	1227	japanese|acceptable|button|ideograph|buton|semnificatia|acceptabil|japoneza|ideograma|可
+🈸	1410	japanese|application|button|ideograph|buton|semnificatia|aplicare|japoneza|ideograma|申
+🈴	1243	japanese|passing|grade|button|ideograph|buton|semnificatia|nota|trecere|japoneza|ideograma|合
+🈳	1290	japanese|vacancy|button|ideograph|buton|semnificatia|locuri|libere|japoneza|disponibil|ideograma
+㊗️	468	japanese|congratulations|button|ideograph|buton|semnificatia|felicitari|japoneza|ideograma|祝
+㊙️	850	japanese|secret|button|ideograph|buton|semnificatia|japoneza|ideograma|秘
+🈺	1379	japanese|open|business|button|ideograph|buton|semnificatia|deschis|afaceri|japoneza|ideograma|営
+🈵	1044	japanese|no|vacancy|button|ideograph|buton|semnificatia|locuri|libere|japoneza|ideograma|満
+🔴	123	red|circle|geometric|cerc|rosu|bulina|rosie|figura|geometrica|forma
+🟠	1467	orange|circle|cerc|portocaliu|bulina|portocalie
+🟡	1467	yellow|circle|cerc|galben|bulina|galbena
+🟢	1467	green|circle|cerc|verde|bulina
+🔵	192	blue|circle|geometric|cerc|albastru|bulina|albastra|figura|geometrica|forma
+🟣	1467	purple|circle|cerc|violet|bulina|mov
+🟤	1467	brown|circle|cerc|maro|bulina
+⚫	248	black|circle|geometric|cerc|negru|bulina|neagra|figura|geometrica|forma
+⚪	317	white|circle|geometric|cerc|alb|bulina|alba|figura|geometrica|forma
+🟥	1467	red|square|card|penalty|patrat|rosu
+🟧	1467	orange|square|patrat|portocaliu
+🟨	1467	yellow|square|card|penalty|patrat|galben
+🟩	1467	green|square|patrat|verde
+🟦	1467	blue|square|patrat|albastru|bleu
+🟪	1467	purple|square|patrat|violet|mov
+🟫	1467	brown|square|patrat|maro
+⬛	854	black|large|square|geometric|patrat|negru|mare|figura|geometrica|forma
+⬜	1138	white|large|square|geometric|patrat|alb|mare|figura|geometrica|forma
+◼️	840	black|medium|square|geometric|patrat|negru|mediu|figura|geometrica|forma|geometrie
+◻️	1133	white|medium|square|geometric|patrat|alb|mediu|figura|geometrica|forma
+◾	756	black|medium|small|square|geometric|patrat|negru|mediu|mic|figura|geometrica|forma
+◽	923	white|medium|small|square|geometric|patrat|alb|mediu|mic|figura|geometrica|forma
+▪️	327	black|small|square|geometric|patrat|negru|mic|figura|geometrica|forma
+▫️	478	white|small|square|geometric|patrat|alb|mic|figura|geometrica|forma
+🔶	437	large|orange|diamond|geometric|romb|portocaliu|mare|diamant|figura|geometrica|forma
+🔷	341	large|blue|diamond|geometric|romb|albastru|mare|diamant|figura|geometrica|forma
+🔸	395	small|orange|diamond|geometric|romb|portocaliu|mic|diamant|figura|geometrica|forma
+🔹	343	small|blue|diamond|geometric|romb|albastru|mic|diamant|figura|geometrica|forma
+🔺	548	red|triangle|pointed|up|geometric|triunghi|rosu|varful|sus|figura|geometrica|forma|varf
+🔻	453	red|triangle|pointed|down|geometric|triunghi|rosu|varful|jos|figura|geometrica|forma|varf
+💠	467	diamond|dot|comic|geometric|romb|punct|centru|banda|desenata|benzi|desenate|desene|diamant|figura|geometrica|interior
+🔘	582	radio|button|geometric|buton|figura|geometrica|forma|rotund
+🔳	1112	white|square|button|geometric|outlined|buton|patrat|alb|cadru|contur|figura|geometrica|forma
+🔲	1060	black|square|button|geometric|buton|patrat|negru|cadru|figura|geometrica|forma
+# Flags
+🏁	290	chequered|flag|checkered|finish|flags|game|race|racing|sport|win|steag|patratele|castigator|cursa|curse|final|carouri
+🚩	231	triangular|flag|construction|golf|post|steag|triunghiular|fanion|stegulet|triunghi
+🎌	705	crossed|flags|celebration|cross|japanese|steaguri|incrucisate|incrucisare|incrucisat|japonez|japonia|sarbatorire|steag
+🏴	758	black|flag|waving|steag|negru|fluturand
+🏳️	792	white|flag|waving|steag|alb|fluturand|pace
+🏳️‍🌈	377	rainbow|flag|bisexual|gay|genderqueer|glbt|glbtq|lesbian|lgbt|lgbtq|lgbtqia|pride|queer|trans|transgender|steag|curcubeu|homosexual|lesbiana|mandrie|transgen|transsexual
+🏳️‍⚧️	1467	transgender|flag|blue|light|pink|white|steag|alb|albastru|deschis|roz
+🏴‍☠️	1467	pirate|flag|jolly|plunder|roger|treasure|steagul|piratilor|comoara|pirati|prada|steag|cap|mort
+🇦🇨	1363	flag|ascension|island|steag|insula
+🇦🇩	1336	flag|andorra|steag
+🇦🇪	565	flag|united|arab|emirates|steag|emiratele|arabe|unite
+🇦🇫	1166	flag|afghanistan|steag|afganistan
+🇦🇬	1319	flag|antigua|barbuda|steag
+🇦🇮	1316	flag|anguilla|steag
+🇦🇱	1140	flag|albania|steag
+🇦🇲	1198	flag|armenia|steag
+🇦🇴	1183	flag|angola|steag
+🇦🇶	1365	flag|antarctica|steag
+🇦🇷	348	flag|argentina|steag
+🇦🇸	1333	flag|american|samoa|steag|americana
+🇦🇹	651	flag|austria|steag
+🇦🇺	683	flag|australia|steag
+🇦🇼	1302	flag|aruba|steag
+🇦🇽	1329	flag|aland|islands|steag|insulele
+🇦🇿	1181	flag|azerbaijan|steag|azerbaidjan
+🇧🇦	1274	flag|bosnia|herzegovina|steag|hertegovina
+🇧🇧	1307	flag|barbados|steag
+🇧🇩	999	flag|bangladesh|steag
+🇧🇪	801	flag|belgium|steag|belgia
+🇧🇫	1367	flag|burkina|faso|steag
+🇧🇬	1203	flag|bulgaria|steag
+🇧🇭	1172	flag|bahrain|steag
+🇧🇮	1314	flag|burundi|steag
+🇧🇯	1218	flag|benin|steag
+🇧🇱	1464	flag|st|barthelemy|steag|saint
+🇧🇲	1340	flag|bermuda|steag
+🇧🇳	1353	flag|brunei|steag
+🇧🇴	979	flag|bolivia|steag
+🇧🇶	1453	flag|caribbean|netherlands|steag|insulele|caraibe|olandeze
+🇧🇷	213	flag|brazil|steag|brazilia
+🇧🇸	1283	flag|bahamas|steag
+🇧🇹	1407	flag|bhutan|steag
+🇧🇻	1393	flag|bouvet|island|steag|insula
+🇧🇼	1246	flag|botswana|steag
+🇧🇾	1299	flag|belarus|steag
+🇧🇿	1413	flag|belize|steag
+🇨🇦	352	flag|canada|steag
+🇨🇨	1435	flag|cocos|keeling|islands|steag|insulele
+🇨🇩	1188	flag|congo|kinshasa|steag
+🇨🇫	1436	flag|central|african|republic|steag|republica|centrafricana
+🇨🇬	1309	flag|congo|brazzaville|steag
+🇨🇭	823	flag|switzerland|steag|elvetia
+🇨🇮	952	flag|cote|d'ivoire|steag
+🇨🇰	1442	flag|cook|islands|steag|insulele
+🇨🇱	434	flag|chile|steag
+🇨🇲	1123	flag|cameroon|steag|camerun
+🇨🇳	644	flag|china|steag
+🇨🇴	391	flag|colombia|steag|columbia
+🇨🇵	1097	flag|clipperton|island|steag|insula
+🇨🇶	1467	flag|sark|steag
+🇨🇷	991	flag|costa|rica|steag
+🇨🇺	856	flag|cuba|steag
+🇨🇻	1366	flag|cape|verde|steag|capul
+🇨🇼	1398	flag|curacao|steag
+🇨🇽	1455	flag|christmas|island|steag|insula
+🇨🇾	1287	flag|cyprus|steag|cipru
+🇨🇿	1073	flag|czechia|steag|cehia
+🇩🇪	456	flag|germany|steag|germania
+🇩🇬	1467	flag|diego|garcia|steag
+🇩🇯	1417	flag|djibouti|steag
+🇩🇰	941	flag|denmark|steag|danemarca
+🇩🇲	1411	flag|dominica|steag
+🇩🇴	895	flag|dominican|republic|steag|republica|dominicana
+🇩🇿	692	flag|algeria|steag
+🇪🇦	1204	flag|ceuta|melilla|steag
+🇪🇨	659	flag|ecuador|steag
+🇪🇪	1220	flag|estonia|steag
+🇪🇬	631	flag|egypt|steag|egipt
+🇪🇭	1412	flag|western|sahara|steag|occidentala
+🇪🇷	1362	flag|eritrea|steag|eritreea
+🇪🇸	485	flag|spain|steag|spania
+🇪🇹	1317	flag|ethiopia|steag|etiopia
+🇪🇺	967	flag|european|union|steag|uniunea|europeana
+🇫🇮	1101	flag|finland|steag|finlanda
+🇫🇯	1331	flag|fiji|steag
+🇫🇰	1443	flag|falkland|islands|steag|insulele
+🇫🇲	1448	flag|micronesia|steag|micronezia
+🇫🇴	1395	flag|faroe|islands|steag|insulele|feroe
+🇫🇷	427	flag|france|steag|franta
+🇬🇦	1338	flag|gabon|steag
+🇬🇧	417	flag|united|kingdom|steag|regatul|unit
+🇬🇩	1374	flag|grenada|steag
+🇬🇪	1200	flag|georgia|steag
+🇬🇫	1415	flag|french|guiana|steag|guyana|franceza
+🇬🇬	1399	flag|guernsey|steag
+🇬🇭	912	flag|ghana|steag
+🇬🇮	1422	flag|gibraltar|steag
+🇬🇱	1438	flag|greenland|steag|groenlanda
+🇬🇲	1337	flag|gambia|steag
+🇬🇳	1175	flag|guinea|steag|guineea
+🇬🇵	1440	flag|guadeloupe|steag|guadelupa
+🇬🇶	1451	flag|equatorial|guinea|steag|guineea|ecuatoriala
+🇬🇷	764	flag|greece|steag|grecia
+🇬🇸	1467	flag|south|georgia|sandwich|islands|steag|sud|insulele
+🇬🇹	1030	flag|guatemala|steag
+🇬🇺	1392	flag|guam|steag
+🇬🇼	1352	flag|guinea|bissau|steag|guineea
+🇬🇾	1297	flag|guyana|steag
+🇭🇰	1074	flag|hong|kong|sar|china|steag|r|s
+🇭🇲	1441	flag|heard|mcdonald|islands|steag|insula|insulele
+🇭🇳	1089	flag|honduras|steag
+🇭🇷	1108	flag|croatia|steag
+🇭🇹	1156	flag|haiti|steag
+🇭🇺	1061	flag|hungary|steag|ungaria
+🇮🇨	1372	flag|canary|islands|steag|insulele|canare
+🇮🇩	669	flag|indonesia|steag|indonezia
+🇮🇪	896	flag|ireland|steag|irlanda
+🇮🇱	903	flag|israel|steag
+🇮🇲	1375	flag|isle|man|steag|insula
+🇮🇳	335	flag|india|steag
+🇮🇴	1449	flag|british|indian|ocean|territory|steag|teritoriul|britanic|oceanul
+🇮🇶	1009	flag|iraq|steag|irak
+🇮🇷	1185	flag|iran|steag
+🇮🇸	1145	flag|iceland|steag|islanda
+🇮🇹	346	flag|italy|steag|italia
+🇯🇪	1425	flag|jersey|steag
+🇯🇲	879	flag|jamaica|steag
+🇯🇴	1098	flag|jordan|steag|iordania
+🇯🇵	364	flag|japan|steag|japonia
+🇰🇪	1194	flag|kenya|steag
+🇰🇬	1364	flag|kyrgyzstan|steag|kargazstan
+🇰🇭	1285	flag|cambodia|steag|cambodgia
+🇰🇮	1456	flag|kiribati|steag
+🇰🇲	1409	flag|comoros|steag|comore
+🇰🇳	1424	flag|st|kitts|nevis|steag|saint
+🇰🇵	1368	flag|north|korea|steag|coreea|nord
+🇰🇷	475	flag|south|korea|steag|coreea|sud
+🇰🇼	1087	flag|kuwait|steag|kuweit
+🇰🇾	1430	flag|cayman|islands|steag|insulele
+🇰🇿	1294	flag|kazakhstan|steag|kazahstan
+🇱🇦	1380	flag|laos|steag
+🇱🇧	1082	flag|lebanon|steag|liban
+🇱🇨	1419	flag|st|lucia|steag|sfanta
+🇱🇮	1434	flag|liechtenstein|steag
+🇱🇰	1103	flag|sri|lanka|steag
+🇱🇷	943	flag|liberia|steag
+🇱🇸	1390	flag|lesotho|steag
+🇱🇹	1252	flag|lithuania|steag|lituania
+🇱🇺	1239	flag|luxembourg|steag|luxemburg
+🇱🇻	1249	flag|latvia|steag|letonia
+🇱🇾	1124	flag|libya|steag|libia
+🇲🇦	778	flag|morocco|steag|maroc
+🇲🇨	884	flag|monaco|steag
+🇲🇩	1371	flag|moldova|steag|republica
+🇲🇪	1305	flag|montenegro|steag|muntenegru
+🇲🇫	1377	flag|st|martin|steag|sfantul
+🇲🇬	1219	flag|madagascar|steag
+🇲🇭	1450	flag|marshall|islands|steag|insulele
+🇲🇰	1248	flag|north|macedonia|steag|nord
+🇲🇱	1178	flag|mali|steag
+🇲🇲	1270	flag|myanmar|burma|steag|birmania
+🇲🇳	1346	flag|mongolia|steag
+🇲🇴	1356	flag|macao|sar|china|steag|r|s
+🇲🇵	1454	flag|northern|mariana|islands|steag|insulele|mariane|nord
+🇲🇶	1426	flag|martinique|steag|martinica
+🇲🇷	1291	flag|mauritania|steag
+🇲🇸	1459	flag|montserrat|steag
+🇲🇹	1272	flag|malta|steag
+🇲🇺	1396	flag|mauritius|steag
+🇲🇻	1354	flag|maldives|steag|maldive
+🇲🇼	1383	flag|malawi|steag
+🇲🇽	265	flag|mexico|steag|mexic
+🇲🇾	974	flag|malaysia|steag
+🇲🇿	1349	flag|mozambique|steag|mozambic
+🇳🇦	1312	flag|namibia|steag
+🇳🇨	1462	flag|new|caledonia|steag|noua|caledonie
+🇳🇪	1281	flag|niger|steag
+🇳🇫	1445	flag|norfolk|island|steag|insula
+🇳🇬	818	flag|nigeria|steag
+🇳🇮	859	flag|nicaragua|steag
+🇳🇱	774	flag|netherlands|steag|tarile|jos
+🇳🇴	911	flag|norway|steag|norvegia
+🇳🇵	1186	flag|nepal|steag
+🇳🇷	1463	flag|nauru|steag
+🇳🇺	1457	flag|niue|steag
+🇳🇿	1109	flag|new|zealand|steag|noua|zeelanda
+🇴🇲	1263	flag|oman|steag
+🇵🇦	1105	flag|panama|steag
+🇵🇪	566	flag|peru|steag
+🇵🇫	1421	flag|french|polynesia|steag|polinezia|franceza
+🇵🇬	1397	flag|papua|new|guinea|steag|noua|guinee
+🇵🇭	514	flag|philippines|steag|filipine
+🇵🇰	491	flag|pakistan|steag
+🇵🇱	799	flag|poland|steag|polonia
+🇵🇲	1467	flag|st|pierre|miquelon|steag|saint
+🇵🇳	1444	flag|pitcairn|islands|steag|insulele
+🇵🇷	729	flag|puerto|rico|steag
+🇵🇸	1023	flag|palestinian|territories|steag|teritoriile|palestiniene
+🇵🇹	717	flag|portugal|steag|portugalia
+🇵🇼	1439	flag|palau|steag
+🇵🇾	882	flag|paraguay|steag
+🇶🇦	1018	flag|qatar|steag
+🇷🇪	1428	flag|reunion|steag
+🇷🇴	1136	flag|romania|steag
+🇷🇸	1226	flag|serbia|steag
+🇷🇺	827	flag|russia|steag|rusia
+🇷🇼	1328	flag|rwanda|steag
+🇸🇦	933	flag|saudi|arabia|steag|saudita
+🇸🇧	1446	flag|solomon|islands|steag|insulele
+🇸🇨	1423	flag|seychelles|steag
+🇸🇩	1007	flag|sudan|steag
+🇸🇪	741	flag|sweden|steag|suedia
+🇸🇬	1052	flag|singapore|steag
+🇸🇭	1460	flag|st|helena|steag|sfanta|elena
+🇸🇮	1298	flag|slovenia|steag
+🇸🇯	1458	flag|svalbard|jan|mayen|steag
+🇸🇰	1261	flag|slovakia|steag|slovacia
+🇸🇱	1311	flag|sierra|leone|steag
+🇸🇲	1416	flag|san|marino|steag
+🇸🇳	1157	flag|senegal|steag
+🇸🇴	1300	flag|somalia|steag
+🇸🇷	1403	flag|suriname|steag
+🇸🇸	1405	flag|south|sudan|steag|sudanul|sud
+🇸🇹	1437	flag|sao|tome|principe|steag
+🇸🇻	996	flag|el|salvador|steag
+🇸🇽	1408	flag|sint|maarten|steag
+🇸🇾	1106	flag|syria|steag|siria
+🇸🇿	1429	flag|eswatini|steag
+🇹🇦	1467	flag|tristan|da|cunha|steag
+🇹🇨	1418	flag|turks|caicos|islands|steag|insulele
+🇹🇩	1334	flag|chad|steag|ciad
+🇹🇫	1467	flag|french|southern|territories|steag|teritoriile|australe|antarctice|franceze
+🇹🇬	1347	flag|togo|steag
+🇹🇭	735	flag|thailand|steag|thailanda
+🇹🇯	1308	flag|tajikistan|steag|tadjikistan
+🇹🇰	1452	flag|tokelau|steag
+🇹🇱	1447	flag|timor|leste|steag
+🇹🇲	1404	flag|turkmenistan|steag
+🇹🇳	917	flag|tunisia|steag
+🇹🇴	1359	flag|tonga|steag
+🇹🇷	344	flag|turkiye|steag|turcia
+🇹🇹	1251	flag|trinidad|tobago|steag
+🇹🇻	1461	flag|tuvalu|steag
+🇹🇼	1141	flag|taiwan|steag
+🇹🇿	1229	flag|tanzania|steag
+🇺🇦	883	flag|ukraine|steag|ucraina
+🇺🇬	1241	flag|uganda|steag
+🇺🇲	716	flag|u|s|outlying|islands|steag|insulele|indepartate
+🇺🇳	1388	flag|united|nations|steag|natiunile|unite
+🇺🇸	157	flag|united|states|steag|statele|unite|americii
+🇺🇾	708	flag|uruguay|steag
+🇺🇿	1310	flag|uzbekistan|steag
+🇻🇦	1373	flag|vatican|city|steag|statul|cetatii|vaticanului
+🇻🇨	1432	flag|st|vincent|grenadines|steag|saint|grenadinele
+🇻🇪	541	flag|venezuela|steag
+🇻🇬	1433	flag|british|virgin|islands|steag|insulele|virgine|britanice
+🇻🇮	1414	flag|u|s|virgin|islands|steag|insulele|virgine|americane
+🇻🇳	1034	flag|vietnam|steag
+🇻🇺	1420	flag|vanuatu|steag
+🇼🇫	1465	flag|wallis|futuna|steag
+🇼🇸	1402	flag|samoa|steag
+🇽🇰	1315	flag|kosovo|steag
+🇾🇪	935	flag|yemen|steag
+🇾🇹	1467	flag|mayotte|steag
+🇿🇦	916	flag|south|africa|steag|sud
+🇿🇲	1306	flag|zambia|steag
+🇿🇼	1259	flag|zimbabwe|steag
+🏴󠁧󠁢󠁥󠁮󠁧󠁿	985	flag|england|steag|anglia
+🏴󠁧󠁢󠁳󠁣󠁴󠁿	1006	flag|scotland|steag|scotia
+🏴󠁧󠁢󠁷󠁬󠁳󠁿	1215	flag|wales|steag|tara|galilor

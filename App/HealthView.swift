@@ -9,6 +9,7 @@ struct HealthView: View {
         List {
             if let health {
                 Section {
+                    if let build = health.build { LabeledContent("Build", value: build) }
                     LabeledContent("Opened", value: health.opened, format: .number)
                     if let usual = health.usualStart { LabeledContent("Usual start", value: seconds(usual)) }
                     if let slowest = health.slowestStart { LabeledContent("Slowest start", value: seconds(slowest)) }
@@ -34,25 +35,18 @@ struct HealthView: View {
                         Text("Memory")
                     }
                 }
-                let lights = [2, 3].compactMap { passed in health.light(passed: passed).map { (passed, $0) } }
-                let rates = lights.compactMap { passed, light in light.rate.map { (passed, $0) } }
-                if !rates.isEmpty {
-                    Section("Light, frames a second") {
-                        ForEach(rates, id: \.0) { passed, rate in LabeledContent("With \(passed) buffers", value: "\(Int(rate.rounded()))") }
+                if let light = health.light(passed: 2) {
+                    Section("Light") {
+                        if let rate = light.rate { LabeledContent("Frames a second", value: "\(Int(rate.rounded()))") }
+                        LabeledContent("Late", value: "\(light.late) of \(light.pictures)")
                     }
                 }
-                if !lights.isEmpty {
-                    Section("Pictures of the light that came late") {
-                        ForEach(lights, id: \.0) { passed, light in
-                            LabeledContent("With \(passed) buffers", value: "\(light.late) of \(light.pictures)")
-                        }
-                    }
-                }
-                if let words = health.rereading {
-                    Section("Words read again in their sentence") {
-                        LabeledContent("Read", value: words.words, format: .number)
+                Section("Words read again in their sentence") {
+                    LabeledContent("Read", value: health.rereading?.words ?? 0, format: .number)
+                    if let words = health.rereading {
                         LabeledContent("Changed", value: words.changed, format: .number)
                         LabeledContent("Changes taken back", value: words.takenBack, format: .number)
+                        if let ahead = words.ahead { LabeledContent("Ready before the space", value: ahead, format: .number) }
                         LabeledContent("Usual time", value: "\(Int((words.usual * 1000).rounded())) ms")
                         LabeledContent("Over 50 ms", value: words.slow, format: .number)
                     }

@@ -44,6 +44,8 @@ Words are taught by keeping them, by picking them, by undoing a correction, and 
 all four are the same lesson (`Retyping.swift`, `TypingMemory.fixes`). What was refused once at a place is not put in there again.
 But not every rewriting is a lesson: our correction was wrong only when what was typed is nearer to the new word than what we wrote. A word far
 from both is a change of mind, and delete may only have been meant to delete. A refusal is made up for when the same correction stays later.
+What is left of a word while it is being changed was never typed as a word: compare with the word as it was before (`original(of:)`). And taps
+mean something only on the keys they were made on: forget them when the phone is opened, folded or turned.
 
 **A word with a digit in it is never kept**, in any field: it may be a code, a card or a phone number.
 
@@ -110,6 +112,9 @@ number of broken ones. Typing is complete without it.
 
 - Delete, right after a correction. The button in front of the words, also after more was typed (`Changes.swift`): it writes what follows
   again, at most 40 characters. Several corrections come back one by one, the last first.
+- Going back into a word of ours by tapping it: the bar has what was typed and the next best reading, never the endings of what stands before
+  the caret. Picking one is a refusal of ours and a fix, whatever kind of word ours was: it nearly always is a real one, and the rule "a real
+  word replaced was a change of mind" had swallowed the clearest lesson there is.
 - Every write that touches a correction's text forgets the correction. `UndoTests.allOfItComesBack` types slips at random, takes everything
   back, and wants the very letters that were tapped. Run it after any change to how the engine writes.
 
@@ -125,6 +130,8 @@ Nothing got better until this says so. Two halves, never mixed: one to tune with
   (count them, print them all); missing accents restored; time per letter at the 50th and 95th percentile; memory.
 - Always beside the baseline: nearest key plus Apple's spell checker (`NSSpellChecker` on the Mac, told the language).
 - `Tools/bench [report] [sentences] [suite]`, `Tools/bench try "text"`, `Tools/bench next "text"`. `Tools/words` makes the lists and the sentences.
+- `Tools/bench habits`: a simulated week, 500 words a day with 30 abbreviations said once a day. Somebody's own words show only against a
+  week of others: with 27 words in memory, nothing the bench said about them was true.
 - **iikb's constants fit its network, ours fit the pairs.** Keep them apart (`Corrector`, "With pairs"), or iikb's tests stop meaning anything.
 - After changing the lists, run the model's tests too: one that names an ambiguous word ("cat", "o să …") breaks without anything being wrong.
 - Counts from web pages know shops better than messages. Pairs from sentences in which somebody says "I" or "you" are counted apart and weigh as

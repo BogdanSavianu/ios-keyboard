@@ -37,11 +37,14 @@ public final class KeyboardView: UIView {
     private var lastTouch = 0
     private var timer: Timer?
     private var globeButton: UIControl?
+    /// Whether Apple's emoji keyboard is among the user's. Only it can put a sticker in: the panel has a button that leads to it.
+    public var offersStickers = false
     private weak var globeTarget: AnyObject?
     private var listKeyboards: Selector?
     private var leftGlobe = false
     private var elements: (shown: Shown, top: Double, keys: [KeyElement])?
     private var emoji: EmojiPanel?
+    private var searchBar: EmojiSearchBar?
     private var kept: (shown: Shown, theme: Theme)?
 
     public init(document: any TextDocument, settings: Settings) {
@@ -90,7 +93,7 @@ public final class KeyboardView: UIView {
         render()
     }
 
-    var barHeight: Double { allowsBar && pad == nil && board.showsSuggestions ? board.metrics.barHeight : 0 }
+    var barHeight: Double { board.searchesEmoji || allowsBar && pad == nil && board.showsSuggestions ? board.metrics.barHeight : 0 }
 
     private var isDark: Bool {
         switch board.settings.appearance {
@@ -169,7 +172,8 @@ public final class KeyboardView: UIView {
     // MARK: Suggestions
 
     private func showBar() {
-        bar.isHidden = barHeight == 0 || board.showsEmoji
+        showSearch()
+        bar.isHidden = barHeight == 0 || board.showsEmoji || board.searchesEmoji
         guard !bar.isHidden else { return }
         bar.frame = CGRect(x: 0, y: 0, width: bounds.width, height: barHeight)
         // The words lie on what iOS draws, not on our keys: a dark keyboard in a light app needs dark ones.
@@ -502,13 +506,14 @@ public final class KeyboardView: UIView {
     }
 
     /// Where Apple's keyboard may be split, iOS's switch to the next keyboard can end the app being typed in: iikb and Hex met it
-    /// on iOS 27.2. There the lift is not passed on, so a tap opens the list of keyboards, which is safe.
+    /// on iOS 27.2. There the lift is not passed on, so a tap opens the list of keyboards, which is safe. The button for stickers
+    /// always opens it: a tap goes to the next keyboard, which may be another than Apple's emoji.
     @objc private func globeTouched(_ button: UIControl, with event: UIEvent) {
         if let touch = event.touches(for: button)?.first {
             let isOn = button.bounds.contains(touch.location(in: button))
             if touch.phase == .began { leftGlobe = false }
             if touch.phase == .moved, !isOn { leftGlobe = true }
-            if board.posture == .openTurned, touch.phase == .ended, isOn, !leftGlobe { return }
+            if board.posture == .openTurned || button !== globeButton, touch.phase == .ended, isOn, !leftGlobe { return }
         }
         _ = globeTarget?.perform(listKeyboards, with: button, with: event)
     }
@@ -539,10 +544,7 @@ public final class KeyboardView: UIView {
         light.stop(forgets: true)
         let panel = emoji ?? EmojiPanel(history: board.emojiHistory, scale: traitCollection.displayScale)
         if emoji == nil {
-            panel.pick = { [weak self] in
-                self?.clicks()
-                self?.board.type(emoji: $0, base: $1)
-            }
+            panel.pick = { [weak self] in self?.type(emoji: $0, base: $1) }
             panel.delete = { [weak self] in
                 self?.clicks()
                 self?.board.deleteBackward()
@@ -551,11 +553,45 @@ public final class KeyboardView: UIView {
                 self?.clicks()
                 self?.board.showsEmoji = false
             }
+            panel.search = { [weak self] in
+                self?.clicks()
+                self?.board.searchEmoji(true)
+            }
+            panel.stickers.addTarget(self, action: #selector(globeTouched), for: .allTouchEvents)
+            panel.stickers.addAction(UIAction { [weak self] _ in self?.clicks() }, for: .touchDown)
             addSubview(panel)
             emoji = panel
         }
+        panel.stickers.isHidden = !offersStickers
         panel.frame = bounds
         panel.use(theme, metrics: board.metrics)
+    }
+
+    private func type(emoji: String, base: String?) {
+        clicks()
+        haptics?.press(.character(""))
+        board.type(emoji: emoji, base: base)
+    }
+
+    private func showSearch() {
+        guard board.searchesEmoji else {
+            searchBar?.removeFromSuperview()
+            searchBar = nil
+            return
+        }
+        let search = searchBar ?? EmojiSearchBar(scale: traitCollection.displayScale)
+        if searchBar == nil {
+            search.pick = { [weak self] in self?.type(emoji: $0, base: nil) }
+            search.close = { [weak self] in
+                self?.clicks()
+                self?.board.searchEmoji(false)
+            }
+            addSubview(search)
+            searchBar = search
+        }
+        search.frame = CGRect(x: 0, y: 0, width: bounds.width, height: barHeight)
+        let reads = drawsBoard || theme.isDark == panelIsDark ? theme : Theme.standard(dark: panelIsDark, accents: false)
+        search.show(board.emojiQuery, history: board.emojiHistory, theme: reads, metrics: board.metrics)
     }
 
     // MARK: VoiceOver
@@ -572,7 +608,7 @@ public final class KeyboardView: UIView {
                 elements = (shown, barHeight, keys)
             }
             let words: [Any] = bar.isHidden ? [] : ([bar.undo] + bar.slots).filter { $0.choice != nil }
-            return words + (elements?.keys ?? []) + [globeButton].compactMap { $0?.isHidden == false ? $0 : nil }
+            return words + [searchBar].compactMap(\.self) + (elements?.keys ?? []) + [globeButton].compactMap { $0?.isHidden == false ? $0 : nil }
         }
         set {}
     }
@@ -638,8 +674,6 @@ public final class KeyboardView: UIView {
         lightWatch = LightWatch()
         return (watch.pictures, watch.late, watch.quick, watch.quickTime, LightPlayer.pictures)
     }
-    /// Two save 4 MB; whether they keep up only the phone can tell. For keyboards made after this.
-    public static func passes(_ pictures: Int) { LightPlayer.pictures = pictures }
 
     /// How the light keeps up, for the log of builds made for measuring.
     public var lightReport: String {

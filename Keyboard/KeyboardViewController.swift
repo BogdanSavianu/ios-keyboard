@@ -35,10 +35,6 @@ final class KeyboardViewController: UIInputViewController {
         super.viewDidLoad()
         if !Self.hasBegun { health.note(.begun) }
         health.starting()
-        #if MEASURE
-            // Which is smooth enough on the phone, told by the health screen: three pictures of the light, or two and 4 MB less.
-            if !Self.hasBegun { KeyboardView.passes(Bool.random() ? 2 : 3) }
-        #endif
         Self.hasBegun = true
         keyboard.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(keyboard)
@@ -143,7 +139,9 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewWillLayoutSubviews() {
         super.viewWillLayoutSubviews()
-        if isShown { keyboard.showsGlobe = needsInputModeSwitchKey }
+        guard isShown else { return }
+        keyboard.showsGlobe = needsInputModeSwitchKey
+        keyboard.offersStickers = UITextInputMode.activeInputModes.contains { $0.primaryLanguage == "emoji" }
     }
 
     #if DEBUG || MEASURE

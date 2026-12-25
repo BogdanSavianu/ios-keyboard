@@ -70,6 +70,47 @@ extension ViewTests {
             }
         }
 
+        /// The emoji, and the keys looking for one: Tools/look.
+        @Test(.enabled(if: folder != nil)) func drawEmoji() throws {
+            let folder = try #require(Self.folder)
+            for (name, width, height, appearance) in [
+                ("folded-dark", 452.0, 271.0, Settings.Appearance.dark), ("folded-light", 452, 271, .light), ("open-dark", 669, 285, .dark),
+                ("turned-light", 801, 251, .light),
+            ] {
+                var settings = Settings()
+                (settings.capitalizes, settings.appearance) = (false, appearance)
+                let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first!
+                let window = UIWindow(windowScene: scene)
+                window.overrideUserInterfaceStyle = appearance == .dark ? .dark : .light
+                window.rootViewController = UIViewController()
+                window.isHidden = false
+                let view = KeyboardView(document: Nowhere(), settings: settings)
+                view.frame = CGRect(x: 0, y: 0, width: width, height: height)
+                // About what iOS draws behind a keyboard.
+                let ground = UIView(frame: view.frame)
+                ground.backgroundColor = appearance == .dark ? UIColor(white: 0.13, alpha: 1) : UIColor(red: 0.85, green: 0.86, blue: 0.88, alpha: 1)
+                ground.addSubview(view)
+                window.rootViewController!.view.addSubview(ground)
+                view.offersStickers = true
+                view.come()
+                view.layoutIfNeeded()
+                func save(_ moment: String) throws {
+                    for bar in view.subviews { (bar as? EmojiSearchBar)?.look() }
+                    view.layoutIfNeeded()
+                    CATransaction.flush()
+                    let picture = UIGraphicsImageRenderer(bounds: ground.bounds).image { _ in ground.drawHierarchy(in: ground.bounds, afterScreenUpdates: true) }
+                    try #require(picture.pngData()).write(to: URL(filePath: "\(folder)/emoji-\(name)-\(moment).png"))
+                }
+                view.board.showsEmoji = true
+                try save("all")
+                view.board.searchEmoji(true)
+                try save("search")
+                for letter in "inima" { ViewTests.tap(String(letter), in: view) }
+                try save("inima")
+                window.isHidden = true
+            }
+        }
+
         /// One press of "i", under the suggestions, a picture for each of 60 or 120 a second: Tools/film. The simulator shows only about 40 a second, so
         /// a recording of its screen says nothing about how the light flows.
         @Test(.enabled(if: ProcessInfo.processInfo.environment["FILM_DIR"] != nil)) func film() throws {

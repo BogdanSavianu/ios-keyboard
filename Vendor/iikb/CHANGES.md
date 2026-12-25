@@ -35,6 +35,9 @@ For two languages at once (all of it only where a corrector has `WordPairs`; wit
   engine; it keeps its last four answers, until the field is emptied or private.
 - `Corrector.Tuning`: the slips' costs and the margins found by `Tools/bench`, in one place.
 - `KeyFace`: the space key no longer says "iikb".
+- `Corrector.isOwn`: words that are in the lists but that this person writes far more often than anybody ("idk", "npc") are looked for as their
+  own, so a slip of one finds it. The list of them is kept until a word enters or leaves it: it was made anew after each, 38 ms with 18,000.
+- `Emoji.swift`: a search does without accents, small words and endings (`nearest`).
 
 For everybody:
 
@@ -43,7 +46,9 @@ For everybody:
   counts. `checkReplacement`: when the app took the deleting and refused the correction, what was typed is put back. Both need a `clock`.
 - `correctsOnlyWhenAsked`: with autocorrect off, a letter beside the space bar is not read as a space either.
 - `Typing/Retyping.swift` (new): a word that is deleted and written again, right away or by going back into it, teaches what it should have been,
-  and is not corrected into the same thing again. `TypingMemory.fixes` keeps it.
+  and is not corrected into the same thing again. `TypingMemory.fixes` keeps it. So does picking another word from the bar for one that was
+  finished before: for a word of ours the bar offers what was typed, and the likeliest other reading of its taps (`insteadOf`).
+- Delete held down in the panel's search stops when the search is empty. Our repeats come as one press after another, and each had begun anew.
 - `TypingMemory`: words with digits are never kept (where there are `WordPairs`), and a full memory lets a tenth go at once (`makeRoom`) instead
   of going through all 20,000 words for every new one. One test in `MemoryCodingTests` follows this.
 - `Corrector.mayOffer`: a few known words are never offered or written for another, unless they are used.

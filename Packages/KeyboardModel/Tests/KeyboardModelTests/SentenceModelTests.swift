@@ -47,6 +47,19 @@ struct SentenceModelTests {
         }
     }
 
+    /// Words that are right only with the one after them. Which of these the model is sure enough of changes when it is trained again.
+    static let choices = ["as putea ", "were going ", "its not ", "fata ta ", "as vrea ", "tara mea "]
+
+    /// How many words the model changed in each of these after `before`.
+    private func revised(after before: String) -> [Int] {
+        var time = 0.0
+        return Self.choices.map { text in
+            let board = board(Field(before))
+            board.type(text, at: &time)
+            return board.takeLog().tally.revised
+        }
+    }
+
     /// It once worked in an empty field only: after another sentence it looked at another place.
     @Test(arguments: ["da. ", "Bine. ", "salut ce faci. ", "Am zis “da”… 🙂 bine! "]) func itWorksAfterAnotherSentence(before: String) {
         let field = Field(before)
@@ -54,7 +67,7 @@ struct SentenceModelTests {
         var time = 0.0
         board.type("as vrea sa merg acasa ", at: &time)
         #expect(field.string == before + "aș vrea să merg acasă ")
-        #expect(board.takeLog().tally.revised == 1)
+        #expect(revised(after: before).contains(1))
     }
 
     /// On another thread after each letter, so that no space waits: the same words, and nothing learned or typed by it.
@@ -138,11 +151,11 @@ struct SentenceModelTests {
     }
 
     /// For Keyboard health: what it read, changed and had taken back.
-    @Test func itsWorkIsCounted() {
-        let field = Field("da. ")
-        let board = board(field)
+    @Test func itsWorkIsCounted() throws {
+        let changed = try #require(revised(after: "da. ").firstIndex(of: 1))
+        let board = board(Field("da. "))
         var time = 0.0
-        board.type("as vrea ", at: &time)
+        board.type(Self.choices[changed], at: &time)
         board.tap("delete", at: &time)
         let done = board.takeLog().tally
         #expect(done.reread == 1 && done.revised == 1 && done.revisedUndone == 1)

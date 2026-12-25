@@ -385,6 +385,11 @@ if arguments.first == "try" {
     exit(0)
 }
 
+if arguments.first == "habits" {
+    Habits.run(Array(arguments.dropFirst()))
+    exit(0)
+}
+
 // Tools/bench sentence-check FILE: the Swift reading of the sentence model beside Tools/model/reference.py's.
 if arguments.first == "sentence-check" {
     SentenceCheck.run(Array(arguments.dropFirst()))

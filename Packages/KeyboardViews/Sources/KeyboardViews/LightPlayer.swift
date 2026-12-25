@@ -37,7 +37,7 @@ final class LightPlayer {
     /// How long after the last light its pictures are let go of, in seconds.
     private static let patience = 3.0
     /// How many pictures the screen and the drawing pass to each other: 3, or 2 to save one.
-    static var pictures = 3
+    static let pictures = 2
 
     init() {
         layer.actions = ["bounds": NSNull(), "position": NSNull(), "hidden": NSNull(), "sublayers": NSNull()]

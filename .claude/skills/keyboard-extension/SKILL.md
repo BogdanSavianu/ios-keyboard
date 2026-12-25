@@ -89,6 +89,11 @@ phone, change its mark and add the date.
   gesture that calls `advanceToNextInputMode()` loses the list on a long press [Apple].
 - On the open, turned Duo, where Apple's keyboard may be split, iOS 27.2's switch to the next keyboard can end the app being typed in [iikb,
   Hex]. There we don't pass on the lift, so a tap opens the list, and never call `advanceToNextInputMode()`.
+- `UITextInputMode.activeInputModes` can be read in the extension: `primaryLanguage == "emoji"` is Apple's emoji keyboard. No keyboard can be chosen by
+  name, a tap goes to the next in the user's list: a button meant for one of them must not pass on the lift either, so that the list opens. From
+  Apple's emoji, ABC goes to Apple's letters when some are on, else back to ours [ours, simulator].
+- Stickers and Genmoji cannot be put in by a keyboard: `UITextDocumentProxy` is a `UIKeyInput`, and `insertAdaptiveImageGlyph` belongs to `UITextInput`
+  [SDK 27.3].
 
 ## Size
 

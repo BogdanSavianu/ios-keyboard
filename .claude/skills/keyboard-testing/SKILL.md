@@ -60,6 +60,10 @@ Always say which one was checked. "Works" without that means nothing.
   not before: folding turns it by itself, and taps then miss [ours].
 - A UI test can fold it: `XCUIDevice.shared.hinge?.angle = .pi` opens it, `0` closes it, and closing takes a moment.
 - Two screens: `simctl io <id> screenshot --display=1` for the outer one, `--display=3` for the inner one.
+- `agent-device` refuses taps with "the display size could not be read" when it cannot tell which screen is lit. `fold open`, then `fold closed` in
+  the same session, and they work [ours].
+- Its wallpapers take 5 GB (`data/Library/Application Support/PRBPosterExtensionDataStore`). Deleted with the simulator off, they are drawn again at the
+  next start, and the Mac is slow for minutes: only when it is not needed for a while [ours].
 - Never switch its screens' power with `simctl`: the simulator's home screen then crashes in a loop.
 - Pictures to look at after each change of layout: folded, folded and turned, open, open and turned, half open, split, each in light and
   dark, letters and numbers, English and Romanian. Look at them; a test cannot see that something is ugly.

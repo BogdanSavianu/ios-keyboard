@@ -8,12 +8,14 @@ final class HealthKeeper {
     static let shared = HealthKeeper()
 
     private let process = UUID().uuidString
+    private let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
     private var isStarted = false
     private var hasLooked = false
 
     private func change(last: Bool = false, _ change: @escaping @Sendable (inout Health) -> Void) {
-        Kept.later(last: last) {
+        Kept.later(last: last) { [build] in
             var health = Kept.health.copy() ?? .init(Health())
+            health.value.use(build: build)
             change(&health.value)
             Kept.health.write(health)
         }

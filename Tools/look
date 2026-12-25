@@ -1,6 +1,6 @@
 #!/bin/zsh
-# Draws the keyboard in many looks and moments, to look at: Tools/look <simulator id> <folder>
+# Draws the keyboard in many looks and moments, to look at: Tools/look <simulator id> <folder> [drawEmoji]
 set -eu
 cd "$(dirname "$0")/.."
 mkdir -p "$2"
-TEST_RUNNER_LOOK_DIR=$(cd "$2" && pwd) Tools/test-views "$1" -only-testing:'KeyboardTests/ViewTests/LookTests/draw()'
+TEST_RUNNER_LOOK_DIR=$(cd "$2" && pwd) Tools/test-views "$1" -only-testing:"KeyboardTests/ViewTests/LookTests/${3:-draw}()"

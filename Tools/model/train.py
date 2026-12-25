@@ -29,6 +29,8 @@ from vocab import BOS, EOS, MASK, PAD, Vocab, build, pieces  # noqa: E402
 
 BUILD = os.path.join(os.path.dirname(__file__), "../../build/model")
 WORD = re.compile(r"[\w']+")
+# In lines emitted with `joined`, "s-au" is one word.
+JOINED = re.compile(r"[\w']+(?:-[\w']+)*")
 LENGTH = 40
 READINGS = 8
 WORD_PIECES = 6
@@ -50,21 +52,37 @@ def parse(line):
     return truth, written, readings
 
 
+def spans_of(text, vocab, joined):
+    """The pieces of a text, and which of them each word is."""
+    ids, spans, before = [], [], []
+    for piece, spaced in pieces(text):
+        start = len(ids)
+        ids.extend(vocab.cut(piece, spaced))
+        if WORD.fullmatch(piece):
+            if joined and not spaced and before[-2:] == ["word", "-"]:
+                spans[-1] = (spans[-1][0], len(ids))
+            else:
+                spans.append((start, len(ids)))
+            before.append("word")
+        else:
+            before.append(piece if not spaced else " ")
+    return ids, spans
+
+
 class Example:
     """One sentence: its pieces as the keyboard wrote it, which pieces each word is, and the words that can be looked at."""
 
     def __init__(self, line, vocab):
         truth, written, readings = parse(line)
         self.ok = False
-        meant = WORD.findall(truth)
-        ids, spans = [], []
-        for piece, spaced in pieces(written):
-            start = len(ids)
-            ids.extend(vocab.cut(piece, spaced))
-            if WORD.fullmatch(piece):
-                spans.append((start, len(ids)))
-        words = WORD.findall(written)
-        if not (len(meant) == len(words) == len(spans) == len(readings)):
+        for pattern in (WORD, JOINED):
+            meant, words = pattern.findall(truth), pattern.findall(written)
+            if len(meant) == len(words) == len(readings):
+                break
+        else:
+            return
+        ids, spans = spans_of(written, vocab, pattern is JOINED)
+        if len(spans) != len(words):
             return
         self.ids, self.spans, self.ok = ids, spans, True
         self.targets = []
@@ -282,6 +300,8 @@ def train(name):
     steps = int(os.environ.get("STEPS", "40000"))
     size = int(os.environ.get("BATCH", "64"))
     rate = float(os.environ.get("RATE", "5e-5"))
+    # To teach something new later on: BEGIN=<the step it goes on from>, with a smaller RATE. The rate then rises and falls anew.
+    begin = int(os.environ.get("BEGIN", "0"))
     head = [p for n, p in model.named_parameters() if n.startswith(("mix", "weigh", "bias"))]
     body = [p for n, p in model.named_parameters() if not n.startswith(("mix", "weigh", "bias"))]
     optimizer = torch.optim.AdamW([{"params": body, "lr": rate}, {"params": head, "lr": rate * 20}], weight_decay=0.01)
@@ -290,10 +310,13 @@ def train(name):
     cuts = {}
     valid = [e for path in sorted(glob.glob(f"{BUILD}/valid/*.tsv")) for e in list(examples([path], vocab, shuffle=1))[:750]]
     print("checking on", sum(len(e.targets) for e in valid), "words", flush=True)
+    # Apostrophes and hyphens left out, told apart from the others so that the checks stay comparable.
+    left_out = [e for path in sorted(glob.glob(f"{BUILD}/valid-bare/*.tsv")) for e in list(examples([path], vocab, shuffle=1))[:750]]
 
     def rate_at(s):
         warm = 500
-        return min(1.0, (s + 1) / warm) * max(0.05, 0.5 * (1 + math.cos(math.pi * min(s, steps) / steps)))
+        done, whole = min(s, steps) - begin, steps - begin
+        return min(1.0, (done + 1) / warm) * max(0.05, 0.5 * (1 + math.cos(math.pi * done / whole)))
 
     started, seen = time.time(), 0
     while step < steps:
@@ -324,6 +347,8 @@ def train(name):
                 print(f"step {step} loss {loss.item():.3f} words/s {seen / (time.time() - started):.0f} weigh {model.weigh.data.tolist()}", flush=True)
             if step % 2000 == 0 or step == steps:
                 print("check", step, evaluate(model, valid, vocab, cuts, device), flush=True)
+                if left_out:
+                    print("left out", step, evaluate(model, left_out, vocab, cuts, device), flush=True)
                 torch.save({"model": model, "step": step, "optimizer": optimizer.state_dict()}, f"{BUILD}/{name}.pt.part")
                 os.replace(f"{BUILD}/{name}.pt.part", f"{BUILD}/{name}.pt")
             if step >= steps:

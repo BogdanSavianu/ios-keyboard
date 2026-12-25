@@ -12,7 +12,7 @@ let package = Package(
             name: "KeyboardViews",
             dependencies: [
                 "KeyboardModel", .product(name: "KeyboardCore", package: "iikb"),
-                .product(name: "KeyboardEnglish", package: "iikb"),
+                .product(name: "KeyboardWords", package: "KeyboardModel"),
             ],
             swiftSettings: [.defaultIsolation(MainActor.self)])
     ])

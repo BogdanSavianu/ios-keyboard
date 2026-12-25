@@ -71,7 +71,7 @@ import UIKit
         return CGPoint(x: frame.midX, y: view.barHeight + frame.midY)
     }
 
-    private static func tap(_ name: String, in view: KeyboardView) {
+    static func tap(_ name: String, in view: KeyboardView) {
         let finger = Finger()
         finger.at = middle(name, in: view)
         view.touchesBegan([finger], with: nil)
@@ -389,6 +389,58 @@ import UIKit
         #expect(!five.accessibilityActivate())
         #expect(field.text == before)
         window.isHidden = true
+    }
+
+    /// The keys write the search, the bar shows what was found, and a tap on one puts it in the text.
+    @Test func anEmojiIsSearchedForAndPicked() throws {
+        let field = Field()
+        let (window, view) = Self.show(field, width: 452)
+        defer { window.isHidden = true }
+        let height = view.barHeight + view.board.metrics.keysHeight
+        view.board.showsEmoji = true
+        view.board.searchEmoji(true)
+        view.layoutIfNeeded()
+        #expect(view.barHeight + view.board.metrics.keysHeight == height)
+        var times: [Double] = []
+        let bar = try #require(view.subviews.compactMap { $0 as? EmojiSearchBar }.first)
+        var drawn: [Double] = []
+        for letter in "inima" {
+            times.append(Self.time { Self.tap(String(letter), in: view) })
+            drawn.append(Self.time { bar.look(); bar.layoutIfNeeded() })
+        }
+        for (what, times) in [("a letter of an emoji search", times), ("then drawing what it found", drawn)] {
+            print("MEASURED \(what): \(times.map { String(format: "%.1f", $0) }.joined(separator: ", ")) ms")
+        }
+        #expect(field.text == "")
+        #expect(bar.found.first == "❤️")
+        bar.pick("❤️")
+        #expect(field.text == "❤️")
+        // Thumbs land a little high: right above the keys a tap is a key's.
+        #expect(!bar.point(inside: CGPoint(x: 300, y: bar.bounds.height - 3), with: nil))
+        #expect(bar.point(inside: CGPoint(x: 300, y: bar.bounds.midY), with: nil))
+        bar.close()
+        #expect(view.board.showsEmoji && view.subviews.contains { $0 is EmojiPanel } && !view.subviews.contains { $0 is EmojiSearchBar })
+        view.board.showsEmoji = false
+        Self.tap("g", in: view)
+        #expect(field.text == "❤️g")
+    }
+
+    /// Only Apple's emoji keyboard can put a sticker in. The button leads there as the globe does, and is not there without it.
+    @Test func theStickersLeadToApplesKeyboard() throws {
+        let (window, view) = Self.show(Field(), width: 452)
+        defer { window.isHidden = true }
+        for isOffered in [false, true] {
+            view.offersStickers = isOffered
+            view.board.showsEmoji = true
+            view.layoutIfNeeded()
+            let panel = try #require(view.subviews.compactMap { $0 as? EmojiPanel }.first)
+            panel.layoutIfNeeded()
+            #expect(panel.stickers.isHidden != isOffered)
+            #expect(panel.stickers.actions(forTarget: view, forControlEvent: .touchUpInside)?.isEmpty == false)
+            let middle = panel.convert(CGPoint(x: panel.stickers.frame.midX, y: panel.stickers.frame.midY), to: view)
+            if isOffered { #expect(view.hitTest(middle, with: nil) === panel.stickers) }
+            view.board.showsEmoji = false
+        }
     }
 
     @Test func onlyAnEmojiWithSkinTonesOpensThemWhenHeld() {

@@ -1,18 +1,24 @@
 import KeyboardCore
-import KeyboardEnglish
 import KeyboardModel
+import KeyboardWords
 import UIKit
 
-/// The emoji, in Apple's order, page after page to the side. Holding one offers its skin tones.
+/// The emoji, in Apple's order, page after page to the side, under a field that opens the search. Holding one offers its skin tones.
 final class EmojiPanel: UIView, UICollectionViewDataSource, UICollectionViewDelegate, UIGestureRecognizerDelegate {
     var pick: (String, String?) -> Void = { _, _ in }
     var delete: () -> Void = {}
     var close: () -> Void = {}
+    var search: () -> Void = {}
 
     private let pages: [(category: EmojiCategory, emoji: [String])]
     private let list: UICollectionView
     private let flow = UICollectionViewFlowLayout()
+    private let field = SearchField()
+    /// Leads to Apple's emoji keyboard, as the globe does.
+    let stickers = UIButton(type: .system)
     private let strip = UIStackView()
+    /// Behind the symbol of the page that is shown.
+    private let marker = UIView()
     private var tabs: [UIButton] = []
     private let letters = UIButton(type: .system)
     private let back = UIButton(type: .system)
@@ -25,7 +31,7 @@ final class EmojiPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
 
     init(history: EmojiHistory, scale: Double) {
         pictures = EmojiPictures(scale: scale)
-        pages = EmojiSearch.english.pages(history: history)
+        pages = WordLists.emoji.pages(history: history)
         flow.scrollDirection = .horizontal
         flow.minimumLineSpacing = 0
         flow.minimumInteritemSpacing = 0
@@ -42,6 +48,13 @@ final class EmojiPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
         hold.delegate = self
         list.addGestureRecognizer(hold)
 
+        field.isAccessibilityElement = true
+        field.accessibilityTraits = .searchField
+        field.accessibilityLabel = String(localized: "Search emoji")
+        field.addAction(UIAction { [weak self] _ in self?.search() }, for: .touchUpInside)
+        marker.isUserInteractionEnabled = false
+        marker.layer.cornerCurve = .continuous
+        addSubview(marker)
         strip.distribution = .fillEqually
         for (place, page) in pages.enumerated() {
             let tab = UIButton(type: .system)
@@ -58,7 +71,9 @@ final class EmojiPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
         back.accessibilityLabel = String(localized: "Delete")
         back.addTarget(self, action: #selector(deleteDown), for: .touchDown)
         back.addTarget(self, action: #selector(deleteUp), for: [.touchUpInside, .touchUpOutside, .touchCancel])
-        for part in [strip, letters, back] { addSubview(part) }
+        stickers.setImage(Self.sticker, for: .normal)
+        stickers.accessibilityLabel = String(localized: "Stickers")
+        for part in [field, stickers, strip, letters, back] { addSubview(part) }
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -68,7 +83,7 @@ final class EmojiPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
     nonisolated static func warmUp() {
         let light = UITraitCollection(userInterfaceStyle: .light)
         for name in EmojiCategory.allCases.map(symbol) + [deleteSymbol] { _ = UIImage(systemName: name, compatibleWith: light) }
-        _ = EmojiSearch.english.all.count
+        _ = WordLists.emoji.all.count
         guard let font = EmojiPictures.copyOfFont() else { return }
         _ = UIGraphicsImageRenderer(size: CGSize(width: 48, height: 48)).image { _ in
             NSAttributedString(string: "😀", attributes: [.font: font]).draw(at: .zero)
@@ -77,17 +92,44 @@ final class EmojiPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
 
     private nonisolated static let deleteSymbol = "delete.left"
 
+    /// A smile on a square with one corner coming off. Apple has no symbol for it.
+    private static let sticker = UIGraphicsImageRenderer(size: CGSize(width: 22, height: 22)).image { _ in
+        let (low, high, round, fold) = (2.0, 20.0, 5.0, 7.0)
+        let edge = UIBezierPath()
+        edge.move(to: CGPoint(x: high, y: high - fold))
+        edge.addLine(to: CGPoint(x: high, y: low + round))
+        edge.addArc(withCenter: CGPoint(x: high - round, y: low + round), radius: round, startAngle: 0, endAngle: -.pi / 2, clockwise: false)
+        edge.addArc(withCenter: CGPoint(x: low + round, y: low + round), radius: round, startAngle: -.pi / 2, endAngle: .pi, clockwise: false)
+        edge.addArc(withCenter: CGPoint(x: low + round, y: high - round), radius: round, startAngle: .pi, endAngle: .pi / 2, clockwise: false)
+        edge.addLine(to: CGPoint(x: high - fold, y: high))
+        edge.close()
+        edge.move(to: CGPoint(x: high, y: high - fold))
+        edge.addLine(to: CGPoint(x: high - fold + 2, y: high - fold))
+        edge.addQuadCurve(to: CGPoint(x: high - fold, y: high - fold + 2), controlPoint: CGPoint(x: high - fold, y: high - fold))
+        edge.addLine(to: CGPoint(x: high - fold, y: high))
+        edge.move(to: CGPoint(x: 6.8, y: 11.4))
+        edge.addQuadCurve(to: CGPoint(x: 12.6, y: 11), controlPoint: CGPoint(x: 9.8, y: 14.6))
+        edge.lineWidth = 1.6
+        edge.lineCapStyle = .round
+        edge.lineJoinStyle = .round
+        edge.stroke()
+        for x in [7.6, 13.4] { UIBezierPath(ovalIn: CGRect(x: x - 1.1, y: 6.6, width: 2.2, height: 2.2)).fill() }
+    }.withRenderingMode(.alwaysTemplate)
+
     func use(_ theme: Theme, metrics: Metrics) {
         guard theme != self.theme || metrics != self.metrics || letters.titleLabel?.font == nil || list.frame.isEmpty else {
             return
         }
         (self.theme, self.metrics) = (theme, metrics)
         letters.titleLabel?.font = Print.font(metrics.labelSize)
-        for button in [letters, back] {
+        for button in [letters, back, stickers] {
             button.tintColor = theme.sides.legend.ui
-            button.backgroundColor = theme.letters.cap.ui
+            button.backgroundColor = SearchField.ground(theme)
             button.layer.cornerRadius = metrics.cornerRadius
         }
+        field.use(theme, metrics: metrics)
+        marker.backgroundColor = SearchField.ground(theme)
+        marker.layer.cornerRadius = metrics.cornerRadius
         mark(page: currentPage)
         setNeedsLayout()
     }
@@ -100,14 +142,27 @@ final class EmojiPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
         letters.frame = CGRect(x: side, y: y, width: 58, height: bottom)
         back.frame = CGRect(x: bounds.width - side - 58, y: y, width: 58, height: bottom)
         strip.frame = CGRect(x: letters.frame.maxX + 6, y: y, width: back.frame.minX - letters.frame.maxX - 12, height: bottom)
-        list.frame = CGRect(x: 0, y: 4, width: bounds.width, height: y - 10)
-        let rows = max((list.frame.height / 46).rounded(.down), 1)
-        let size = CGSize(width: 48, height: (list.frame.height / rows).rounded(.down))
+        let sticker = stickers.isHidden ? 0 : 58.0
+        stickers.frame = CGRect(x: bounds.width - side - sticker, y: 6, width: sticker, height: SearchField.height)
+        field.frame = CGRect(
+            x: side, y: 6, width: bounds.width - 2 * side - (stickers.isHidden ? 0 : sticker + 6), height: SearchField.height)
+        let top = field.frame.maxY + 6
+        list.frame = CGRect(x: 0, y: top, width: bounds.width, height: y - 6 - top)
+        // As many as fit, spread from edge to edge.
+        let width = bounds.width - 2 * side
+        let rows = max((list.frame.height / Self.pitch).rounded(.down), 1)
+        let columns = max((width / Self.pitch).rounded(.down), 1)
+        let size = CGSize(width: width / columns, height: (list.frame.height / rows).rounded(.down))
         if flow.itemSize != size {
             flow.itemSize = size
-            flow.sectionInset = UIEdgeInsets(top: 0, left: 8, bottom: 0, right: 16)
+            flow.sectionInset = UIEdgeInsets(top: 0, left: side, bottom: 0, right: side)
         }
+        strip.layoutIfNeeded()
+        mark(page: currentPage)
     }
+
+    /// From one emoji to the next, at least.
+    private static let pitch = 41.0
 
     // MARK: Pages
 
@@ -146,7 +201,7 @@ final class EmojiPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
     private func show(page: Int) {
         guard let start = list.layoutAttributesForItem(at: IndexPath(item: 0, section: page)) else { return }
         let furthest = max(list.contentSize.width - list.bounds.width, 0)
-        list.setContentOffset(CGPoint(x: min(start.frame.minX - 8, furthest), y: 0), animated: false)
+        list.setContentOffset(CGPoint(x: min(start.frame.minX - flow.sectionInset.left, furthest), y: 0), animated: false)
         mark(page: page)
     }
 
@@ -154,6 +209,10 @@ final class EmojiPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
         for (place, tab) in tabs.enumerated() {
             tab.tintColor = theme.sides.legend.ui.withAlphaComponent(place == page ? 1 : 0.5)
         }
+        guard tabs.indices.contains(page) else { return }
+        let tab = tabs[page].frame
+        let width = min(tab.width, 44)
+        marker.frame = CGRect(x: strip.frame.minX + tab.midX - width / 2, y: strip.frame.minY, width: width, height: strip.frame.height)
     }
 
     private nonisolated static func symbol(_ category: EmojiCategory) -> String {
@@ -205,9 +264,9 @@ final class EmojiPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
         return hasTones(pages[path.section].emoji[path.item])
     }
 
-    static var everyEmoji: [String] { EmojiSearch.english.all + EmojiSearch.english.tones.values.joined() }
+    static var everyEmoji: [String] { WordLists.emoji.all + WordLists.emoji.tones.values.joined() }
 
-    func hasTones(_ emoji: String) -> Bool { EmojiSearch.english.base(of: emoji).map { EmojiSearch.english.tones[$0] != nil } ?? false }
+    func hasTones(_ emoji: String) -> Bool { WordLists.emoji.base(of: emoji).map { WordLists.emoji.tones[$0] != nil } ?? false }
 
     @objc private func held(_ gesture: UILongPressGestureRecognizer) {
         switch gesture.state {
@@ -215,7 +274,7 @@ final class EmojiPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
             let at = gesture.location(in: list)
             guard let path = list.indexPathForItem(at: at), let cell = list.cellForItem(at: path) else { return }
             let emoji = pages[path.section].emoji[path.item]
-            guard let base = EmojiSearch.english.base(of: emoji), let toned = EmojiSearch.english.tones[base] else { return }
+            guard let base = WordLists.emoji.base(of: emoji), let toned = WordLists.emoji.tones[base] else { return }
             let view = TonesView([base] + toned, theme: theme, pictures: pictures)
             let over = cell.convert(cell.bounds, to: self)
             view.place(over: over, in: bounds)
@@ -237,12 +296,19 @@ final class EmojiPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
     }
 }
 
-private final class EmojiCell: UICollectionViewCell {
+final class EmojiCell: UICollectionViewCell {
     private let picture = CALayer()
+    private let ground = CALayer()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         picture.actions = ["contents": NSNull(), "position": NSNull(), "bounds": NSNull()]
+        ground.cornerRadius = 9
+        ground.cornerCurve = .continuous
+        ground.backgroundColor = UIColor(white: 0.5, alpha: 0.3).cgColor
+        ground.actions = ["bounds": NSNull(), "position": NSNull()]
+        ground.opacity = 0
+        contentView.layer.addSublayer(ground)
         contentView.layer.addSublayer(picture)
         isAccessibilityElement = true
         accessibilityTraits = .keyboardKey
@@ -259,9 +325,19 @@ private final class EmojiCell: UICollectionViewCell {
         super.layoutSubviews()
         picture.bounds.size = CGSize(width: EmojiPictures.side, height: EmojiPictures.side)
         picture.position = CGPoint(x: bounds.midX, y: bounds.midY)
+        ground.frame = bounds.insetBy(dx: 1, dy: 1)
     }
 
-    override var isHighlighted: Bool { didSet { contentView.alpha = isHighlighted ? 0.5 : 1 } }
+    /// Seen at once, and gone softly.
+    override var isHighlighted: Bool {
+        didSet {
+            guard isHighlighted != oldValue else { return }
+            CATransaction.begin()
+            CATransaction.setAnimationDuration(isHighlighted ? 0 : 0.25)
+            ground.opacity = isHighlighted ? 1 : 0
+            CATransaction.commit()
+        }
+    }
 }
 
 private final class TonesView: UIView {

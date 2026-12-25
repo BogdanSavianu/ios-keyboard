@@ -80,7 +80,8 @@ public final class SentenceModel: @unchecked Sendable {
     }
     private var answers: [Answer] = []
     /// How often the answer was there already.
-    private(set) var foundAhead = 0
+    private var found = 0
+    var foundAhead: Int { answersLock.withLock { found } }
     var answered: Int { answersLock.withLock { answers.count } }
 
     public init?(url: URL) {
@@ -278,7 +279,8 @@ public final class SentenceModel: @unchecked Sendable {
         var ids: [Int32] = [Self.bos]
         var hidden = -1
         for piece in Self.pieces(of: sentence) {
-            if piece.isWord, piece.range.overlaps(range) || piece.range == range {
+            // All of "s-au", its hyphen too.
+            if piece.range.overlaps(range) || piece.range == range {
                 if hidden < 0 {
                     hidden = ids.count
                     ids.append(Self.mask)
@@ -294,18 +296,18 @@ public final class SentenceModel: @unchecked Sendable {
             ids = Array(ids[start..<(start + Self.length)])
             hidden -= start
         }
-        func known() -> [Double]? {
+        func known(isAhead: Bool) -> [Double]? {
             answersLock.withLock {
                 let answer = answers.last { $0.ids == ids && $0.hidden == hidden && $0.written == written && $0.readings == readings }
-                if answer != nil { foundAhead += 1 }
+                if answer != nil, isAhead { found += 1 }
                 return answer?.weights
             }
         }
-        if let weights = known() { return weights }
+        if let weights = known(isAhead: true) { return weights }
         let before = answersLock.withLock { forgotten }
         return lock.withLock {
             // It may be what the other thread was reading just now.
-            if let weights = known() { return weights }
+            if let weights = known(isAhead: false) { return weights }
             defer { scratch = [] }
             let weights = score(readings, ids: ids, hidden: hidden, written: written.lowercased())
             answersLock.withLock {

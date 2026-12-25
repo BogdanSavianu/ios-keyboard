@@ -47,10 +47,20 @@ public nonisolated final class KeyHaptics: @unchecked Sendable {
             (feel, strength) = (settings.feel, settings.feelStrength)
             guard feel != .off, strength > 0 else { return end() }
             if engine == nil { make() } else if isNew { makePlayers() }
-            do {
-                try engine?.start()
-            } catch {
-                say("not started", error)
+            begin()
+        }
+    }
+
+    /// iOS may refuse while the keyboard is still opening, so it is asked again, with an engine made anew, before anything is said.
+    private func begin(after waits: ArraySlice<Double> = [0.2, 0.6, 1.5]) {
+        do {
+            try engine?.start()
+        } catch {
+            guard let wait = waits.first else { return say("not started", error) }
+            queue.asyncAfter(deadline: .now() + wait) { [self] in
+                guard isOn, feel != .off else { return }
+                make()
+                begin(after: waits.dropFirst())
             }
         }
     }
