@@ -27,17 +27,31 @@ extension ViewTests {
 
         private static func middle(of knob: KnobView) -> CGPoint { knob.convert(knob.place, to: knob.window) }
 
-        /// From the middle of the knob, straight.
-        private static func drag(_ knob: KnobView, by way: CGVector) {
+        /// From the small knob around the large one, clockwise. - Parameter turns: whole ones.
+        private static func turn(_ knob: KnobView, by turns: Double) {
+            let (small, large) = (middle(of: knob), knob.convert(knob.large!.middle, to: knob.window))
+            let (far, begin) = (hypot(small.x - large.x, small.y - large.y), atan2(small.y - large.y, small.x - large.x))
             let finger = Finger()
-            finger.at = middle(of: knob)
+            finger.at = small
             knob.touchesBegan([finger], with: nil)
-            for _ in 0..<20 {
-                finger.at.x += way.dx / 20
-                finger.at.y += way.dy / 20
+            for step in 0...60 where turns != 0 {
+                let angle = begin + 2 * .pi * turns * Double(step) / 60
+                finger.at = CGPoint(x: large.x + cos(angle) * far, y: large.y + sin(angle) * far)
                 knob.touchesMoved([finger], with: nil)
             }
             knob.touchesEnded([finger], with: nil)
+        }
+
+        /// One as in the app, on its own.
+        private static func knobOfTheApp() -> (UIWindow, KnobView) {
+            let window = UIWindow(windowScene: UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first!)
+            window.rootViewController = UIViewController()
+            window.isHidden = false
+            let knob = KnobView()
+            knob.frame = CGRect(x: 160, y: 300, width: 72, height: 72)
+            window.rootViewController!.view.addSubview(knob)
+            knob.show(on: Tint(0x202020), light: LightSettings(), scale: 2)
+            return (window, knob)
         }
 
         /// Both are extras: Day & Night begins without.
@@ -101,7 +115,7 @@ extension ViewTests {
                 let picture = try #require(view.picture(pressed: pressed ? ["t"] : [], age: 0.35, scale: 2))
                 let above = try #require(picture.cgImage?.cropping(to: CGRect(x: 0, y: 0, width: 904, height: 2 * Int(view.keysTop) - 8)))
                 if !lit {
-                    Self.drag(try #require(view.shownKnob), by: CGVector(dx: 0, dy: -30))
+                    Self.turn(try #require(view.shownKnob), by: 0.2)
                     #expect(!view.bar.stepsAside && !view.lightIsPlaying)
                 }
                 return (try #require(picture.pngData()), try #require(UIImage(cgImage: above).pngData()))
@@ -139,7 +153,7 @@ extension ViewTests {
                 view.bar.touchesBegan([finger], with: nil)
                 view.bar.touchesEnded([finger], with: nil)
             }
-            Self.drag(try #require(view.shownKnob), by: CGVector(dx: 0, dy: -30))
+            Self.turn(try #require(view.shownKnob), by: 0.2)
             pick()
             #expect(field.text == "st")
             view.bar.stepsAside = false
@@ -176,24 +190,21 @@ extension ViewTests {
             // The keys under it keep the bar's lower edge, as they do under a word.
             #expect(view.hitTest(CGPoint(x: knob.frame.midX, y: view.barHeight - 1), with: nil) === view)
             let begin = knob.level
-            Self.drag(knob, by: CGVector(dx: 0, dy: -40))
-            #expect(knob.level > begin + 0.2 && last == knob.level, "up is louder")
+            Self.turn(knob, by: 0.2)
+            #expect(knob.level > begin + 0.2 && last == knob.level, "clockwise is louder")
             #expect(view.bar.stepsAside)
-            Self.drag(knob, by: CGVector(dx: -400, dy: 0))
+            Self.turn(knob, by: -1.2)
             #expect(knob.level == 0)
-            Self.drag(knob, by: CGVector(dx: 60, dy: -400))
+            Self.turn(knob, by: 1.2)
             #expect(knob.level == 1)
             // A tap turns it off, and back to where it was.
-            Self.drag(knob, by: CGVector(dx: 0, dy: 60))
+            Self.turn(knob, by: -0.35)
             let set = knob.level
             #expect(set > 0.3 && set < 0.8)
-            Self.drag(knob, by: .zero)
+            Self.turn(knob, by: 0)
             #expect(knob.level == 0 && last == 0)
-            Self.drag(knob, by: .zero)
+            Self.turn(knob, by: 0)
             #expect(knob.level == set && last == set)
-            // One that slid away to a side where neither is louder was no tap.
-            Self.drag(knob, by: CGVector(dx: -30, dy: -30))
-            #expect(abs(knob.level - set) < 0.001)
             #expect(field.text == "")
             // Keys are typed while a finger holds it.
             let finger = Finger()
@@ -246,15 +257,139 @@ extension ViewTests {
             #expect(knob.level < 0.97 && knob.level > 0.78, "\(knob.level)")
         }
 
+        /// Nobody sees where the knob's middle is under a finger. Circles of any size and place, a little crooked, flat or uneven, held first or not:
+        /// going round and round clockwise reaches the loudest and stays there, and the other way silence.
+        @Test(arguments: ["at once", "held first", "in the app"]) func circlesTurnTheKnobWhereverTheyAre(_ kind: String) async throws {
+            let isHeld = kind == "held first"
+            let (window, view) = Self.show()
+            let (other, own) = Self.knobOfTheApp()
+            defer { (window.isHidden, other.isHidden) = (true, true) }
+            let knob = kind == "in the app" ? own : try #require(view.shownKnob)
+            let small = Self.middle(of: knob)
+            var chance = Dice(seed: 11)
+            var (worst, wrong, count, jump) = (0.0, 0.0, 0, 0.0)
+            for number in 0..<(isHeld ? 48 : 400) {
+                let isUp = number % 2 == 0
+                let (radius, flat, lean) = (Double.random(in: 16...(knob === own ? 45 : 85), using: &chance), Double.random(in: 0.65...1, using: &chance), Double.random(in: 0...Double.pi, using: &chance))
+                let (start, uneven) = (Double.random(in: 0...(2 * .pi), using: &chance), Double.random(in: 0...0.4, using: &chance))
+                let drift = CGVector(dx: Double.random(in: -12...12, using: &chance), dy: Double.random(in: -12...12, using: &chance))
+                func place(_ turns: Double) -> CGPoint {
+                    let angle = start + (isUp ? 1 : -1) * (2 * .pi * turns + uneven * sin(2 * .pi * turns))
+                    let (u, v) = (radius * cos(angle), radius * flat * sin(angle))
+                    let (dx, dy) = (u * cos(lean) - v * sin(lean) + drift.dx * turns, u * sin(lean) + v * cos(lean) + drift.dy * turns)
+                    return CGPoint(x: dx, y: dy)
+                }
+                let begin = place(0), finger = Finger()
+                func put(_ turns: Double) {
+                    let at = place(turns)
+                    finger.at = CGPoint(x: small.x + at.x - begin.x + .random(in: -0.6...0.6, using: &chance), y: small.y + at.y - begin.y + .random(in: -0.6...0.6, using: &chance))
+                }
+                knob.turn(to: isUp ? 0 : 1)
+                put(0)
+                knob.touchesBegan([finger], with: nil)
+                if isHeld { try await Task.sleep(for: .milliseconds(230)) }
+                var (most, back) = (knob.level, 0.0)
+                for step in 1...180 {
+                    put(Double(step) / 90)
+                    let old = knob.level
+                    knob.touchesMoved([finger], with: nil)
+                    jump = max(jump, abs(knob.level - old))
+                    most = isUp ? max(most, knob.level) : min(most, knob.level)
+                    back = max(back, abs(most - knob.level))
+                }
+                let off = isUp ? 1 - knob.level : knob.level
+                #expect(off < 0.02, "circle \(number): \(knob.level), radius \(radius), flat \(flat), start \(start)")
+                worst = max(worst, back)
+                if back > 0.15 { wrong += 1 }
+                count += 1
+                knob.touchesEnded([finger], with: nil)
+            }
+            print("MEASURED circles, \(kind): the most one went the wrong way \(worst), \(Int(wrong)) of \(count) by more than 0.15, largest step \(jump)")
+            #expect(jump < 0.09, "never a sudden loud one")
+            // In the app a line turns it too, and the first piece of some circles looks like one.
+            #expect(wrong / Double(count) < (knob === own ? 0.03 : 0.01))
+        }
+
+        /// Too loud: a finger that turns back is followed at once, wherever its circle is.
+        @Test func aFingerThatTurnsBackIsFollowed() throws {
+            let (window, view) = Self.show()
+            defer { window.isHidden = true }
+            let knob = try #require(view.shownKnob)
+            let small = Self.middle(of: knob)
+            var chance = Dice(seed: 5)
+            var late: [Double] = []
+            for _ in 0..<300 {
+                let (radius, start) = (Double.random(in: 20...80, using: &chance), Double.random(in: 0...(2 * .pi), using: &chance))
+                let (far, way) = (Double.random(in: 0.35...0.8, using: &chance) * 2 * .pi, Bool.random(using: &chance) ? 1.0 : -1)
+                let finger = Finger()
+                func put(_ angle: Double) {
+                    let now = start + way * angle
+                    finger.at = CGPoint(x: small.x + radius * (cos(now) - cos(start)), y: small.y + radius * (sin(now) - sin(start)))
+                }
+                knob.turn(to: 0.5 - way * 0.25)
+                put(0)
+                knob.touchesBegan([finger], with: nil)
+                for step in 1...45 {
+                    put(far * Double(step) / 45)
+                    knob.touchesMoved([finger], with: nil)
+                }
+                let most = knob.level
+                var back = 0.0
+                // Where it turns at an end of the scale, there is nothing it could show.
+                while abs(knob.level - most) < 0.02, back < 3 {
+                    back += 0.05
+                    put(far - back)
+                    knob.touchesMoved([finger], with: nil)
+                }
+                #expect((knob.level - most) * way < 0)
+                late.append(back)
+                knob.touchesEnded([finger], with: nil)
+            }
+            late.sort()
+            print("MEASURED turning back: seen after \(late[150]) radians in the middle, \(late[285]) at 95 %, at most \(late[299])")
+            #expect(late[285] < 0.5)
+        }
+
+        /// A thumb's way up is bent. In the app, where lines turn the knob, it stays one, and nothing jumps.
+        @Test func aBentLineInTheAppDoesNotJump() {
+            let (window, knob) = Self.knobOfTheApp()
+            defer { window.isHidden = true }
+            let middle = Self.middle(of: knob)
+            var chance = Dice(seed: 8)
+            var (jump, wrong) = (0.0, 0)
+            for number in 0..<400 {
+                let (radius, long) = (Double.random(in: 60...130, using: &chance), Double.random(in: 50...100, using: &chance))
+                let side = number % 2 == 0 ? 1.0 : -1
+                let begin = CGPoint(x: middle.x + .random(in: -10...10, using: &chance), y: middle.y + .random(in: -10...10, using: &chance))
+                let finger = Finger()
+                finger.at = begin
+                knob.turn(to: 0.3)
+                knob.touchesBegan([finger], with: nil)
+                for step in 1...40 {
+                    // Up, and more and more to a side.
+                    let angle = long / radius * Double(step) / 40
+                    finger.at = CGPoint(x: begin.x + side * radius * (1 - cos(angle)), y: begin.y - radius * sin(angle))
+                    let old = knob.level
+                    knob.touchesMoved([finger], with: nil)
+                    jump = max(jump, abs(knob.level - old))
+                }
+                if knob.level < 0.3 { wrong += 1 }
+                knob.touchesEnded([finger], with: nil)
+            }
+            print("MEASURED bent lines in the app: largest step \(jump), \(wrong) of 400 went down")
+            // Close to its middle a small move is a large turn.
+            #expect(jump < 0.13 && wrong < 12)
+        }
+
         /// A tap is over before it grows. Held still it grows, and nothing changes. The keyboard is back in focus after that.
         @Test func aHeldKnobGrows() async throws {
             let (window, view) = Self.show()
             defer { window.isHidden = true }
             let knob = try #require(view.shownKnob)
             let begin = knob.level
-            Self.drag(knob, by: .zero)
+            Self.turn(knob, by: 0)
             #expect(view.knobStage == nil && knob.level == 0)
-            Self.drag(knob, by: .zero)
+            Self.turn(knob, by: 0)
             let finger = Finger()
             finger.at = Self.middle(of: knob)
             knob.touchesBegan([finger], with: nil)
@@ -307,10 +442,9 @@ extension ViewTests {
         }
 
         /// From the rim straight on, far past the knob: it goes on turning the way it began, and back.
-        @Test func aFingerLeavesTheKnobInALine() throws {
-            let (window, view) = Self.show()
+        @Test func aFingerLeavesTheKnobInALine() {
+            let (window, knob) = Self.knobOfTheApp()
             defer { window.isHidden = true }
-            let knob = try #require(view.shownKnob)
             let middle = Self.middle(of: knob)
             let finger = Finger()
             finger.at = CGPoint(x: middle.x - 14, y: middle.y)
@@ -333,17 +467,14 @@ extension ViewTests {
         }
 
         /// Straight up or to the right is louder wherever a finger begins, also where going around that way would make it quieter.
-        @Test(arguments: [0, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75], [12.0, 20, 30]) func aStraightLineIsLouderFromEverySide(_ from: Double, _ distance: Double) throws {
-            let (window, view) = Self.show()
+        @Test(arguments: [0, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75], [12.0, 20, 30]) func aStraightLineIsLouderFromEverySide(_ from: Double, _ distance: Double) {
+            let (window, knob) = Self.knobOfTheApp()
             defer { window.isHidden = true }
-            let knob = try #require(view.shownKnob)
             let middle = Self.middle(of: knob)
             for (way, sign) in [(CGVector(dx: 0, dy: -60), 1.0), (CGVector(dx: 60, dy: 0), 1), (CGVector(dx: 0, dy: 60), -1), (CGVector(dx: -60, dy: 0), -1)] {
                 knob.turn(to: 0.5)
                 let finger = Finger()
                 let start = CGPoint(x: middle.x + cos(from * .pi) * distance, y: middle.y + sin(from * .pi) * distance)
-                // Above the keyboard no finger lands on it.
-                guard view.bounds.contains(view.convert(start, from: nil)) else { continue }
                 finger.at = start
                 knob.touchesBegan([finger], with: nil)
                 for step in 1...30 {
@@ -351,7 +482,6 @@ extension ViewTests {
                     knob.touchesMoved([finger], with: nil)
                 }
                 knob.touchesEnded([finger], with: nil)
-                // Around the large knob it is finer than in a line.
                 #expect((knob.level - 0.5) * sign > 0.07, "\(way): \(knob.level)")
             }
         }
@@ -448,7 +578,7 @@ extension ViewTests {
             print("MEASURED the volume is found in \(Int((CACurrentMediaTime() - start) * 1000) - 200) ms")
             #expect(view.subviews.count == before + 1)
             let knob = try #require(view.shownKnob)
-            Self.drag(knob, by: CGVector(dx: 0, dy: -30))
+            Self.turn(knob, by: 0.2)
             #expect(knob.level > 0.6)
             // It goes with the knob.
             view.board.settings.style.hasKnob = false
@@ -457,5 +587,18 @@ extension ViewTests {
             #expect(view.shownKnob == nil && view.subviews.count == before - 1)
             window.isHidden = true
         }
+    }
+}
+
+/// The same numbers every time.
+private struct Dice: RandomNumberGenerator {
+    var state: UInt64
+    init(seed: UInt64) { state = seed }
+    mutating func next() -> UInt64 {
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var z = state
+        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+        return z ^ (z >> 31)
     }
 }

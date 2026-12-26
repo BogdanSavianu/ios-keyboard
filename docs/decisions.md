@@ -354,13 +354,15 @@ With the last step of the training, on the reporting half, simulated typing with
 - **Small holes in the board let the light through**, also optional, for the matte and metal cases. The ring goes on through them beside and above the
   keys, and leaves some color that flows on for five seconds. No hole is cut in two by an edge, and there are none under a word or the knob, where they would
   be behind letters (`Holes`, `Case.cover`). Each hole is lit as a whole, by one color, so they stay round. The holes can also stay without the light.
-- **A volume knob beside the suggestions**, for any look, off at first. A finger can go around it, or drag up or to the right, and a tap mutes. All of it
-  stays in the row of the suggestions, far enough from the edge for a thumb on its right side: the first one hung over the keys and was too close. While
-  it turns, the holes above the keys show how loud it is.
-  Up at the knob's right side means quieter for a finger that goes around, and louder for one that goes straight. So there it waits about 14 points for
-  the path to bend, and then makes up for them (`KnobView`).
+- **A volume knob beside the suggestions**, for any look, off at first. A finger goes around it, and a tap mutes. All of it stays in the row of the
+  suggestions, far enough from the edge for a thumb on its right side: the first one hung over the keys and was too close. While it turns, the holes
+  above the keys show how loud it is.
 - **Held, the knob grows and moves away from the edge, and the keyboard goes out of focus** (`KnobStage`). In its row a finger hardly got past 70 % on the
   phone: that takes it over the edge. Now it lands on the upper right of the large one, and has room all the way around. A tap is over before.
+- **It counts how far a finger went around its own circle, not around the knob** (`Round`). Nobody sees the middle under a thumb, and a circle beside it went
+  to and fro: louder for half a turn, quieter for the other. The first one also took a small first movement for a line, for good, and on the phone never got
+  past 40 %. Of 400 crooked circles 284 went the wrong way for more than 15 % then, and none now (simulated). Lines turn only the knobs in the app; on the
+  keyboard they were too often the first piece of a circle.
 - **It does change the volume** on the phone, by moving the slider inside Apple's own `MPVolumeView`, and iOS shows its own sign beside it. The knob doesn't
   follow the buttons at the phone's side, it catches up when touched. Apple's view takes 50 ms to make, so it is made when typing pauses.
 - **Circus shows another look each time the keyboard opens**, another than the last one, as long as iOS keeps the

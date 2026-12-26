@@ -1,8 +1,8 @@
 import KeyboardModel
 import UIKit
 
-/// The knob beside the suggestions. A finger on its rim turns it, as on a real one. One that begins in its middle, or goes straight away from it,
-/// turns it up by moving up or right. Both go on past its edge. A tap turns it off, and the next one back to where it was.
+/// The knob beside the suggestions. A finger that draws circles turns it, clockwise up, wherever it draws them. In the app
+/// one that goes straight away also turns it up by moving up or right. Both go on past its edge. A tap turns it off, and the next one back to where it was.
 /// The app has it too, larger, for its amounts. With stops it clicks from one thing to the next, and a tap goes on by one.
 public final class KnobView: UIView {
     /// Where it is, 0 to 1.
@@ -42,8 +42,6 @@ public final class KnobView: UIView {
     private static let travel = 130.0
     /// Nearer than this to the middle nobody means to go around it. Farther than the other, a finger that began to turn it moves on in a line.
     private static let (rim, away) = (8.0, 34.0)
-    /// The same for the large one: a finger begins far from its middle.
-    private static let farAway = 135.0
     /// How far around it goes, in radians.
     private static let whole = 1.5 * Double.pi
 
@@ -69,6 +67,11 @@ public final class KnobView: UIView {
         var turn = 0.0
         /// Where it began to go, and how far around it went before that was sure: it is made up for as the finger goes on.
         var first = CGPoint.zero, owed = 0.0
+        /// The way it went, the circle that makes, and where the knob was before.
+        var round: Round, begin: Double
+        var middle: CGPoint?
+        /// What it went before its circle was clear is counted, once.
+        var isMadeUpFor = false
     }
     var isHeld: Bool { held != nil }
     /// A finger is on it.
@@ -207,7 +210,7 @@ public final class KnobView: UIView {
         guard held == nil, let touch = touches.first else { return }
         catchUp()
         let at = touch.location(in: window)
-        held = Hold(touch: touch, began: at, last: at, level: level)
+        held = Hold(touch: touch, began: at, last: at, level: level, round: Round(from: at), begin: level)
         guard large != nil else { return }
         // A tap is over before that.
         growing = Task { [weak self] in
@@ -233,11 +236,18 @@ public final class KnobView: UIView {
         guard var held, touches.contains(held.touch) else { return }
         let at = held.touch.location(in: window)
         let (across, down) = (at.x - held.last.x, at.y - held.last.y)
+        held.round.add(at)
         switch held.way {
         case .still:
             // Any way at all: only a finger that stayed was a tap.
             guard hypot(across, down) > 4 else { return }
-            grow()
+            // The large one is there to go around. Lines were taken for the first piece of a circle, and circles for lines.
+            if large != nil {
+                grow()
+                held.way = .around
+                goAround(&held, to: at)
+                break
+            }
             let step = step(from: held.last, to: at)
             held.turn = step.around < 0 ? -1 : 1
             guard step.far > Self.rim, abs(step.around) * step.far > abs(step.away) else {
@@ -257,33 +267,61 @@ public final class KnobView: UIView {
             held.way = bend > 2 ? .around : .along
             if held.way == .around { held.owed = step.around / Self.whole }
             (held.began, held.level) = (at, level)
+        case .along where held.round.circle != nil:
+            // It was the first piece of a circle, and had turned the knob as if it were a line. It goes on from there without a jump.
+            held.way = .around
+            let circle = held.round.circle?.middle ?? middle
+            held.isMadeUpFor = true
+            held.owed = held.begin + held.round.angle(around: circle) / Self.whole - level
+            goAround(&held, to: at)
         case .along:
             set(held.level + ((at.x - held.began.x) - (at.y - held.began.y)) / Self.travel, isDone: false)
         case .around:
-            let step = step(from: held.last, to: at)
-            // Over the middle the angle jumps.
-            guard min(step.far, step.now) > Self.rim / 2 else { break }
-            var angle = step.around / Self.whole
-            let paid = min(max(held.owed, -abs(angle)), abs(angle))
-            held.owed -= paid
-            angle += paid
-            if step.now < (isLarge ? Self.farAway : Self.away) {
-                if abs(step.around) > 0.02 { held.turn = step.around < 0 ? -1 : 1 }
-                set(level + angle, isDone: false)
-            } else {
-                set(level + angle + held.turn * step.away / Self.travel, isDone: false)
-            }
+            goAround(&held, to: at)
         }
         held.last = at
         self.held = held
     }
 
-    /// A finger's move, seen from the knob's middle: how far away it was and is, and how far it went around, in radians, and away.
-    private func step(from old: CGPoint, to new: CGPoint) -> (far: Double, now: Double, around: Double, away: Double) {
-        let middle = convert(isLarge ? large?.middle ?? place : place, to: window)
-        let (one, two) = (CGVector(dx: old.x - middle.x, dy: old.y - middle.y), CGVector(dx: new.x - middle.x, dy: new.y - middle.y))
-        let (far, now) = (hypot(one.dx, one.dy), hypot(two.dx, two.dy))
-        return (far, now, atan2(one.dx * two.dy - one.dy * two.dx, one.dx * two.dx + one.dy * two.dy), now - far)
+    /// As far as the finger went around the knob, or around a circle of its own beside it: seen from the knob, that one only went to and fro.
+    private func goAround(_ held: inout Hold, to at: CGPoint) {
+        if let circle = held.round.circle {
+            let isOwn = hypot(circle.middle.x - middle.x, circle.middle.y - middle.y) > 0.5 * circle.radius
+            if isOwn, !held.isMadeUpFor {
+                held.isMadeUpFor = true
+                held.owed += (held.round.angle(around: circle.middle) - held.round.angle(around: middle)) / Self.whole
+            }
+            held.middle = isOwn ? circle.middle : nil
+        }
+        let step = step(from: held.last, to: at, around: held.middle)
+        // Near the middle the angle jumps.
+        let near = min(step.far, step.now)
+        guard near > Self.rim / 2 else { return }
+        var angle = step.around / Self.whole * min(near / (isLarge ? 26 : Self.rim), 1)
+        // Only while it goes on that way: a finger that turns back is followed at once.
+        if held.owed * angle > 0 {
+            let paid = min(max(held.owed, -abs(angle)), abs(angle))
+            held.owed -= paid
+            angle += paid
+        } else if abs(step.around) > 0.01 {
+            held.owed = 0
+        }
+        if isLarge || held.middle != nil || step.now < Self.away {
+            if abs(step.around) > 0.02 { held.turn = step.around < 0 ? -1 : 1 }
+            set(level + angle, isDone: false)
+        } else {
+            set(level + angle + held.turn * step.away / Self.travel, isDone: false)
+        }
+    }
+
+    /// The middle of the one that is seen, in the window.
+    private var middle: CGPoint { convert(isLarge ? large?.middle ?? place : place, to: window) }
+
+    /// A finger's move, seen from a middle: how far away it was and is, and how far it went around, in radians, and away.
+    private func step(from old: CGPoint, to new: CGPoint, around own: CGPoint? = nil) -> (far: Double, now: Double, around: Double, away: Double) {
+        let middle = own ?? middle
+        let (far, now) = (hypot(old.x - middle.x, old.y - middle.y), hypot(new.x - middle.x, new.y - middle.y))
+        return (far, now, Round.angle(from: old, to: new, around: middle), now - far)
     }
 
     override public func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
