@@ -23,6 +23,8 @@ struct Swatches: View {
                         .padding(isChosen(color) ? 5 : 0)
                         .overlay { if isChosen(color) { Circle().strokeBorder(.primary, lineWidth: 2.5) } }
                         .aspectRatio(1, contentMode: .fit)
+                        // Up to the next one.
+                        .contentShape(.rect.inset(by: -5))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(UIColor(Color(color)).accessibilityName)

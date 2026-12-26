@@ -7,16 +7,17 @@ struct LightModeMenu: View {
 
     var body: some View {
         Menu {
-            Picker("In light mode", selection: $settings.lightLook) {
-                Text("The same look").tag(String?.none)
-                ForEach(settings.gallery) { Text($0.name).tag(String?.some($0.id)) }
+            Picker("In light mode", selection: $settings.lookInLight) {
+                Text("The same look").tag(settings.look)
+                ForEach(settings.gallery.filter { $0.id != settings.look }) { Text($0.name).tag($0.id) }
             }
         } label: {
-            Label("Light mode: \(name)", systemImage: "sun.max")
+            Label("Light mode: \(name)", systemImage: "sun.max").chip()
         }
-        .buttonStyle(.bordered)
-        .buttonBorderShape(.capsule)
+        .buttonStyle(.plain)
     }
 
-    private var name: String { settings.lightLook.flatMap { settings.style($0)?.name } ?? String(localized: "the same") }
+    private var name: String {
+        settings.lookInLight == settings.look ? String(localized: "the same") : settings.style(settings.lookInLight)?.name ?? ""
+    }
 }

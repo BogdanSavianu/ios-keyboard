@@ -5,10 +5,10 @@ import SwiftUI
 /// The keyboards, one beside the other like watch faces. The one in the middle is worn.
 struct LookView: View {
     @Environment(SettingsModel.self) private var model
-    @State private var shown: String?
     @State private var customized: Customized?
     @State private var trial = ""
-    @Namespace private var space
+    @State private var isSetUp = Setup.isDone
+    @Environment(\.scenePhase) private var phase
 
     /// What is being changed, and whether it is only being made.
     private struct Customized: Identifiable {
@@ -22,9 +22,9 @@ struct LookView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 14) {
-                    if !Setup.isDone { SetupBanner() }
+                    if !isSetUp { SetupBanner() }
                     if !model.isShared { Label("These settings can't reach the keyboard.", systemImage: "exclamationmark.triangle").font(.footnote) }
-                    LookPager(settings: model.settings, shown: $shown)
+                    LookPager(settings: model.settings) { model.settings.look = $0 }
                     LookTitle(gallery: model.settings.gallery, shown: worn)
                     Button { customized = Customized(style: worn) } label: {
                         Text("Customize").font(.headline).foregroundStyle(Color(.systemBackground)).frame(minWidth: 180)
@@ -59,20 +59,19 @@ struct LookView: View {
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Button("New look", systemImage: "plus") {
-                        customized = Customized(style: worn.copy(named: String(localized: "My \(worn.name)")), isNew: true)
+                        customized = Customized(style: worn.copy(named: model.settings.newName(for: worn)), isNew: true)
                     }
                 }
             }
         }
-        .onChange(of: shown) { _, id in if let id { model.settings.wear(id) } }
-        // Also when the worn one was deleted.
-        .onChange(of: model.settings.look, initial: true) { _, look in if shown != look { shown = look } }
+        // It is turned on in the Settings app.
+        .onChange(of: phase) { isSetUp = Setup.isDone }
         .fullScreenCover(item: $customized) { CustomizeView(style: $0.style, isNew: $0.isNew) }
     }
 
     @ViewBuilder private var choices: some View {
         @Bindable var model = model
-        LightModeMenu(settings: $model.settings).tint(.primary)
+        LightModeMenu(settings: $model.settings)
         Toggle("Circus", systemImage: "shuffle", isOn: $model.settings.isCircus).toggleStyle(ChipToggleStyle())
     }
 

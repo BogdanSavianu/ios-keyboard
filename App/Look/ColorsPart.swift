@@ -15,13 +15,13 @@ struct ColorsPart: View {
                 if let key = target.key { Text(ColorTarget.title(of: key)).tag(target) }
             }
             .pickerStyle(.segmented)
-            if target.key == nil { Text("Or tap one key above.").font(.footnote).foregroundStyle(.secondary) }
+            if target.key == nil { Text("Or tap one key.").font(.footnote).foregroundStyle(.secondary) }
             Picker("Part of the key", selection: $isPrint) {
                 Text("Key").tag(false)
                 Text("Print on it").tag(true)
             }
             .pickerStyle(.segmented)
-            Swatches(tint: $style[target, isPrint], showsChoice: target.key != nil || isPrint || style.paint == nil)
+            Swatches(tint: $style[target, isPrint], showsChoice: target.key != nil || !style.isPainted(target, isPrint))
             if let key = target.key, style.keys[key] != nil {
                 Button("Like the others", systemImage: "arrow.uturn.backward") { style.color(key, nil) }
                     .buttonStyle(.bordered)
@@ -36,7 +36,7 @@ struct ColorsPart: View {
                         Image(systemName: "circle.slash").font(.title).foregroundStyle(.secondary)
                     }
                     ForEach(Style.made.filter { $0.paint != nil }) { made in
-                        Tile(title: made.name, isChosen: style.paint == made.paint) { style.paint = made.paint } picture: {
+                        Tile(title: made.name, isChosen: style.paint?.colors == made.paint?.colors) { style.paint = made.paint } picture: {
                             if let paint = made.paint { PaintPicture(paint: paint) }
                         }
                     }
@@ -76,11 +76,21 @@ extension Style {
                 colors.legend = Theme.ink(on: newValue, usual: colors.legend)
             }
             switch target {
-            case .letters: (letters, paint) = (colors, isPrint ? paint : nil)
-            case .sides: (sides, paint) = (colors, isPrint ? paint : nil)
+            case .letters:
+                letters = colors
+                if isPrint { paint?.print = newValue } else { paint = nil }
+            case .sides:
+                sides = colors
+                if isPrint { paint?.sidePrint = newValue } else { paint = nil }
             case .key(let name, _): color(name, colors)
             }
         }
+    }
+
+    /// Whether these keys have several colors, none of which was chosen for all.
+    fileprivate func isPainted(_ target: ColorTarget, _ isPrint: Bool) -> Bool {
+        guard let paint else { return false }
+        return !isPrint || (target == .letters ? paint.print : paint.sidePrint) == nil
     }
 
     private func colors(of target: ColorTarget) -> KeyColors {

@@ -11,7 +11,7 @@ struct Chip: View {
                 .font(.subheadline.weight(isChosen ? .semibold : .regular))
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
-                .frame(maxWidth: .infinity, minHeight: 38)
+                .frame(maxWidth: .infinity, minHeight: 44)
                 .foregroundStyle(isChosen ? AnyShapeStyle(.background) : AnyShapeStyle(.primary))
                 .background(isChosen ? AnyShapeStyle(.primary) : AnyShapeStyle(.fill.tertiary), in: .capsule)
                 .contentShape(.capsule)

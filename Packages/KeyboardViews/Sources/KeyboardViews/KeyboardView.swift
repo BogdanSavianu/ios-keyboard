@@ -27,6 +27,8 @@ public final class KeyboardView: UIView {
     public var picking: Picking? {
         didSet {
             guard picking != oldValue else { return }
+            // The keys to choose from are the letters, whatever was tried before.
+            if oldValue == nil { board.showLetters() }
             elements = nil
             withoutActions { for key in keys { key.layer.opacity = 1 } }
             setNeedsLayout()

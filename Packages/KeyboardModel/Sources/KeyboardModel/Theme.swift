@@ -127,7 +127,7 @@ extension Style {
         let usual = areLetters ? letters : sides
         guard let paint else { return usual }
         let cap = paint.color(atX: x, y)
-        return KeyColors(cap: cap, legend: Theme.ink(on: cap, usual: usual.legend))
+        return KeyColors(cap: cap, legend: (areLetters ? paint.print : paint.sidePrint) ?? Theme.ink(on: cap, usual: usual.legend))
     }
 
     /// The colors for see-through keys: with light behind them, the print has to stand out more.

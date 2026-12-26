@@ -5,8 +5,11 @@ import SwiftUI
 /// Where the taps land, and where the borders between the keys went for it. One map for each way the phone was held.
 struct TapsView: View {
     @Environment(SettingsModel.self) private var model
-    @State private var maps: [TapMap]?
-    @State private var shown: String?
+    @State private var places: [TapMap.Place]?
+    @State private var touches = TouchModel()
+    /// The one that is looked at. It is drawn when it is chosen.
+    @State private var shown: TapMap.Place?
+    @State private var map: TapMap?
     @State private var chosen: Int?
     @State private var asks: Question?
 
@@ -14,16 +17,16 @@ struct TapsView: View {
 
     var body: some View {
         List {
-            if let map = maps?.first(where: { $0.signature == shown }) ?? maps?.first {
+            if let map, let places {
                 Section {
-                    TapPicture(map: map, chosen: $chosen)
+                    TapPicture(map: map, chosen: $chosen, isChoosable: true)
                         .listRowInsets(EdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 12))
                         .listRowBackground(Color.white)
                         .listRowSeparator(.hidden)
                     TapLegend()
                         .listRowBackground(Color.white)
                 } header: {
-                    if let maps, maps.count > 1 { TapMapPicker(maps: maps, shown: Binding { map.signature } set: { (shown, chosen) = ($0, nil) }) }
+                    if places.count > 1 { TapMapPicker(places: places, shown: $shown) }
                 } footer: {
                     Text("Tap a key to see its area. The keys you see never move.")
                 }
@@ -40,19 +43,19 @@ struct TapsView: View {
                 Section {
                     Button("Forget these taps", role: .destructive) { asks = .one }
                         .confirmationDialog("Forget these taps?", isPresented: asking(.one), titleVisibility: .visible) {
-                            Button("Forget", role: .destructive) { forget([map]) }
+                            Button("Forget", role: .destructive) { forget([map.place]) }
                         }
-                    if let maps, maps.count > 1 {
+                    if places.count > 1 {
                         Button("Forget all taps", role: .destructive) { asks = .all }
                             .confirmationDialog("Forget where you tap, however the phone was held?", isPresented: asking(.all), titleVisibility: .visible) {
-                                Button("Forget", role: .destructive) { forget(maps) }
+                                Button("Forget", role: .destructive) { forget(places) }
                             }
                     }
                 }
             }
         }
         .overlay {
-            if maps?.isEmpty == true {
+            if places?.isEmpty == true {
                 ContentUnavailableView(
                     "Nothing to show", systemImage: "hand.tap",
                     description: Text("Your taps appear here when the keyboard has Full Access. It learns without it too."))
@@ -60,7 +63,11 @@ struct TapsView: View {
         }
         .navigationTitle("Where you tap")
         .navigationBarTitleDisplayMode(.inline)
-        .task { maps = await Self.maps(of: Kept.memory.read(after: model.settings.learningClears), model.settings) }
+        .task { show(Kept.memory.read(after: model.settings.learningClears)) }
+        .task(id: shown) {
+            chosen = nil
+            map = await Self.map(of: touches, at: shown, model.settings)
+        }
     }
 
     private func asking(_ question: Question) -> Binding<Bool> {
@@ -77,13 +84,17 @@ struct TapsView: View {
         (Double(part) / Double(all)).formatted(.percent.precision(.fractionLength(1)))
     }
 
-    private func forget(_ maps: [TapMap]) {
-        let left = Kept.memory.delete(maps.map { TypingMemory.taps($0.signature) }, after: model.settings.learningClears)
-        chosen = nil
-        Task { self.maps = await Self.maps(of: left, model.settings) }
+    private func forget(_ places: [TapMap.Place]) {
+        show(Kept.memory.delete(places.map { TypingMemory.taps($0.id) }, after: model.settings.learningClears))
     }
 
-    @concurrent private static func maps(of memory: TypingMemory?, _ settings: KeyboardModel.Settings) async -> [TapMap] {
-        memory.map { TapMap.all($0.touches, settings: settings, showsGlobe: Kept.health.read()?.showsGlobe ?? true) } ?? []
+    private func show(_ memory: TypingMemory?) {
+        touches = memory?.touches ?? TouchModel()
+        let places = TapMap.places(touches)
+        (self.places, shown) = (places, places.first)
+    }
+
+    @concurrent private static func map(of touches: TouchModel, at place: TapMap.Place?, _ settings: KeyboardModel.Settings) async -> TapMap? {
+        place.flatMap { TapMap(touches, at: $0, settings: settings, showsGlobe: Kept.health.read()?.showsGlobe ?? true) }
     }
 }

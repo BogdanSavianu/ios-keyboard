@@ -7,6 +7,8 @@ struct TapPicture: View {
     let map: TapMap
     /// The key whose area is shown.
     @Binding var chosen: Int?
+    /// Whether a tap on a key chooses it. Otherwise all of it is one picture.
+    var isChoosable = false
     @State private var pictures = Pictures()
 
     static let heat = Color(red: 0.95, green: 0.42, blue: 0.24)
@@ -54,17 +56,45 @@ struct TapPicture: View {
         }
         .aspectRatio(map.grid.width / map.metrics.keysHeight, contentMode: .fit)
         .overlay {
-            GeometryReader { proxy in
-                Color.clear.contentShape(.rect).onTapGesture { choose($0, width: proxy.size.width) }
+            if isChoosable {
+                GeometryReader { proxy in
+                    Color.clear.contentShape(.rect).onTapGesture { choose($0, width: proxy.size.width) }
+                }
             }
         }
-        .task(id: map.signature) {
+        .task(id: Shown(map)) {
             let drawn = await Self.draw(map)
             (pictures.heat, pictures.overlap) = drawn
         }
-        .task(id: [map.signature.hashValue, chosen ?? -1]) { pictures.area = await Self.area(of: chosen, on: map) }
-        .accessibilityElement()
+        .task(id: Shown(map, chosen)) { pictures.area = await Self.area(of: chosen, on: map) }
+        .accessibilityElement(children: isChoosable ? .contain : .ignore)
         .accessibilityLabel("Map of your taps")
+        .accessibilityChildren { if isChoosable { spokenKeys } }
+    }
+
+    /// What the pictures were drawn for: with more taps, or other margins, they have to be drawn anew.
+    private struct Shown: Hashable {
+        var place: TapMap.Place
+        var metrics: Metrics
+        var chosen: Int?
+
+        init(_ map: TapMap, _ chosen: Int? = nil) { (place, metrics, self.chosen) = (map.place, map.metrics, chosen) }
+    }
+
+    /// The keys one by one, for VoiceOver.
+    private var spokenKeys: some View {
+        let keys = Array(map.grid.rows.joined().map(\.key).enumerated())
+        return VStack {
+            ForEach(map.grid.rows.indices, id: \.self) { row in
+                let first = map.grid.rows[..<row].reduce(0) { $0 + $1.count }
+                HStack {
+                    ForEach(keys[first..<first + map.grid.rows[row].count], id: \.offset) { place, key in
+                        Button(ColorTarget.title(of: Theme.name(of: key))) { chosen = chosen == place ? nil : place }
+                            .accessibilityAddTraits(chosen == place ? .isSelected : [])
+                    }
+                }
+            }
+        }
     }
 
     private func choose(_ at: CGPoint, width: Double) {

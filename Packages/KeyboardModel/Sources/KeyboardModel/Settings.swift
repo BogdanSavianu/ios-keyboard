@@ -43,9 +43,12 @@ public struct Settings: Codable, Hashable, Sendable {
         }
     }
 
-    /// The look, by its id, and the one in light mode where that is another.
+    /// The look, by its id.
     public var look = Style.night.id
-    public var lightLook: String? = Style.day.id
+    /// The one in light mode, where somebody chose: a look's id, or `sameLook`. Otherwise Night has Day beside it, and every other look is worn
+    /// in light mode too.
+    public var lightLook: String?
+    public static let sameLook = "same"
     /// One's own looks, and those of ours that were changed, in place of the original.
     public var styles: [Style] = []
     /// Another look each time the keyboard opens.
@@ -94,7 +97,6 @@ public struct Settings: Codable, Hashable, Sendable {
         let standard = Settings()
         if values.contains(.look) {
             look = read(.look, standard.look)
-            // Nothing written means that it is the same in light mode.
             lightLook = read(.lightLook, nil)
             styles = read(.styles, [] as [Maybe<Style>]).compactMap(\.value)
         } else {
@@ -148,8 +150,8 @@ public struct Settings: Codable, Hashable, Sendable {
             if style != original { styles.append(style) }
         }
         switch try? values.decodeIfPresent(String.self, forKey: .appearance) {
-        case "light": (look, lightLook) = (Style.day.id, nil)
-        case "dark": (look, lightLook) = (Style.night.id, nil)
+        case "light": look = Style.day.id
+        case "dark": lightLook = Self.sameLook
         default: break
         }
     }
@@ -165,8 +167,19 @@ public struct Settings: Codable, Hashable, Sendable {
 
     /// - Parameter dark: whether the phone, or the app, is dark.
     public func style(dark: Bool) -> Style {
-        (dark ? nil : lightLook.flatMap { style($0) }) ?? style(look) ?? (dark ? .night : .day)
+        style(dark ? look : lookInLight) ?? (dark ? .night : .day)
     }
+
+    /// The look in light mode. Choosing what it would be anyway is no choice: it follows the next look again.
+    public var lookInLight: String {
+        get {
+            if lightLook == Self.sameLook { return look }
+            return lightLook.flatMap { style($0)?.id } ?? usualInLight
+        }
+        set { lightLook = newValue == usualInLight ? nil : newValue == look ? Self.sameLook : newValue }
+    }
+
+    private var usualInLight: String { look == Style.night.id ? Style.day.id : look }
 
     /// A look for one opening of the keyboard, any but the last one.
     public func surprise(after last: String?) -> String? {
@@ -189,7 +202,18 @@ public struct Settings: Codable, Hashable, Sendable {
     public mutating func remove(_ id: String) {
         styles.removeAll { $0.id == id }
         if style(look) == nil { look = Style.night.id }
-        if let lightLook, style(lightLook) == nil { self.lightLook = nil }
+        if let lightLook, lightLook != Self.sameLook, style(lightLook) == nil { self.lightLook = nil }
+    }
+
+    /// "My Taffy", and after it "My Taffy 2".
+    public func newName(for style: Style) -> String {
+        let taken = Set(gallery.map(\.name))
+        let name = style.isOwn ? style.name : "My \(style.name)"
+        if !taken.contains(name) { return name }
+        // The number of the one it was copied from goes.
+        let words = name.split(separator: " ")
+        let base = words.count > 1 && words.last.flatMap { Int($0) } != nil ? words.dropLast().joined(separator: " ") : name
+        return (2...).lazy.map { "\(base) \($0)" }.first { !taken.contains($0) } ?? base
     }
 
     static func tools(from names: [String]) -> [KeyTool] {

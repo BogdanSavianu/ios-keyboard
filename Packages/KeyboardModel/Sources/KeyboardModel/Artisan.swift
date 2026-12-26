@@ -44,8 +44,8 @@ public enum Artisan: String, Codable, CaseIterable, Sendable, Identifiable {
     /// How round their corners are, for a height.
     public static func radius(_ height: Double) -> Double { height * 0.15 }
 
-    /// The space bar is too long for one.
-    public static func fits(_ name: String) -> Bool { name != "space" && name != "globe" && name != "other" }
+    /// Keys that can't have one: the space bar is too long, and the globe is iOS's to press.
+    public static let refused: Set<String> = ["space", "globe"]
 
     /// The share of the light it takes. Nothing of it is on the print, which has to be read on many colors.
     public func shine(_ usual: Look.Shine) -> Look.Shine {

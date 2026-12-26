@@ -322,16 +322,20 @@ With the last step of the training, on the reporting half, simulated typing with
 - **Artisan keys are pictures, everything else is drawn.** They are modeled from nothing in Blender (`Tools/Artisans`, `Tools/draw-artisans`) after
   photos of real ones; where a photo showed somebody's character or sculpture there is one of our own. Three widths of each, 1 MB in all as JPEG:
   the corners are cut by the keyboard, and transparent PNGs were 13 times as large. The letter stays, small in a corner, and can be switched off.
-  The space bar is too long for one.
+  The space bar is too long for one. Each adds about 1.5 ms to the opening: Taffy opens in 33 ms, with 16 of them in 57 (simulator).
 
 ## The app
 
-- **Three tabs, after three questions:** how it looks, how it types, what it learned. A tab shows its own picture first: the keyboards side by side,
-  the keyboard with the rows that are switched on, the map of the taps.
+- **Three tabs, after three questions:** how it looks, how it types, what it learned. Each has its own picture: the keyboards side by side,
+  the keyboard with the rows that are switched on, the map of the taps. On the folded phone the keyboard in Typing is at the bottom, where the real one is.
 - **A look is changed on the keyboard itself.** Tap a key, then a color or an artisan. Nothing is kept until Done, and the keyboard one types with
   stays as it was until then. A look of ours can be changed and put back; one's own begins as a copy.
-- **Each section resets only itself**, and shows its button only once something in it was changed. A look resets part by part too. Resetting the
+- **Each section resets only itself**, and its button can only be pressed once something in it was changed. A look resets part by part too. Resetting the
   clipboard's choices doesn't switch it off, because that deletes what was kept.
 - **Where you tap shows the keys as they are drawn, the borders as they were learned, and in blue where a border runs over a key.** Tap a key to see
-  its whole area. It asks the same `KeyMap` that finds the key for a real tap, point by point.
+  its whole area. It asks the same `KeyMap` that finds the key for a real tap, point by point, also for the lower edge of the action keys, which belongs to the
+  letters. What moves for a moment is left out: in the middle of a word the letters that are likely next get a little more room. Only the map that
+  is looked at is drawn, because each takes up to a third of a second.
+- **Swiping through the looks changes nothing else.** Night has Day beside it in light mode, any other look is worn in light mode too, and what somebody
+  chose for light mode stays, whichever look they pass.
 - **Forget everything** is one button, and the keyboard's own copy goes with it.

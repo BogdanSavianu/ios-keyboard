@@ -21,8 +21,7 @@ struct ClipboardView: View {
                     Toggle("Skip passwords and codes", isOn: $model.settings.clipboard.skipsSecrets)
                 }
             } header: {
-                // Switching it off deletes what was kept, so that is not what this does.
-                SectionHeader(title: "Choices", isChanged: hasOwnChoices) { withAnimation { resetChoices() } }
+                SectionHeader(title: "Choices", isChanged: !model.settings.isUsual(.clipboard)) { withAnimation { model.settings.reset(.clipboard) } }
             } footer: {
                 Text("It stays on this phone. A password made of plain words can’t be told from other text.")
             }
@@ -63,16 +62,6 @@ struct ClipboardView: View {
         .onChange(of: model.settings.clipboard.isOn) { _, isOn in if !isOn { deleteAll() } }
         .onChange(of: phase, initial: true) { clipboard = Kept.clipboard.read(after: model.settings.clipboard.clears) }
     }
-
-    private var usual: ClipboardChoice {
-        var usual = ClipboardChoice()
-        (usual.isOn, usual.clears) = (model.settings.clipboard.isOn, model.settings.clipboard.clears)
-        return usual
-    }
-
-    private var hasOwnChoices: Bool { model.settings.clipboard != usual }
-
-    private func resetChoices() { model.settings.clipboard = usual }
 
     private func deleteAll() {
         model.emptyClipboard()

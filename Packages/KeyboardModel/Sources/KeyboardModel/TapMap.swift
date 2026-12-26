@@ -33,10 +33,22 @@ public struct TapMap: Sendable {
         public func points(of key: Int) -> Int { owners.count { $0 == key } }
     }
 
-    public var signature: String { grid.signature }
+    /// A way the phone was held while typing, and which rows were above the letters.
+    public struct Place: Hashable, Sendable, Identifiable {
+        public var posture: Posture
+        public var isSplit: Bool
+        public var rows: UpperRows
+        /// How many taps were learned there.
+        public var learned: Int
+        /// The name they are learned under.
+        public var id: String { Board.signature(posture, split: isSplit, rows: rows) }
+    }
+
+    public var place: Place { Place(posture: posture, isSplit: isSplit, rows: rows, learned: learned) }
 
     /// - Returns: nil where nothing was typed yet.
-    public init?(_ touches: TouchModel, _ posture: Posture, split: Bool, rows: UpperRows = [], settings: Settings = Settings(), showsGlobe: Bool = true) {
+    public init?(_ touches: TouchModel, at place: Place, settings: Settings = Settings(), showsGlobe: Bool = true) {
+        let (posture, split, rows) = (place.posture, place.isSplit, place.rows)
         let width = posture.usualWidth
         // The row may have been taken away since.
         let tools = rows.contains(.tools) ? (settings.tools.isEmpty ? KeyTool.usual : settings.tools) : []
@@ -45,17 +57,28 @@ public struct TapMap: Sendable {
             hasNumbersOnLetters: settings.showsNumbersOnLetters)
         let metrics = Metrics(posture, split: split, spacing: settings.spacing, width: width, shortRows: request.shortRows)
         let grid = KeyGrid(
-            KeyLayouts.layout(request), width: width, metrics: metrics.grid(), signature: Board.signature(posture, split: split, rows: rows))
+            KeyLayouts.layout(request), width: width, metrics: metrics.grid(), signature: place.id)
         let taps = touches.recent(on: grid)
         guard !taps.isEmpty else { return nil }
         (self.posture, isSplit, self.rows, self.grid, self.metrics) = (posture, split, rows, grid, metrics)
         self.taps = taps.map { Point(x: $0.x, y: $0.y) }
         hits = touches.hits(on: grid)
-        learned = touches.signatures.first { $0.signature == grid.signature }?.taps ?? 0
-        let map = KeyMap(touches, on: grid)
-        borders = Self.borders(of: map, on: grid, height: metrics.keysHeight)
-        areas = Self.areas(of: map, on: grid, height: metrics.keysHeight)
-        drawn = Self.areas(of: KeyMap(TouchModel(), on: grid), on: grid, height: metrics.keysHeight)
+        learned = place.learned
+        let keys = Keys(map: KeyMap(touches, on: grid), grid: grid, hasTools: !tools.isEmpty)
+        borders = Self.borders(of: keys, height: metrics.keysHeight)
+        areas = Self.areas(of: keys, height: metrics.keysHeight)
+        drawn = Self.areas(of: Keys(map: KeyMap(TouchModel(), on: grid), grid: grid, hasTools: !tools.isEmpty), height: metrics.keysHeight)
+    }
+
+    /// Which key a tap means, as `Board` has it between two words.
+    struct Keys {
+        var map: KeyMap
+        var grid: KeyGrid
+        var hasTools: Bool
+
+        func key(atX x: Double, y: Double) -> (row: Int, key: Int)? {
+            map.key(atX: x, y: hasTools ? Board.meant(y, on: grid, edge: Board.toolEdge.usual) : y, in: grid)
+        }
     }
 
     /// The same before anything was learned.
@@ -86,34 +109,37 @@ public struct TapMap: Sendable {
         return overlaps
     }
 
-    static func areas(of map: KeyMap, on grid: KeyGrid, height: Double, step: Double = 1.5) -> Areas {
+    static func areas(of keys: Keys, height: Double, step: Double = 1.5) -> Areas {
+        let grid = keys.grid
         let (columns, rows) = (Int(grid.width / step), Int(height / step))
         let before = grid.rows.indices.map { grid.rows[..<$0].reduce(0) { $0 + $1.count } }
         let owners = (0..<rows * columns).map { place in
-            map.key(atX: (Double(place % columns) + 0.5) * step, y: (Double(place / columns) + 0.5) * step, in: grid).map { before[$0.row] + $0.key } ?? -1
+            keys.key(atX: (Double(place % columns) + 0.5) * step, y: (Double(place / columns) + 0.5) * step).map { before[$0.row] + $0.key } ?? -1
         }
         return Areas(columns: columns, rows: rows, step: step, owners: owners)
     }
 
-    /// One for each way the phone was held while typing, and for each arrangement of rows, the most used first.
-    public static func all(_ touches: TouchModel, settings: Settings = Settings(), showsGlobe: Bool = true) -> [TapMap] {
-        let used = Set(touches.signatures.map(\.signature))
-        var maps: [TapMap] = []
-        for posture in Posture.allCases {
-            for split in [false, true] {
-                for rows in UpperRows.all where used.contains(Board.signature(posture, split: split, rows: rows)) {
-                    TapMap(touches, posture, split: split, rows: rows, settings: settings, showsGlobe: showsGlobe).map { maps.append($0) }
+    /// Everywhere something was learned, the most used first. Each map takes a while to draw, this doesn't.
+    public static func places(_ touches: TouchModel) -> [Place] {
+        let learned = Dictionary(touches.signatures.map { ($0.signature, $0.taps) }) { first, _ in first }
+        return Posture.allCases.flatMap { posture in
+            [false, true].flatMap { split in
+                UpperRows.all.compactMap { rows in
+                    var place = Place(posture: posture, isSplit: split, rows: rows, learned: 0)
+                    place.learned = learned[place.id] ?? 0
+                    return place.learned > 0 ? place : nil
                 }
             }
         }
-        return maps.sorted { $0.learned > $1.learned }
+        .sorted { $0.learned > $1.learned }
     }
 
     /// Asks which key each point of a lattice means and goes between those that differ, as close as a sixteenth of a point.
-    static func borders(of map: KeyMap, on grid: KeyGrid, height: Double, step: Double = 4) -> [(from: Point, to: Point)] {
+    static func borders(of found: Keys, height: Double, step: Double = 4) -> [(from: Point, to: Point)] {
+        let grid = found.grid
         // Within a point of the edge another key may answer, which no finger will ever find.
         func key(_ point: Point) -> Int {
-            map.key(atX: min(max(point.x, 1), grid.width - 1), y: point.y, in: grid).map { $0.row * 100 + $0.key } ?? -1
+            found.key(atX: min(max(point.x, 1), grid.width - 1), y: point.y).map { $0.row * 100 + $0.key } ?? -1
         }
         let (columns, rows) = (Int((grid.width / step).rounded(.up)), Int((height / step).rounded(.up)))
         func at(_ column: Int, _ row: Int) -> Point { Point(x: min(Double(column) * step, grid.width), y: min(Double(row) * step, height)) }

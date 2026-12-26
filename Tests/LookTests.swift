@@ -234,29 +234,34 @@ extension ViewTests {
         /// How long a look takes to be drawn when the keyboard opens, and when another one takes its place: every key anew.
         @Test func anotherLookOpensAtOnce() {
             var report: [String] = []
-            for (style, next) in zip(Style.made, Style.made.dropFirst() + Style.made.prefix(1)) {
+            var decorated = Style.made[2].copy(named: "\(Style.made[2].name) with 16 artisans")
+            decorated.artisans = Self.everywhere
+            let looks = Style.made + [decorated]
+            for (style, next) in zip(looks, looks.dropFirst() + looks.prefix(1)) {
                 var settings = Settings()
+                for look in [style, next] { settings.keep(look) }
                 settings.wear(style.id)
-                var times: [Double] = []
+                var (opened, changed): ([Double], [Double]) = ([], [])
                 for _ in 0..<3 {
                     let view = KeyboardView(document: Nowhere(), settings: settings)
                     view.frame = CGRect(x: 0, y: 0, width: 452, height: 330)
                     var start = CACurrentMediaTime()
                     view.layoutIfNeeded()
-                    times.append(CACurrentMediaTime() - start)
+                    opened.append(CACurrentMediaTime() - start)
                     var other = settings
                     other.wear(next.id)
                     start = CACurrentMediaTime()
                     view.board.settings = other
                     view.setNeedsLayout()
                     view.layoutIfNeeded()
-                    times.append(CACurrentMediaTime() - start)
+                    changed.append(CACurrentMediaTime() - start)
                 }
-                let (first, change) = (min(times[0], times[2], times[4]), min(times[1], times[3], times[5]))
-                report.append("\(style.id): opens in \(Int(first * 1000)) ms, then \(next.id) in \(Int(change * 1000)) ms")
-                #expect(first < 0.15 && change < 0.15, "\(style.id)")
+                let (first, change) = (opened.min() ?? 0, changed.min() ?? 0)
+                func ms(_ time: Double) -> Int { Int((time * 1000).rounded()) }
+                report.append("\(style.name): opens in \(ms(first)) ms, the first time \(ms(opened[0])), then \(next.name) in \(ms(change))")
+                #expect(first < 0.15 && change < 0.15, "\(style.name)")
             }
-            print("LOOKS " + report.joined(separator: "\nLOOKS "))
+            print("MEASURED " + report.joined(separator: "\nMEASURED "))
         }
 
         /// The emoji, and the keys looking for one: Tools/look.
@@ -433,7 +438,7 @@ extension KeyboardView {
 
 extension Settings {
     /// This look in the dark and in the light.
-    mutating func wear(_ id: String) { (look, lightLook) = (id, nil) }
+    mutating func wear(_ id: String) { (look, lightLook) = (id, Self.sameLook) }
 
     /// The look that is worn, to change it.
     var style: Style {

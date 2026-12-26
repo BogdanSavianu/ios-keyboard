@@ -114,7 +114,7 @@ struct CustomizeView: View {
 
     private func finish() {
         model.settings.keep(style)
-        if isNew { model.settings.wear(style.id) }
+        if isNew { model.settings.look = style.id }
         dismiss()
     }
 
@@ -128,14 +128,14 @@ struct CustomizeView: View {
     private var settings: KeyboardModel.Settings {
         var settings = model.settings
         settings.keep(style)
-        (settings.look, settings.lightLook) = (style.id, nil)
+        (settings.look, settings.lightLook) = (style.id, KeyboardModel.Settings.sameLook)
         return settings
     }
 
     private var picking: KeyboardView.Picking? {
         switch part {
         case .colors: .init(chosen: target.key)
-        case .artisans: .init(allBut: ["space", "globe"], chosen: place)
+        case .artisans: .init(allBut: Artisan.refused, chosen: place)
         // Its keys are pressed, to see the light.
         default: nil
         }

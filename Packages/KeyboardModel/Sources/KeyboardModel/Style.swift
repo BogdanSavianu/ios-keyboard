@@ -202,6 +202,8 @@ public struct Paint: Codable, Hashable, Sendable {
     public var slant: Double
     /// Whether they run into each other. Otherwise each key has one of them.
     public var isSmooth: Bool
+    /// What is printed on the letters and on the other keys, where somebody chose it. Otherwise it is what can be read on each color.
+    public var print, sidePrint: Tint?
 
     public init(_ colors: [Tint], slant: Double = 0, isSmooth: Bool = true) {
         (self.colors, self.slant, self.isSmooth) = (colors, slant, isSmooth)

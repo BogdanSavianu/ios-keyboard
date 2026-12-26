@@ -4,6 +4,11 @@ import Testing
 
 @testable import KeyboardModel
 
+extension TapMap {
+    /// Every one there is, the most used first.
+    fileprivate static func all(_ touches: TouchModel) -> [TapMap] { places(touches).compactMap { TapMap(touches, at: $0) } }
+}
+
 /// What the app shows of the taps, and what the borders may never do.
 struct TapMapTests {
     /// Taps on every letter, each off by this much of a key.
@@ -76,6 +81,30 @@ struct TapMapTests {
         // Nobody who taps in the middle has any of it.
         let even = try #require(TapMap.all(try touches(off: { _ in (0, 0) }).0).first)
         #expect(Double(even.overlaps.count { $0 }) < Double(even.overlaps.count) * 0.01)
+    }
+
+    /// The keyboard gives the lower edge of an action key to the letters under it. The map has to show the same.
+    @Test func theMapAsksWhatARealTapAsks() throws {
+        var settings = plain
+        settings.showsTools = true
+        let board = Board.plain(Field(), settings: settings)
+        let q = try #require(board.grid.frame(of: "q"))
+        var touches = TouchModel()
+        for _ in 0..<5 { touches.learn([TapSample(tap: Tap(x: q.midX, y: q.midY, key: "q"), intended: "q")], on: board.grid) }
+        let place = try #require(TapMap.places(touches).first)
+        let map = try #require(TapMap(touches, at: place, settings: settings))
+        #expect(map.grid.rows.map { $0.map(\.frame) } == board.grid.rows.map { $0.map(\.frame) })
+        let before = board.grid.rows.indices.map { board.grid.rows[..<$0].reduce(0) { $0 + $1.count } }
+        board.engine.keyMap = KeyMap(touches, on: board.grid)
+        var (checked, wrong) = (0, 0)
+        for (place, owner) in map.areas.owners.enumerated() {
+            let (x, y) = ((Double(place % map.areas.columns) + 0.5) * map.areas.step, (Double(place / map.areas.columns) + 0.5) * map.areas.step)
+            checked += 1
+            if board.key(atX: x, y: y).map({ before[$0.row] + $0.key }) ?? -1 != owner { wrong += 1 }
+        }
+        #expect(checked > 10_000 && wrong == 0)
+        let tool = board.grid.rows[0][0].frame
+        #expect(map.areas.owners[Int((tool.y + tool.height * 0.95) / map.areas.step) * map.areas.columns + Int(tool.midX / map.areas.step)] >= board.grid.rows[0].count)
     }
 
     @Test func wordsAreForgottenWithoutTheTaps() throws {

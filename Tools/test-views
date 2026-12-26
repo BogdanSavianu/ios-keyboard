@@ -1,12 +1,30 @@
 #!/bin/zsh
-# Tests the keyboard's view in a simulator that is on: Tools/test-views <simulator id> [-only-testing:KeyboardTests/ViewTests/name]
+# Tests the keyboard's view in a simulator that is on: Tools/test-views <simulator id> [<another id>] [-only-testing:KeyboardTests/ViewTests/name]
+# With two simulators the looks are tested in the second one, at the same time. Times measured then are higher than alone.
 set -u
 cd "$(dirname "$0")/.."
-device=$1; shift
+devices=()
+while [[ ${1:-} == [0-9A-F]*-*-*-*-* ]]; do devices+=($1); shift; done
+[ ${#devices} -gt 0 ] || { echo "views: which simulator?"; exit 1; }
 xcodegen generate --quiet; mkdir -p build
-xcodebuild test -project Keyboard.xcodeproj -scheme Keyboard -destination "id=$device" -derivedDataPath build/DerivedData.noindex \
-  ARCHS=arm64 ENABLE_TESTABILITY=YES 'SWIFT_ACTIVE_COMPILATION_CONDITIONS=MEASURE' "$@" >build/test-views.txt 2>&1
-code=$?
-grep -aE "error:|MEASURED|recorded an issue|Test run with|^Restarting after|^\s+-\[" build/test-views.txt | sed 's/^/views: /' | cut -c1-300 | sort -u | head -60
-grep -aqE "Test run with [1-9]" build/test-views.txt || { echo "views: no tests ran"; exit 1; }
-exit $code
+# A folder of its own: the app is built with other settings, and each would make the other start from nothing.
+data=build/TestData.noindex
+xcodebuild build-for-testing -project Keyboard.xcodeproj -scheme Keyboard -destination "id=$devices[1]" -derivedDataPath $data \
+  ARCHS=arm64 ENABLE_TESTABILITY=YES 'SWIFT_ACTIVE_COMPILATION_CONDITIONS=MEASURE' >build/test-views.txt 2>&1 ||
+  { grep -a "error:" build/test-views.txt | cut -c1-300 | sort -u | head -40; echo "views: it doesn't build"; exit 1; }
+made=($data/Build/Products/*.xctestrun(om))
+run() {
+  local part=$1 device=$2 log=build/test-views-$1.txt; shift 2
+  xcodebuild test-without-building -xctestrun $made[1] -destination "id=$device" -derivedDataPath $data/$part "$@" >$log 2>&1
+  local code=$?
+  grep -aE "error:|MEASURED|recorded an issue|Test run with|^Restarting after|^\s+-\[" $log | sed "s/^/$part: /" | cut -c1-300 | sort -u | head -60
+  grep -aqE "Test run with [1-9]" $log || { echo "$part: no tests ran"; return 1; }
+  return $code
+}
+if [ ${#devices} -eq 1 ]; then run views $devices[1] "$@"; exit $?; fi
+looks=KeyboardTests/ViewTests/LookTests
+run views $devices[1] -skip-testing:$looks "$@" & first=$!
+run looks $devices[2] -only-testing:$looks "$@" & second=$!
+wait $first; code=$?
+wait $second && exit $code
+exit 1

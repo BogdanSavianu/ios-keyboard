@@ -3,12 +3,12 @@ import SwiftUI
 
 /// The ways the phone was held while typing, and which rows were above the letters.
 struct TapMapPicker: View {
-    var maps: [TapMap]
-    @Binding var shown: String
+    var places: [TapMap.Place]
+    @Binding var shown: TapMap.Place?
 
     var body: some View {
         Group {
-            if maps.count > 3 { picker.pickerStyle(.menu) } else { picker.pickerStyle(.segmented) }
+            if places.count > 3 { picker.pickerStyle(.menu) } else { picker.pickerStyle(.segmented) }
         }
         .textCase(nil)
         .padding(.bottom, 8)
@@ -16,12 +16,12 @@ struct TapMapPicker: View {
 
     private var picker: some View {
         Picker("Phone", selection: $shown) {
-            ForEach(maps, id: \.signature) { Text($0.title).tag($0.signature) }
+            ForEach(places) { Text($0.title).tag($0) }
         }
     }
 }
 
-extension TapMap {
+extension TapMap.Place {
     fileprivate var title: String {
         let phone =
             switch posture {

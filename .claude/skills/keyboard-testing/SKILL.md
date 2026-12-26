@@ -44,6 +44,7 @@ Always say which one was checked. "Works" without that means nothing.
   the middle of it ends in iOS's own crash (`___nsx_pingHost`).
 - **Look at `uptime` before believing a time.** With Spotlight busy the same test took ten times as long.
 - `Tools/test` runs the packages on the Mac, `Tools/test-views <id>` the real view in a simulator, `Tools/run <id>` builds and installs,
+  (with a second simulator's id the looks are tested there at the same time: about 65 seconds instead of 110, but don't note times from it),
   `Tools/look <id> <folder>` draws pictures of every look.
 - Never wait for the keyboard by asking for `app.keyboards` in a loop: a custom keyboard may never appear there. Wait for one of our own
   keys by its accessibility identifier.

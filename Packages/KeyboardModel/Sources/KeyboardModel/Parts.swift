@@ -15,10 +15,10 @@ extension Settings {
         case .tools: tools = usual.tools
         case .hotkeys: hotkeys = usual.hotkeys
         case .clipboard:
-            // How often it was emptied only ever goes up.
-            let clears = clipboard.clears
+            // Switched off, it deletes what was kept, and how often it was emptied only ever goes up. Neither is a choice to put back.
+            let (isOn, clears) = (clipboard.isOn, clipboard.clears)
             clipboard = usual.clipboard
-            clipboard.clears = clears
+            (clipboard.isOn, clipboard.clears) = (isOn, clears)
         case .text:
             (corrects, capitalizes) = (usual.corrects, usual.capitalizes)
             (doubleSpacePeriod, smartPunctuation) = (usual.doubleSpacePeriod, usual.smartPunctuation)
@@ -31,16 +31,6 @@ extension Settings {
         var other = self
         other.reset(part)
         return other == self
-    }
-
-    // MARK: Choosing a look
-
-    /// Night and Day belong together until somebody chooses otherwise: whoever takes another look wants to see it in light mode too.
-    public mutating func wear(_ id: String) {
-        guard id != look else { return }
-        if look == Style.night.id, lightLook == Style.day.id { lightLook = nil }
-        if id == Style.night.id, lightLook == nil { lightLook = Style.day.id }
-        look = id
     }
 }
 

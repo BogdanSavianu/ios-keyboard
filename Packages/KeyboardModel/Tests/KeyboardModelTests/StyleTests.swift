@@ -142,7 +142,7 @@ import Testing
         let copy = Style.gelato.copy(named: "Sorbet").copy(named: "Sorbet 2")
         #expect(copy.original == .gelato)
         settings.keep(copy)
-        settings.wear(copy.id)
+        settings.look = copy.id
         #expect(try JSONDecoder().decode(Settings.self, from: JSONEncoder().encode(settings)) == settings)
         #expect(settings.gallery.last == copy && settings.gallery.count == Style.made.count + 1)
         // Written by a version that didn't know most of it.
@@ -153,23 +153,69 @@ import Testing
     /// Another look is worn day and night. Only Night has another half.
     @Test func aLookIsWornInLightModeToo() {
         var settings = Settings()
-        settings.wear("taffy")
+        #expect(settings.lookInLight == "day")
+        settings.look = "taffy"
         #expect(settings.style(dark: false).id == "taffy" && settings.style(dark: true).id == "taffy")
-        settings.wear("night")
+        settings.look = "night"
         #expect(settings.style(dark: false).id == "day" && settings.style(dark: true).id == "night")
-        settings.lightLook = "gelato"
-        settings.wear("typewriter")
-        #expect(settings.style(dark: false).id == "gelato", "chosen on purpose")
-        // The same one again changes nothing.
-        (settings.look, settings.lightLook) = ("night", nil)
-        settings.wear("night")
-        #expect(settings.style(dark: false).id == "night")
+    }
+
+    /// Looking through the others changes nothing that was chosen.
+    @Test(arguments: [("night", "night"), ("taffy", "day"), ("night", "gelato"), ("taffy", "taffy")])
+    func whatWasChosenForLightModeStays(_ look: String, _ light: String) throws {
+        var settings = Settings()
+        settings.look = look
+        settings.lookInLight = light
+        #expect(settings.style(dark: false).id == light)
+        for other in Style.made { settings.look = other.id }
+        settings.look = look
+        #expect(settings.style(dark: false).id == light)
+        #expect(try JSONDecoder().decode(Settings.self, from: JSONEncoder().encode(settings)).style(dark: false).id == light)
+    }
+
+    /// Deleting one's own look goes back to Night and Day, not to a dark keyboard in light mode.
+    @Test func withoutAnOwnLookNightAndDayAreBack() {
+        var settings = Settings()
+        let mine = Style.night.copy(named: "Mine")
+        settings.keep(mine)
+        settings.look = mine.id
+        #expect(settings.style(dark: false) == mine)
+        settings.remove(mine.id)
+        #expect(settings.style(dark: true) == .night && settings.style(dark: false) == .day)
+        settings.keep(mine)
+        settings.lookInLight = mine.id
+        #expect(settings.style(dark: false) == mine)
+        settings.remove(mine.id)
+        #expect(settings.style(dark: false) == .day)
+    }
+
+    @Test func eachNewLookHasANameOfItsOwn() {
+        var settings = Settings()
+        for name in ["My Taffy", "My Taffy 2", "My Taffy 3"] {
+            let made = settings.newName(for: .taffy)
+            #expect(made == name)
+            settings.keep(Style.taffy.copy(named: made))
+        }
+        // A copy of a copy.
+        #expect(settings.newName(for: settings.styles[1]) == "My Taffy 4")
+        #expect(settings.newName(for: .night) == "My Night")
+    }
+
+    /// The keys across the keyboard have many colors, their print only one, once it was chosen.
+    @Test func aPrintOnPaintedKeysStaysAsChosen() throws {
+        var style = Style.gelato
+        let yellow = Tint(0xF8DF7C)
+        #expect(style.colors(ofLetters: true, x: 0.1, y: 0.1).legend != yellow)
+        style.paint?.print = yellow
+        for x in [0.05, 0.5, 0.95] { #expect(style.colors(ofLetters: true, x: x, y: 0.2).legend == yellow) }
+        #expect(style.colors(ofLetters: false, x: 0.1, y: 0.9).legend != yellow)
+        #expect(try JSONDecoder().decode(Style.self, from: JSONEncoder().encode(style)) == style)
     }
 
     @Test func eachSectionIsPutBackAlone() {
         var changed = Settings()
         (changed.suggests, changed.tools, changed.hotkeys) = (false, [.paste], ["a": .tool(.paste)])
-        (changed.clipboard.isOn, changed.clipboard.clears) = (true, 7)
+        (changed.clipboard.isOn, changed.clipboard.clears, changed.clipboard.skipsSecrets) = (true, 7, !changed.clipboard.skipsSecrets)
         (changed.corrects, changed.spaceText, changed.feelStrength) = (false, "hi", 0.1)
         changed.keepsLog = true
         for (number, part) in Settings.Part.allCases.enumerated() {
@@ -177,8 +223,8 @@ import Testing
             changed.reset(part)
             #expect(Settings.Part.allCases.filter(changed.isUsual).count == number + 1, "the other sections stay")
         }
-        #expect(changed.keepsLog && changed.clipboard.clears == 7)
-        (changed.keepsLog, changed.clipboard.clears) = (false, 0)
+        #expect(changed.keepsLog && changed.clipboard.isOn && changed.clipboard.clears == 7, "switched off, it would delete what was kept")
+        (changed.keepsLog, changed.clipboard.isOn, changed.clipboard.clears) = (false, false, 0)
         #expect(changed == Settings())
     }
 
@@ -208,7 +254,7 @@ import Testing
     @Test func oldChoicesStay() throws {
         let old = #"{"light":{"press":"ring","palette":"cool","strength":0.7},"material":"clear","appearance":"dark","accentKeys":true}"#
         let settings = try read(old)
-        #expect(settings.look == "night" && settings.lightLook == nil)
+        #expect(settings.look == "night" && settings.lookInLight == "night")
         let style = settings.style(dark: false)
         #expect(style.light.press == .ring && style.light.palette == .cool && style.light.strength == 0.7)
         #expect(style.material == .clear)
@@ -236,7 +282,7 @@ import Testing
         (mine.id, mine.name) = ("mine", "Acadele")
         mine.keys["a"] = KeyColors(cap: .black, legend: .white)
         settings.keep(mine)
-        (settings.look, settings.lightLook) = ("mine", nil)
+        settings.look = "mine"
         var again = try JSONDecoder().decode(Settings.self, from: JSONEncoder().encode(settings))
         #expect(again.style(dark: true) == mine && again.style(dark: false) == mine)
         #expect(again.gallery.count == Style.made.count + 1)

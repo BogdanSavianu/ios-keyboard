@@ -26,7 +26,7 @@ public struct Shown: Hashable, Sendable {
 /// The keyboard without its screen: the engine, the keys as they are now, and the fingers on them. The view passes touches in
 /// and draws what comes out; the tests do the same without a view.
 public final class Board {
-    public private(set) var engine: TypingEngine
+    public internal(set) var engine: TypingEngine
     public private(set) var grid = KeyGrid()
     public private(set) var metrics = Metrics(.folded, split: false)
     public private(set) var posture = Posture.folded
@@ -61,6 +61,17 @@ public final class Board {
         self.panel = panel
         if panel == .calculator { calculator = Calculator(mark: calculator.mark) }
         if panel == .clipboard { asks(.clipboard) }
+        layOut()
+    }
+
+    /// The letters, whatever was open.
+    public func showLetters() {
+        endSearch()
+        showsEmoji = false
+        open(nil)
+        guard engine.layer != .letters else { return }
+        fingers.cancelAll()
+        engine.perform(.layer(.letters), in: document)
         layOut()
     }
 
@@ -278,11 +289,16 @@ public final class Board {
     /// always that key.
     public func key(atX x: Double, y: Double) -> (row: Int, key: Int)? {
         guard panel == nil else { return grid.index(atX: x, y: y) }
-        guard showsTools, let frame = grid.rows[0].first?.frame, grid.rows.count > 1, let below = grid.rows[1].first?.frame else { return engine.key(atX: x, y: y, in: grid) }
-        // Thumbs land high on the top letters, and a tool in the middle of a word is nearly always a letter that was missed. It costs
-        // more than a tool tapped twice.
-        let border = frame.y + frame.height * (1 - (fingers.typedLately ? Self.toolEdge.typing : Self.toolEdge.usual))
-        return engine.key(atX: x, y: y > border ? max(y, below.y) : y, in: grid)
+        guard showsTools else { return engine.key(atX: x, y: y, in: grid) }
+        return engine.key(atX: x, y: Self.meant(y, on: grid, edge: fingers.typedLately ? Self.toolEdge.typing : Self.toolEdge.usual), in: grid)
+    }
+
+    /// Thumbs land high on the top letters, and a tool in the middle of a word is nearly always a letter that was missed. It costs more than a tool
+    /// tapped twice.
+    /// - Parameter edge: how much of a tool's height belongs to the row under it.
+    static func meant(_ y: Double, on grid: KeyGrid, edge: Double) -> Double {
+        guard grid.rows.count > 1, let tool = grid.rows[0].first?.frame, let below = grid.rows[1].first?.frame else { return y }
+        return y > tool.y + tool.height * (1 - edge) ? max(y, below.y) : y
     }
 
     /// How much of a tool's height, from its lower end, belongs to the letters under it: right after a letter, and otherwise.

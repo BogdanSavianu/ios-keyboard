@@ -8,7 +8,7 @@ struct ArtisansPart: View {
     var place: String?
 
     var body: some View {
-        Text(place.map { "On \(ColorTarget.title(of: $0))" } ?? "Tap a key above, then choose one.")
+        Text(place.map { "On \(ColorTarget.title(of: $0))" } ?? "Tap a key, then choose one.")
             .font(.headline)
         Tiles(narrowest: 92) {
             Tile(title: String(localized: "None"), isChosen: place != nil && chosen == nil) { put(nil) } picture: {

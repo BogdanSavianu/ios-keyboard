@@ -244,6 +244,8 @@ final class KeyboardViewController: UIInputViewController {
         if feel != (settings.feel, settings.feelStrength) { startHaptics() }
         learning.obey(settings)
         if memory.forgetsLog(settings) {
+            // What was not written yet goes too.
+            health.typed(keyboard.board.takeLog().tally, last: false)
             Kept.later { [clears = settings.logClears] in Kept.log.deleteOld(before: clears) }
             Own.memory.write(memory)
         }
