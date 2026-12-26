@@ -8,8 +8,6 @@ struct KeysSection: View {
     var body: some View {
         @Bindable var model = model
         Section {
-            LabeledSlider(title: "Margin", value: $model.settings.spacing.margin, range: Spacing.margins)
-            LabeledSlider(title: "Key spacing", value: $model.settings.spacing.gaps, range: Spacing.allGaps)
             Picker("Split for two thumbs", selection: $model.settings.split) {
                 ForEach(KeyboardModel.Settings.Split.allCases, id: \.self) { Text($0.title) }
             }

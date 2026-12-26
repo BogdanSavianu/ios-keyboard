@@ -24,6 +24,8 @@ final class LightPlayer {
     /// How much smaller a key is while it is held, on each side, in points. A share of its size would leave a wide rim around space.
     nonisolated static let sinking = 0.75
     nonisolated static let rising = 0.14
+    /// How many times as far an artisan key goes down.
+    nonisolated static let travel = 2.4
 
     private struct Made: Equatable {
         var shown: Shown
@@ -80,7 +82,7 @@ final class LightPlayer {
                 frame: Rect(x: frame.x, y: frame.y + top, width: frame.width, height: frame.height), shine: shine, print: cap.print, radius: cap.radius)
             // Somebody's own word is there for the light, on a colored key too.
             if cap.print.corner != nil { key.shine.print = 1 }
-            if let artisan = cap.artisan { key.shine = artisan.shine(shine) }
+            if let artisan = cap.artisan { (key.shine, key.artisan) = (artisan.shine(shine), artisan) }
             key.place = cap.print.place(on: CGSize(width: frame.width - 2 * shape.side, height: frame.height - shape.top - shape.bottom))
             return key
         }
@@ -226,6 +228,8 @@ private nonisolated final class LightLoop: NSObject, CAMetalDisplayLinkDelegate,
     private struct State {
         var keys: LitKeys?
         var isNew = false
+        /// The shapes of these keys' prints were not fetched yet. Apart from `isNew`, which a picture drawn in between ends.
+        var isUnprepared = false
         var presses: [Press] = []
         /// Keys going down or up: when they rose, or nothing while they are held.
         var held: [Int: Double?] = [:]
@@ -269,7 +273,7 @@ private nonisolated final class LightLoop: NSObject, CAMetalDisplayLinkDelegate,
     func use(_ keys: LitKeys, sameKeys: Bool) {
         state.withLock {
             $0.keys = keys
-            $0.isNew = true
+            ($0.isNew, $0.isUnprepared) = (true, true)
             $0.isStopped = false
             if !sameKeys { ($0.presses, $0.held) = ([], [:]) }
         }
@@ -365,7 +369,10 @@ private nonisolated final class LightLoop: NSObject, CAMetalDisplayLinkDelegate,
 
     @objc private func go() {
         guard let drawing else { return }
-        let (keys, isStopped, canvas, pressed) = state.withLock { ($0.isNew ? $0.keys : nil, $0.isStopped, $0.canvas, $0.presses.last?.time) }
+        let (keys, isStopped, canvas, pressed) = state.withLock {
+            defer { $0.isUnprepared = false }
+            return ($0.isUnprepared ? $0.keys : nil, $0.isStopped, $0.canvas, $0.presses.last?.time)
+        }
         if let keys { drawing.prepare(keys) }
         use(canvas?.layer, drawing)
         guard let link else { return }

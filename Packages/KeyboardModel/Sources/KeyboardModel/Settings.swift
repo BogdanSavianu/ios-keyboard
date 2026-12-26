@@ -56,7 +56,6 @@ public struct Settings: Codable, Hashable, Sendable {
     /// A word of one's own, small on the space bar.
     public var spaceText = ""
     public static let spaceTextLength = 10
-    public var spacing = Spacing()
     public var split = Split.turned
     public var sound = true
     public var feel = Feel.silent
@@ -102,9 +101,16 @@ public struct Settings: Codable, Hashable, Sendable {
         } else {
             try takeOver(from: decoder)
         }
+        // Until each look had its own there was one spacing for all of them.
+        enum Old: String, CodingKey { case spacing }
+        if let all = try? decoder.container(keyedBy: Old.self).decodeIfPresent(Spacing.self, forKey: .spacing), all != Spacing() {
+            for var style in gallery {
+                style.spacing = all
+                keep(style)
+            }
+        }
         isCircus = read(.isCircus, standard.isCircus)
         spaceText = String(read(.spaceText, standard.spaceText).prefix(Self.spaceTextLength))
-        spacing = read(.spacing, standard.spacing)
         split = read(.split, standard.split)
         sound = read(.sound, standard.sound)
         feel = read(.feel, standard.feel)

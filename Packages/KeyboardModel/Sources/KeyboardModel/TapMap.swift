@@ -46,8 +46,9 @@ public struct TapMap: Sendable {
 
     public var place: Place { Place(posture: posture, isSplit: isSplit, rows: rows, learned: learned) }
 
+    /// - Parameter spacing: of the look that is worn. The taps are drawn where they were on its keys.
     /// - Returns: nil where nothing was typed yet.
-    public init?(_ touches: TouchModel, at place: Place, settings: Settings = Settings(), showsGlobe: Bool = true) {
+    public init?(_ touches: TouchModel, at place: Place, settings: Settings = Settings(), spacing: Spacing = Spacing(), showsGlobe: Bool = true) {
         let (posture, split, rows) = (place.posture, place.isSplit, place.rows)
         let width = posture.usualWidth
         // The row may have been taken away since.
@@ -55,7 +56,7 @@ public struct TapMap: Sendable {
         let request = KeyLayoutRequest(
             layer: .letters, kind: .text, showsGlobe: showsGlobe, isSplit: split, tools: tools, hasNumberRow: rows.contains(.numbers),
             hasNumbersOnLetters: settings.showsNumbersOnLetters)
-        let metrics = Metrics(posture, split: split, spacing: settings.spacing, width: width, shortRows: request.shortRows)
+        let metrics = Metrics(posture, split: split, spacing: spacing, width: width, shortRows: request.shortRows)
         let grid = KeyGrid(
             KeyLayouts.layout(request), width: width, metrics: metrics.grid(), signature: place.id)
         let taps = touches.recent(on: grid)

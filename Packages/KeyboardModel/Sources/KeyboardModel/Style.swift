@@ -11,8 +11,11 @@ public struct Style: Codable, Hashable, Sendable, Identifiable {
     public var form = KeyForm.flat
     public var material = Settings.Material.solid
     public var lettering = Lettering.rounded
-    /// Capitals on the keys whatever shift does, as on real ones.
-    public var isCapital = false
+    /// Capitals on the keys whatever shift does, as on real ones. None of ours begins with them. (Until 2026-12-26 it was saved as `isCapital`,
+    /// and four looks did.)
+    public var alwaysCapitals = false
+    /// Around the keys and between them.
+    public var spacing = Spacing()
     /// Without one, the keys lie on what iOS draws.
     public var housing: Housing?
     /// What is seen between the keys.
@@ -24,7 +27,7 @@ public struct Style: Codable, Hashable, Sendable, Identifiable {
     public var paint: Paint?
     /// Single keys, by name (`Theme.name(of:on:)`).
     public var keys: [String: KeyColors] = [:]
-    /// Keys made by hand, by the same names, in place of a cap.
+    /// Keys made by hand, by the same names, in place of a cap. What is drawn is `artisan(on:)`.
     public var artisans: [String: Artisan] = [:]
     /// Whether those still say, small in a corner, what they type.
     public var labelsArtisans = true
@@ -32,6 +35,39 @@ public struct Style: Codable, Hashable, Sendable, Identifiable {
 
     public init(id: String, name: String, letters: KeyColors, sides: KeyColors) {
         (self.id, self.name, self.letters, self.sides) = (id, name, letters, sides)
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, name, origin, form, material, lettering, alwaysCapitals, spacing, housing, plate, isNight, letters, sides, paint, keys, artisans
+        case labelsArtisans, light, isDifference
+    }
+
+    /// Of a look of ours that was changed only what is different is kept: the rest follows when we change it. One's own is kept whole.
+    public func encode(to encoder: any Encoder) throws {
+        let made = Style.made.first { $0.id == id }
+        var values = encoder.container(keyedBy: CodingKeys.self)
+        func write<T: Encodable & Equatable>(_ key: CodingKeys, _ part: KeyPath<Style, T>) throws {
+            if made?[keyPath: part] != self[keyPath: part] { try values.encode(self[keyPath: part], forKey: key) }
+        }
+        try values.encode(id, forKey: .id)
+        try values.encode(made != nil, forKey: .isDifference)
+        try write(.name, \.name)
+        try write(.origin, \.origin)
+        try write(.form, \.form)
+        try write(.material, \.material)
+        try write(.lettering, \.lettering)
+        try write(.alwaysCapitals, \.alwaysCapitals)
+        try write(.spacing, \.spacing)
+        try write(.housing, \.housing)
+        try write(.plate, \.plate)
+        try write(.isNight, \.isNight)
+        try write(.letters, \.letters)
+        try write(.sides, \.sides)
+        try write(.paint, \.paint)
+        try write(.keys, \.keys)
+        try write(.artisans, \.artisans)
+        try write(.labelsArtisans, \.labelsArtisans)
+        try write(.light, \.light)
     }
 
     /// Each part falls back alone, as in `Settings`.
@@ -43,20 +79,27 @@ public struct Style: Codable, Hashable, Sendable, Identifiable {
         func read<T: Decodable>(_ key: CodingKeys, _ fallback: T) -> T {
             (try? values.decodeIfPresent(T.self, forKey: key)) ?? fallback
         }
+        let isDifference = read(.isDifference, false)
+        /// Where all is written, nothing written means there is none.
+        func part<T: Decodable>(_ key: CodingKeys, _ original: T?) -> T? {
+            isDifference && !values.contains(key) ? original : try? values.decodeIfPresent(T.self, forKey: key)
+        }
         name = read(.name, standard.name)
         form = read(.form, standard.form)
         material = read(.material, standard.material)
         lettering = read(.lettering, standard.lettering)
-        isCapital = read(.isCapital, standard.isCapital)
-        // Nothing written means there is none.
-        housing = try? values.decodeIfPresent(Housing.self, forKey: .housing)
-        plate = try? values.decodeIfPresent(Tint.self, forKey: .plate)
+        alwaysCapitals = read(.alwaysCapitals, standard.alwaysCapitals)
+        spacing = read(.spacing, standard.spacing)
+        housing = part(.housing, standard.housing)
+        plate = part(.plate, standard.plate)
         isNight = read(.isNight, standard.isNight)
         letters = read(.letters, standard.letters)
         sides = read(.sides, standard.sides)
-        paint = try? values.decodeIfPresent(Paint.self, forKey: .paint)
+        paint = part(.paint, standard.paint)
         keys = read(.keys, standard.keys)
-        artisans = read(.artisans, [:] as [String: String]).compactMapValues(Artisan.init(rawValue:))
+        // The firefly took the axolotl's place.
+        artisans = part(.artisans, standard.artisans.mapValues(\.rawValue))?
+            .compactMapValues { Artisan(rawValue: $0 == "axolotl" ? "firefly" : $0) } ?? [:]
         labelsArtisans = read(.labelsArtisans, standard.labelsArtisans)
         light = read(.light, standard.light)
     }
@@ -64,8 +107,11 @@ public struct Style: Codable, Hashable, Sendable, Identifiable {
     /// Whether light falls on it, or has to shine through it.
     public var isDark: Bool { plate.map { $0.luminance < 0.18 } ?? isNight }
 
-    /// Among round keys an artisan key is still a whole one.
-    public func form(of name: String) -> KeyForm { form == .circle && artisans[name] != nil ? .sculpted : form }
+    /// The round glass keys of a typewriter have no cap that another could take the place of. What was chosen before stays, for another shape.
+    public var takesArtisans: Bool { form != .circle }
+
+    /// - Parameter name: a key, as `Theme.name(of:on:)` has it.
+    public func artisan(on name: String) -> Artisan? { takesArtisans ? artisans[name] : nil }
 }
 
 /// The shape of a key's cap.

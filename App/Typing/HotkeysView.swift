@@ -10,21 +10,22 @@ struct HotkeysView: View {
     private struct Edited: Identifiable { var id: String }
 
     var body: some View {
-        List {
-            Section {
-                ForEach(used, id: \.self) { key in
-                    Button { edited = Edited(id: key) } label: { HotkeyRow(key: key, title: model.settings.hotkeys[key]?.title ?? "") }
+        KeyboardPage { isBeside in
+            KeyboardPreview(
+                settings: letters, isClosed: isBeside,
+                picking: .init(offered: Set(Hotkey.keys), marked: model.settings.hotkeys.mapValues(\.title), chosen: edited?.id)
+            ) { key, _ in edited = Edited(id: key) }
+        } settings: { keyboard in
+            List {
+                keyboard
+                Section {
+                    ForEach(used, id: \.self) { key in
+                        Button { edited = Edited(id: key) } label: { HotkeyRow(key: key, title: model.settings.hotkeys[key]?.title ?? "") }
+                    }
+                    .onDelete { places in places.map { used[$0] }.forEach { model.settings.hotkeys[$0] = nil } }
+                } footer: {
+                    Text("Tap a key to choose what holding it does.")
                 }
-                .onDelete { places in places.map { used[$0] }.forEach { model.settings.hotkeys[$0] = nil } }
-            } header: {
-                // Not a row: those have their corners cut.
-                KeyboardPreview(
-                    settings: letters,
-                    picking: .init(offered: Set(Hotkey.keys), marked: model.settings.hotkeys.mapValues(\.title), chosen: edited?.id)
-                ) { key, _ in edited = Edited(id: key) }
-                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
-            } footer: {
-                Text("Tap a key to choose what holding it does.")
             }
         }
         .navigationTitle("Hotkeys")

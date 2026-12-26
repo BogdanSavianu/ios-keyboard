@@ -19,6 +19,8 @@ struct Board {
     float plateRadius;
     // What the keys stand on: its middle, and half its size.
     float4 plate;
+    // How far an artisan key's picture goes on around it, as shares of its height: beside, above, below. Last, how far it goes down.
+    float4 room;
 };
 
 struct Key {
@@ -33,6 +35,8 @@ struct Key {
     // Where the print's middle is, from the middle of the flat top.
     float2 place;
     float radius;
+    // Which artisan key it is, or less than 0.
+    int figure;
 };
 
 struct Point {
@@ -41,7 +45,9 @@ struct Point {
     uint key [[flat]];
 };
 
-static Point corner(uint vertexID, uint instance, constant Board &board, constant Key *keys, float grow) {
+/// - Parameter isThere: whether anything of this key is drawn here.
+static Point corner(uint vertexID, uint instance, constant Board &board, constant Key *keys, float grow, bool isThere) {
+    if (!isThere) return {float4(0, 0, 0, 1), 0, instance};
     float4 frame = keys[instance].frame;
     float2 unit = float2(vertexID & 1, vertexID >> 1);
     float2 at = frame.xy - grow + unit * (frame.zw + 2 * grow);
@@ -70,7 +76,7 @@ constant float rounding = 9.0;
 
 vertex Point gapVertex(uint vertexID [[vertex_id]], uint instance [[instance_id]], constant Board &board [[buffer(0)]],
                        constant Key *keys [[buffer(1)]]) {
-    return corner(vertexID, instance, board, keys, keys[instance].light.a > 0 ? board.reach : -1000);
+    return corner(vertexID, instance, board, keys, board.reach, keys[instance].light.a > 0);
 }
 
 fragment float4 gapFragment(Point in [[stage_in]], constant Board &board [[buffer(0)]], constant Key *keys [[buffer(1)]]) {
@@ -101,7 +107,8 @@ fragment float4 gapFragment(Point in [[stage_in]], constant Board &board [[buffe
 
 vertex Point keyVertex(uint vertexID [[vertex_id]], uint instance [[instance_id]], constant Board &board [[buffer(0)]],
                        constant Key *keys [[buffer(1)]]) {
-    return corner(vertexID, instance, board, keys, 1);
+    // An artisan key has a shape of its own.
+    return corner(vertexID, instance, board, keys, 1, keys[instance].figure < 0);
 }
 
 /// The frame of a key while it is held down: smaller by as much for a wide key as for a letter.
@@ -161,6 +168,44 @@ fragment float4 keyFragment(Point in [[stage_in]], constant Board &board [[buffe
     // The print is tinted as much as the contrast test says. Elsewhere in the dark light adds more than it covers.
     // Not for the ring: the gray of the keys' sides would come through and wash its colors out.
     taken.a = min(taken.a * mix(1.0, mix(mix(0.75, 1.5, board.even), 1.0, ink), board.isDark), 1.0);
+    taken.rgb = max(taken.rgb + grain(in.position.xy) * min(taken.a * 20, 1.0), 0);
+    return taken;
+}
+
+// 4. Artisan keys stand in front of all that. Each hides what is behind its shape, and light lies on it: most where it is bright, and near its foot.
+
+struct FigurePoint {
+    float4 position [[position]];
+    // 0 to 1 over the picture.
+    float2 place;
+    uint key [[flat]];
+};
+
+vertex FigurePoint figureVertex(uint vertexID [[vertex_id]], uint instance [[instance_id]], constant Board &board [[buffer(0)]],
+                                constant Key *keys [[buffer(1)]]) {
+    Key key = keys[instance];
+    if (key.figure < 0) return {float4(0, 0, 0, 1), 0, instance};
+    float2 unit = float2(vertexID & 1, vertexID >> 1);
+    float2 from = key.frame.xy - board.room.xy * key.frame.w;
+    float2 to = key.frame.xy + key.frame.zw + board.room.xz * key.frame.w;
+    float2 clip = (mix(from, to, unit) + float2(0, key.down * board.room.w)) / board.size * 2 - 1;
+    return {float4(clip.x, -clip.y, 0, 1), unit, instance};
+}
+
+constexpr sampler figureSampler(filter::linear, address::clamp_to_edge);
+
+fragment float4 hideFigureFragment(FigurePoint in [[stage_in]], constant Key *keys [[buffer(1)]], texture2d_array<float> figures [[texture(0)]]) {
+    return float4(0, 0, 0, figures.sample(figureSampler, in.place, keys[in.key].figure).g);
+}
+
+fragment float4 figureFragment(FigurePoint in [[stage_in]], constant Board &board [[buffer(0)]], constant Key *keys [[buffer(1)]],
+                               texture2d_array<float> figures [[texture(0)]]) {
+    Key key = keys[in.key];
+    if (key.light.a <= 0) discard_fragment();
+    float bright = figures.sample(figureSampler, in.place, key.figure).r;
+    // Its own colors stay: light only adds to them.
+    float4 taken = key.light * bright * mix(key.shine.z, key.shine.y, smoothstep(0.35, 0.85, in.place.y));
+    taken.a *= 0.35;
     taken.rgb = max(taken.rgb + grain(in.position.xy) * min(taken.a * 20, 1.0), 0);
     return taken;
 }

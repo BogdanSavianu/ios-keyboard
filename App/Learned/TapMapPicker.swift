@@ -11,7 +11,6 @@ struct TapMapPicker: View {
             if places.count > 3 { picker.pickerStyle(.menu) } else { picker.pickerStyle(.segmented) }
         }
         .textCase(nil)
-        .padding(.bottom, 8)
     }
 
     private var picker: some View {

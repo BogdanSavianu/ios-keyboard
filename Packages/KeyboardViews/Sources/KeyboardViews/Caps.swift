@@ -33,6 +33,14 @@ struct Cap: Hashable {
         Legend(print: print, color: colors.legend, alpha: isDimmed ? 0.4 : print.corner != nil ? 0.5 : 1, isRaised: artisan != nil)
     }
 
+    /// What its picture takes: the key itself, or for an artisan key more, as it is higher and has its own shadow.
+    var picture: CGRect {
+        let whole = CGRect(origin: .zero, size: size)
+        guard artisan != nil else { return whole }
+        let room = Artisan.room
+        return whole.inset(by: UIEdgeInsets(top: -room.above * size.height, left: -room.beside * size.height, bottom: -room.below * size.height, right: -room.beside * size.height))
+    }
+
     /// The flat top, where the print is.
     fileprivate var face: CGRect {
         CGRect(origin: .zero, size: size)
@@ -131,13 +139,15 @@ struct Caps {
         format.preferredRange = .standard
         let bounds = CGRect(origin: .zero, size: cap.size)
         let (shape, colors, face) = (cap.shape, cap.colors, cap.face)
+        if let artisan = cap.artisan {
+            let room = CGRect(origin: .zero, size: cap.picture.size)
+            return UIGraphicsImageRenderer(size: room.size, format: format).image { context in
+                context.cgContext.interpolationQuality = .high
+                Self.picture(of: artisan, for: cap.size)?.draw(in: room)
+            }.cgImage
+        }
         return UIGraphicsImageRenderer(size: cap.size, format: format).image { context in
             let context = context.cgContext
-            if let artisan = cap.artisan {
-                UIBezierPath(roundedRect: bounds, cornerRadius: cap.radius).addClip()
-                context.interpolationQuality = .high
-                return Self.picture(of: artisan, for: cap.size)?.draw(in: bounds) ?? ()
-            }
             // The sides fall away from the top, darkest at the foot.
             let foot = 1 - (shape.bottom + 1) / cap.size.height
             // White keys are shaded with a cool gray, all others with black.
@@ -198,10 +208,10 @@ struct Caps {
         }.cgImage
     }
 
-    /// - Parameter size: of the key it is for.
-    static func picture(of artisan: Artisan, for size: CGSize) -> UIImage? {
+    /// - Parameter size: of the key it is for, without the room around it.
+    nonisolated static func picture(of artisan: Artisan, for size: CGSize) -> UIImage? {
         let name = "Artisans/\(artisan.rawValue)-\(Artisan.width(for: (size.width, size.height)))"
-        return Bundle.module.path(forResource: name, ofType: "jpg").flatMap(UIImage.init(contentsOfFile:))
+        return Bundle.module.path(forResource: name, ofType: "png").flatMap(UIImage.init(contentsOfFile:))
     }
 
     /// What white keys turn to in the shade.

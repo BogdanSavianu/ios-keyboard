@@ -1,5 +1,36 @@
 #!/bin/zsh
-# Draws the artisan keys with Blender: Tools/draw-artisans [name …] [--wide 0.83,1.2] [--high 512] [--samples 200] [--out folder]
+# Draws the artisan keys with Blender, three at a time: Tools/draw-artisans [name …] [--wide 0.83,1.2] [--high 210] [--samples 160] [--out folder]
+# Without a folder the pictures go where the keyboard takes them from, with 256 colors, which open fast. With one they keep all colors, to look at.
+# The colors are chosen by libimagequant, through Pillow (python3 -m pip install Pillow).
 set -eu
 cd "$(dirname "$0")/.."
-/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P Tools/Artisans/artisans.py -- "$@" 2>&1 | grep -E "Error|error|line [0-9]|Saved:|Traceback" || true
+all=(coral coral-fire coral-sunset river river-violet river-blue dusk firefly guardian)
+names=() choices=() out=""
+while (( $# )); do
+    case $1 in
+        --out) out=$2; shift 2 ;;
+        --*) choices+=($1 $2); shift 2 ;;
+        *) names+=($1); shift ;;
+    esac
+done
+(( $#names )) || names=($all)
+folder=${out:-build/artisans}
+mkdir -p "$folder"
+for part in 1 2 3; do
+    mine=()
+    for ((k = part; k <= $#names; k += 3)); do mine+=($names[k]); done
+    (( $#mine )) || continue
+    /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P Tools/Artisans/artisans.py -- $mine $choices --out "$folder" 2>&1 | grep -E "Error|error|line [0-9]|Traceback" &
+done
+wait
+[[ -z $out ]] || exit 0
+kept=Packages/KeyboardViews/Sources/KeyboardViews/Artisans
+for name in $names; do
+    python3 -I - "$kept" "$folder"/$name-[0-9]*.png <<'END'
+import os, sys
+from PIL import Image
+for picture in sys.argv[2:]:
+    few = Image.open(picture).convert("RGBA").quantize(256, method=Image.Quantize.LIBIMAGEQUANT, dither=Image.Dither.FLOYDSTEINBERG)
+    few.save(os.path.join(sys.argv[1], os.path.basename(picture)), optimize=True)
+END
+done

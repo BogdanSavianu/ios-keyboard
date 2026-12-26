@@ -58,6 +58,19 @@ struct WordTaps: Hashable {
         letters.append(tap)
     }
 
+    /// Ours: the keys moved, and every tap with its key. One whose key is gone takes the others with it: a word has all its taps or none.
+    mutating func move(_ moved: (Tap) -> Tap?) {
+        let (letters, before) = (self.letters.compactMap(moved), self.before.compactMap(moved))
+        guard letters.count == self.letters.count, before.count == self.before.count else {
+            let wasPasted = isPasted
+            self = WordTaps()
+            isPasted = wasPasted
+            return
+        }
+        (self.letters, self.before, erased) = (letters, before, erased.compactMapValues(moved))
+        retyped = retyped.compactMap { sample in moved(sample.tap).map { TapSample(tap: $0, intended: sample.intended) } }
+    }
+
     mutating func eraseLast() -> Bool {
         if letters.isEmpty, before.popLast() != nil {
             let word = before.lastIndex { !$0.key.allSatisfy(Words.isWordCharacter) }.map { $0 + 1 } ?? 0
@@ -132,16 +145,17 @@ extension TypingEngine {
     }
 
     /// The keys as they're laid out now. Taps are learned per layout, so a new layout first learns the last word you
-    /// kept and drops the taps of the word in progress.
+    /// kept and drops the taps of the word in progress. Ours: when the same keys only move, those move with them, since
+    /// they are read against where the keys are.
     public mutating func use(_ grid: KeyGrid) {
         guard let corrector, layer == .letters, !grid.isSame(as: corrector.grid) else { return }
         let logged = begins(.grid(grid))
         defer { if logged { ends() } }
-        if grid.signature != corrector.grid.signature {
-            learnPending()
-            typing = WordTaps()
-            retyping.forgetTaps()
-        }
+        let old = corrector.grid
+        learnPending()
+        typing.move { old.moved($0, to: grid) }
+        if let tap = stray.flatMap({ old.moved($0.tap, to: grid) }) { stray?.tap = tap } else { stray = nil }
+        retyping.forgetTaps()
         corrector.grid = grid
         keyMap = corrector.keyMap(after: wordForKeys)
     }

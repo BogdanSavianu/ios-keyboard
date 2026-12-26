@@ -67,7 +67,7 @@ public final class KeyboardView: UIView {
     private let light = LightPlayer()
     private let choices = ChoicesView()
     let bar = SuggestionBar()
-    private var keys: [(layer: CALayer, print: CALayer, small: CALayer, cap: Cap?)] = []
+    private var keys: [(layer: CALayer, figure: CALayer, print: CALayer, small: CALayer, cap: Cap?)] = []
     private let flash = CALayer()
     private var caps = Caps()
     private var theme = Theme(.night)
@@ -109,7 +109,7 @@ public final class KeyboardView: UIView {
         height.isActive = true
         flash.opacity = 0
         keysLayer.addSublayer(flash)
-        flash.zPosition = 1
+        flash.zPosition = 2
         for sublayer in [housing, shadow, keysLayer, light.layer, rings, choices.layer] { layer.addSublayer(sublayer) }
         for screw in screws { housing.addSublayer(screw) }
         addSubview(bar)
@@ -141,6 +141,7 @@ public final class KeyboardView: UIView {
     override public func layoutSubviews() {
         super.layoutSubviews()
         keepTop()
+        board.spacing = style.spacing
         board.layOut(
             Place(
                 width: bounds.width, isShort: traitCollection.verticalSizeClass == .compact, showsGlobe: showsGlobe, pad: pad))
@@ -192,6 +193,8 @@ public final class KeyboardView: UIView {
     }
 
     private func render() {
+        // Another look, which may have more or less space around its keys. The board lays them out anew, and calls this again.
+        guard board.spacing == style.spacing || board.shown == nil else { return board.spacing = style.spacing }
         keepTop()
         guard isActive, let shown = board.shown, bounds.width > 0 else { return }
         CATransaction.begin()
@@ -208,10 +211,10 @@ public final class KeyboardView: UIView {
         keysLayer.frame = CGRect(x: 0, y: top, width: bounds.width, height: metrics.keysHeight)
         let items = grid.rows.flatMap { $0 }
         while keys.count < items.count {
-            let (layer, print, small) = (CALayer(), CALayer(), CALayer())
-            for part in [print, small] { layer.addSublayer(part) }
+            let (layer, figure, print, small) = (CALayer(), CALayer(), CALayer(), CALayer())
+            for part in [figure, print, small] { layer.addSublayer(part) }
             keysLayer.addSublayer(layer)
-            keys.append((layer, print, small, nil))
+            keys.append((layer, figure, print, small, nil))
         }
         let area = Area(items.map(\.frame), metrics)
         var shownCaps: [Cap] = []
@@ -229,7 +232,11 @@ public final class KeyboardView: UIView {
                 key.layer.position = CGPoint(x: frame.midX, y: frame.midY)
             }
             if key.cap != cap {
-                key.layer.contents = caps.blank(of: cap)
+                // An artisan key reaches over the edge of its place, in front of the keys around it.
+                let (blank, isFigure) = (caps.blank(of: cap), cap.artisan != nil)
+                (key.layer.contents, key.figure.contents) = isFigure ? (nil, blank) : (blank, nil)
+                key.figure.frame = isFigure ? cap.picture : .zero
+                key.layer.zPosition = isFigure ? 1 : 0
                 let print = caps.print(of: cap)
                 key.print.contents = print?.picture
                 key.print.frame = print?.frame ?? .zero
@@ -492,9 +499,11 @@ public final class KeyboardView: UIView {
         let around = board.showsEmoji ? cased?.plate : Case.Plate(frame: plate.frame.offsetBy(dx: 0, dy: keysTop), radius: plate.radius)
         housing.frame = CGRect(origin: .zero, size: size)
         // They would look out from behind whatever else is above the keys.
-        let hasRoom = made.hasScrews && !board.showsEmoji && !board.searchesEmoji && board.panel == nil
-        for (screw, frame) in zip(screws, around.map { Case.screws($0, width: size.width) } ?? []) {
-            (screw.isHidden, screw.contents, screw.frame) = (!hasRoom, hasRoom ? Case.screw : nil, frame)
+        let hasRoom = !board.showsEmoji && !board.searchesEmoji && board.panel == nil
+        let frames = hasRoom ? around.map { Case.screws(made, $0, width: size.width) } ?? [] : []
+        for (place, screw) in screws.enumerated() {
+            screw.isHidden = !frames.indices.contains(place)
+            if !screw.isHidden { (screw.contents, screw.frame) = (Case.screw, frames[place]) }
         }
         let wanted = Cased(housing: made, plate: around, size: size)
         guard cased != wanted else { return }
@@ -522,10 +531,10 @@ public final class KeyboardView: UIView {
     }
 
     private func outline(of name: String, _ frame: Rect, in area: Area) -> Outline {
-        let form = theme.style.form(of: name)
+        let form = theme.style.form
         let drawn = form.drawn(frame, board.metrics, narrowest: area.narrowest)
         let radius = form.radius(drawn.height, usual: area.usual(form), board.metrics)
-        return Outline(frame: drawn, radius: theme.style.artisans[name] == nil ? radius : max(radius, Artisan.radius(drawn.height)))
+        return Outline(frame: drawn, radius: theme.style.artisan(on: name) == nil ? radius : max(radius, Artisan.radius(drawn.height)))
     }
 
     private func shadowPicture(under outlines: [Outline], on plate: Case.Plate) -> CGImage? {
@@ -540,14 +549,14 @@ public final class KeyboardView: UIView {
     private func cap(for face: KeyFace, key: Key, frame: Rect, in area: Area, on layer: KeyboardLayer) -> Cap {
         let (style, metrics) = (theme.style, board.metrics)
         let name = Theme.name(of: key, on: layer)
-        let (form, artisan) = (style.form(of: name), style.artisans[name])
+        let (form, artisan) = (style.form, style.artisan(on: name))
         let (shape, share) = (form.shape(style.material, metrics), metrics.share(frame.height))
         let outline = outline(of: name, frame, in: area)
         let drawn = outline.frame
         var face = face
         if artisan != nil, !style.labelsArtisans { (face.content, face.hint) = (.none, nil) }
         var colors = colors(of: key, on: layer, at: area.place(frame))
-        if let artisan { colors.legend = artisan.ink }
+        if artisan != nil { colors.legend = Artisan.ink }
         return Cap(
             size: CGSize(width: drawn.width, height: drawn.height),
             print: Print(
@@ -662,7 +671,10 @@ public final class KeyboardView: UIView {
         withoutActions {
             if light.shrinks, layer.bounds.width > 0 {
                 let (width, height) = (layer.bounds.width, layer.bounds.height)
-                layer.transform = CATransform3DMakeScale(1 - 2 * LightPlayer.sinking / width, 1 - 2 * LightPlayer.sinking / height, 1)
+                // One sees an artisan key from the front, so it goes down instead of away.
+                layer.transform = keys[place].cap?.artisan != nil
+                    ? CATransform3DMakeTranslation(0, LightPlayer.sinking * LightPlayer.travel, 0)
+                    : CATransform3DMakeScale(1 - 2 * LightPlayer.sinking / width, 1 - 2 * LightPlayer.sinking / height, 1)
             }
             guard theme.style.light.press == .off || theme.style.light.strength <= 0 else { return }
             flash.frame = layer.frame
@@ -1038,6 +1050,7 @@ public final class KeyboardView: UIView {
                 context.cgContext.restoreGState()
             }
             UIImage(cgImage: image).draw(in: light.layer.frame)
+            if !bar.isHidden { bar.layer.render(in: context.cgContext) }
             guard !choices.layer.isHidden else { return }
             context.cgContext.translateBy(x: choices.layer.frame.minX, y: choices.layer.frame.minY)
             choices.layer.render(in: context.cgContext)

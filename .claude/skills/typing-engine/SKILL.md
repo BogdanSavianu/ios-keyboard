@@ -48,7 +48,8 @@ all four are the same lesson (`Retyping.swift`, `TypingMemory.fixes`). What was 
 But not every rewriting is a lesson: our correction was wrong only when what was typed is nearer to the new word than what we wrote. A word far
 from both is a change of mind, and delete may only have been meant to delete. A refusal is made up for when the same correction stays later.
 What is left of a word while it is being changed was never typed as a word: compare with the word as it was before (`original(of:)`). And taps
-mean something only on the keys they were made on: forget them when the phone is opened, folded or turned.
+mean something only on the keys they were made on: forget them when the phone is opened, folded or turned, and move them along when the same keys
+only move, as from one look to another. Taps left behind turned correct words into others.
 
 **A word with a digit in it is never kept**, in any field: it may be a code, a card or a phone number.
 

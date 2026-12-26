@@ -88,7 +88,8 @@ Things that go wrong:
   look with colors of its own it is 4.25, and 2.5 where white is printed on a color, as real keys have it (a
   test tries every look and palette, and `aLitLetterIsReadable` measures it in drawn pictures). `Look.shine` gives each key less of a light that
   would hide its letter: the same light that is fine on black is unreadable on a colored key.
-- Artisan keys (`Artisan`) are pictures: they take a little light on all of their top, resin more than the others, and none in the letter.
+- Artisan keys (`Artisan`) are pictures larger than their key, with a shape of their own. The light is drawn over all keys, so the shader needs that shape too:
+  it hides the light behind it, then lets a little lie on it, most where the picture is bright and near the foot, resin more than the others, none in the letter.
 - Light and dark appearance both need a look. The light belongs to the keyboard, never to meaning: nothing is told by color alone.
 
 ## Measuring

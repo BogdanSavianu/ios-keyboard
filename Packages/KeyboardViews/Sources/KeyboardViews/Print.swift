@@ -35,7 +35,7 @@ nonisolated struct Print: Hashable, Sendable {
     /// - Parameter top: the size of the key's flat top.
     init(_ face: KeyFace, letterSize: Double, labelSize: Double, top: CGSize, style: Style, isBadge: Bool = false) {
         (content, corner, lettering) = (face.content, face.corner, style.lettering)
-        if style.isCapital, case .letter(let letter) = content { content = .letter(letter.uppercased()) }
+        if style.alwaysCapitals, case .letter(let letter) = content { content = .letter(letter.uppercased()) }
         (self.letterSize, self.labelSize, self.width, self.isBadge) = (letterSize, labelSize, top.width, isBadge)
         if isBadge { (self.letterSize, self.labelSize) = (max(letterSize * 0.56, 11), max(labelSize * 0.66, 9)) }
         small = face.hint.map {

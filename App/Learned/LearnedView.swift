@@ -5,6 +5,7 @@ import SwiftUI
 /// Everything the keyboard knows about somebody, and one button to forget it.
 struct LearnedView: View {
     @Environment(SettingsModel.self) private var model
+    @Environment(\.colorScheme) private var scheme
     @Environment(\.scenePhase) private var phase
     /// nil until it was read.
     @State private var learned: Learned?
@@ -64,7 +65,7 @@ struct LearnedView: View {
     }
 
     private func read() {
-        Task { learned = await Learned.read(model.settings) }
+        Task { learned = await Learned.read(model.settings, isDark: scheme == .dark) }
     }
 
     private func forget() {
@@ -78,19 +79,22 @@ nonisolated private struct Learned: Equatable, Sendable {
     /// Where most was typed, and the taps.
     var place: TapMap.Place?
     var touches = TouchModel()
-    /// The map depends on them too: on the margins, and on the keys of the rows.
+    /// The map depends on them too: on the keys of the rows, and on the space the look has around its keys.
     var settings = KeyboardModel.Settings()
+    var isDark = true
     var words = 0
     var corrections = 0
 
-    @concurrent static func read(_ settings: KeyboardModel.Settings) async -> Learned {
+    @concurrent static func read(_ settings: KeyboardModel.Settings, isDark: Bool) async -> Learned {
         let memory = Kept.memory.read(after: settings.learningClears)
         return Learned(
-            place: memory.flatMap { TapMap.places($0.touches).first }, touches: memory?.touches ?? TouchModel(), settings: settings, words: memory?.learnedWords.count ?? 0,
+            place: memory.flatMap { TapMap.places($0.touches).first }, touches: memory?.touches ?? TouchModel(), settings: settings, isDark: isDark, words: memory?.learnedWords.count ?? 0,
             corrections: settings.keepsLog ? Kept.log.read(after: settings.logClears)?.corrected ?? 0 : 0)
     }
 
     @concurrent func map() async -> TapMap? {
-        place.flatMap { TapMap(touches, at: $0, settings: settings, showsGlobe: Kept.health.read()?.showsGlobe ?? true) }
+        place.flatMap {
+            TapMap(touches, at: $0, settings: settings, spacing: settings.style(dark: isDark).spacing, showsGlobe: Kept.health.read()?.showsGlobe ?? true)
+        }
     }
 }

@@ -17,7 +17,7 @@ struct ArtisansPart: View {
             ForEach(Artisan.allCases) { artisan in
                 Tile(title: artisan.title, isChosen: chosen == artisan) { put(artisan) } picture: {
                     if let picture = LookPicture.artisan(artisan) {
-                        Image(uiImage: picture).resizable().aspectRatio(contentMode: .fit).clipShape(.rect(cornerRadius: Artisan.radius(54) + 0.5))
+                        Image(uiImage: picture).resizable().aspectRatio(contentMode: .fit)
                     }
                 }
             }

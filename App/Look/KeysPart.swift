@@ -23,13 +23,18 @@ struct KeysPart: View {
             }
         }
         VStack(alignment: .leading, spacing: 10) {
+            Text("Space").font(.headline)
+            LabeledSlider(title: "Margin", value: $style.spacing.margin, range: Spacing.margins)
+            LabeledSlider(title: "Gaps", value: $style.spacing.gaps, range: Spacing.allGaps)
+        }
+        VStack(alignment: .leading, spacing: 10) {
             Text("Letters").font(.headline)
             Tiles {
                 ForEach(Lettering.allCases, id: \.self) { lettering in
                     Tile(title: lettering.title, isChosen: style.lettering == lettering) { style.lettering = lettering } picture: { picture { $0.lettering = lettering } }
                 }
             }
-            Toggle("Always capitals", isOn: $style.isCapital)
+            Toggle("Always capitals", isOn: $style.alwaysCapitals)
         }
     }
 
@@ -37,7 +42,7 @@ struct KeysPart: View {
 
     @ViewBuilder private func picture(_ change: (inout Style) -> Void) -> some View {
         let changed = { var changed = style; change(&changed); return changed }()
-        if let picture = LookPicture.key(changed.isCapital ? "A" : "a", in: changed, height: 54, scale: scale) { Image(uiImage: picture) }
+        if let picture = LookPicture.key(changed.alwaysCapitals ? "A" : "a", in: changed, height: 54, scale: scale) { Image(uiImage: picture) }
     }
 }
 

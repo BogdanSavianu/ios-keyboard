@@ -9,7 +9,7 @@ public enum LookPicture {
     public static func key(_ letter: String, in style: Style, height: Double, scale: Double) -> UIImage? {
         let metrics = Metrics(.folded, split: false)
         let theme = Theme(style)
-        let (form, name) = (style.form(of: letter), letter)
+        let (form, name) = (style.form, letter)
         let drawn = form.drawn(Rect(x: 0, y: 0, width: 36, height: metrics.keyHeight), metrics, narrowest: 36)
         let shape = form.shape(style.material, metrics)
         let radius = form.radius(drawn.height, usual: drawn.height, metrics)
@@ -40,5 +40,6 @@ public enum LookPicture {
         return Case.picture(plain, size: size, around: nil, radius: 12).map { UIImage(cgImage: $0, scale: Double($0.width) / size.width, orientation: .up) }
     }
 
+    /// With its shadow, and the room that has.
     public static func artisan(_ artisan: Artisan) -> UIImage? { Caps.picture(of: artisan, for: CGSize(width: 1.2, height: 1)) }
 }

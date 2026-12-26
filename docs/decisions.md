@@ -49,7 +49,7 @@ The simulator says nothing certain about speed or memory on a phone. Both are me
 - **Three materials**: solid keys, clear edges, and see-through. Each is a few numbers in `Look`, never another way of drawing. In every theme, color
   and material, letters keep a contrast of 4.5 to 1 and the signs on colored keys 3 to 1. A test holds both. See-through keys get a ground of
   their own when the keyboard is set darker or lighter than the phone.
-- **Keys as far apart as Apple's**, measured beside it, with a wider margin beside them. Two sliders, for the margin and for the gaps, start at
+- **Keys as far apart as Apple's**, measured beside it, with a wider margin beside them. Two sliders in each look, for the margin and for the gaps, start at
   nearly none. The usual margin, tried on the phone, is the middle of its slider. They change how large a key looks. The rows never move, and a
   tap beside a key still counts for it.
 - **The app's preview is the keyboard at its real size, made smaller.** Laid out as narrow as the app's page, keys and margins looked wrong.
@@ -315,19 +315,37 @@ With the last step of the training, on the reporting half, simulated typing with
 - **The touch areas are the same in every look.** Round keys and keys that nearly touch are only drawn so.
 - **A case makes the keyboard higher** by a fifth to a third of a key, because it needs an edge under the last row, and the same above the first one
   where there are no suggestions.
+- **Taffy's case is a stack of boards**, and each looks out from behind the one before it along a wave. They go around the keyboard only where the margin
+  has room for that: with a narrow one there is nothing at the sides, and the waves above and below looked lost. There the boards are cut straight.
+  Over the keys the waves end above the words, which are 3 points lower.
+- **Margin and gaps belong to the look**, since they decide how much of a case is seen. So another look can have its keys a little elsewhere. What was
+  learned stays: it is kept from the middle of each key. If the look changes in the middle of a word, each tap moves with its key. When the taps stayed
+  behind, 11 of 770 correct words were changed by the space after them (simulated); now each is read as if nothing had moved.
+- **A changed look keeps only what was changed.** The rest follows when we change that look, while one's own copy is kept whole.
+- **The letters are small, and capitals with shift, in every look.** Real keys have capitals only, and four looks began that way until somebody typed on
+  them. Always capitals can be switched on.
 - **The light keeps off the letters.** Each key takes only as much of a color as leaves its letter readable: 4.25 to 1, or 2.5 to 1 where it is
   printed in white on a color, as real keys are. `everyKeyStaysReadableInEveryLight` tries every look, palette and key.
 - **Circus shows another look each time the keyboard opens**, another than the last one, as long as iOS keeps the
   extension running. Night opens in 7 ms, the looks with a case in 17 to 30 ms (simulator, before anything is seen).
-- **Artisan keys are pictures, everything else is drawn.** They are modeled from nothing in Blender (`Tools/Artisans`, `Tools/draw-artisans`) after
-  photos of real ones; where a photo showed somebody's character or sculpture there is one of our own. Three widths of each, 1 MB in all as JPEG:
-  the corners are cut by the keyboard, and transparent PNGs were 13 times as large. The letter stays, small in a corner, and can be switched off.
-  The space bar is too long for one. Each adds about 1.5 ms to the opening: Taffy opens in 33 ms, with 16 of them in 57 (simulator).
+- **Artisan keys are pictures, everything else is drawn.** They are modeled from nothing in Blender (`Tools/Artisans`, `Tools/draw-artisans`). The photos
+  of real ones say what kind of thing it is, a reef in resin or a river in wood; the shapes are our own, and where a photo showed somebody's
+  character or sculpture there is another one, the firefly and the lion.
+- **An artisan key stands on the foot of one key and is about a tenth higher**, as real ones are. The first ones were flat, and looked like a skin on a
+  usual key; the next were twice as high, and hid the letters behind them. What makes it 3D is that one sees its front, that its outline is its own, and
+  that only small things reach over the edge. It stands in front of the keys around it and hides the light behind it (`figureVertex` in `Light.metal`).
+- **The Typewriter takes none**, nor any look with round keys: there is no cap to take the place of. What was chosen before is kept for another shape.
+- Three widths of each, 1 MB in all as PNG with 256 colors. HEIC took half of that, but one opened in 4 ms instead of 1.1 (Mac), and was less like
+  the drawing. The letter stays, small in a corner, and can be switched off. The space bar is too long
+  for one. Each adds about 1.5 ms to the opening: Taffy opens in 34 ms, with 16 of them in 57 (simulator).
 
 ## The app
 
 - **Three tabs, after three questions:** how it looks, how it types, what it learned. Each has its own picture: the keyboards side by side,
-  the keyboard with the rows that are switched on, the map of the taps. On the folded phone the keyboard in Typing is at the bottom, where the real one is.
+  the keyboard with the rows that are switched on, the map of the taps.
+- **On the open phone the keyboard is on the left and the settings on the right.** It is the keyboard of the closed phone: the open one, wide and low, was
+  too small there. On the closed phone it is the first thing in the list and scrolls away. In Typing only its upper part is shown, down to the first
+  letters, since nothing below changes.
 - **A look is changed on the keyboard itself.** Tap a key, then a color or an artisan. Nothing is kept until Done, and the keyboard one types with
   stays as it was until then. A look of ours can be changed and put back; one's own begins as a copy.
 - **Each section resets only itself**, and its button can only be pressed once something in it was changed. A look resets part by part too. Resetting the

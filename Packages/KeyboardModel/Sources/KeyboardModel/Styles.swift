@@ -17,14 +17,14 @@ extension Style {
         $0.paint = Paint([peach, peach, peach, peach, coral, coral, plum, blue, blue, blue, blue], slant: 0.1, isSmooth: false)
         var housing = Housing(Tint(0xEC6C83), .layers)
         (housing.hasScrews, housing.smiles) = (true, true)
-        ($0.housing, $0.plate, $0.isCapital) = (housing, Tint(0x35131F), true)
+        ($0.housing, $0.plate) = (housing, Tint(0x35131F))
         $0.color("space", 0x12405F, 0xFFFFFF)
     }
 
     /// A pastel rainbow over a white case, pink in the lower left and blue in the upper right.
     static let gelato = Style("gelato", "Gelato", letters: (0xF6E27F, 0x34303B), sides: (0xF6E27F, 0x34303B), .sculpted, .spectrum) {
         $0.paint = Paint([0xF492C0, 0xF78F92, 0xFBB077, 0xF8DF7C, 0xC4E68F, 0x97E0C4, 0x86CDEB].map { Tint($0) }, slant: -0.35)
-        ($0.housing, $0.plate, $0.isCapital) = (Housing(Tint(0xF6F6F8)), Tint(0xDFDCE4), true)
+        ($0.housing, $0.plate) = (Housing(Tint(0xF6F6F8)), Tint(0xDFDCE4))
         $0.lettering = .plain
     }
 
@@ -32,7 +32,7 @@ extension Style {
     static let confetti = Style("confetti", "Confetti", letters: (0xEFECE6, 0x464353), sides: (0xEFECE6, 0x464353), .round, .spectrum) {
         var housing = Housing(Tint(0x9B8AB8), .metal)
         housing.strip = [0xFF4D5E, 0xFF9A4D, 0xE9F07A, 0x6FE0B0, 0x62B8FF, 0xB07BFF, 0xFF6FCB].map { Tint($0) }
-        ($0.housing, $0.plate, $0.isCapital) = (housing, Tint(0x4C4163), true)
+        ($0.housing, $0.plate) = (housing, Tint(0x4C4163))
         $0.lettering = .plain
         $0.color("shift", 0xF6D55C, 0x4A3B08)
         $0.color("layer", 0xF7A15E, 0x4A2508)
@@ -44,7 +44,7 @@ extension Style {
     }
 
     static let typewriter = Style("typewriter", "Typewriter", letters: (0x1B1B1C, 0xF3EAD6), sides: (0x1B1B1C, 0xF3EAD6), .circle, .ember) {
-        ($0.housing, $0.plate, $0.isCapital) = (Housing(Tint(0x6B4427), .wood), Tint(0x1A0F09), true)
+        ($0.housing, $0.plate) = (Housing(Tint(0x6B4427), .wood), Tint(0x1A0F09))
         $0.lettering = .typewriter
         $0.color("return", 0x8E2A22, 0xF7E9D2)
     }

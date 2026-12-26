@@ -10,6 +10,9 @@ enum Case {
         var radius: Double
     }
 
+    /// How much of the bar over the keys belongs to the waves of a case made of layers, not to words.
+    static let waves = 6.0
+
     /// How far the case goes on under the last row. It has no room to end there otherwise.
     static func chin(_ style: Style, _ metrics: Metrics) -> Double {
         guard let housing = style.housing else { return 0 }
@@ -85,7 +88,7 @@ enum Case {
             func shade(_ amount: Double) -> Tint { color.mixed(with: color.mixed(with: .black, 0.78), amount) }
             func bright(_ amount: Double) -> Tint { color.mixed(with: .white, amount) }
             switch housing.finish {
-            case .layers: layers(context, bounds, plate, radius, shade, bright)
+            case .layers: layers(context, bounds, plate, radius, shade)
             case .wood:
                 fill(context, outline, [(bright(0.08), 0), (color, 0.5), (shade(0.22), 1)])
                 grain(context, outline, color)
@@ -102,43 +105,58 @@ enum Case {
         }
     }
 
-    /// Boards of the same color on each other, each cut a little smaller, along one soft wave.
-    private static func layers(
-        _ context: CGContext, _ bounds: CGRect, _ plate: Plate?, _ radius: Double, _ shade: (Double) -> Tint, _ bright: (Double) -> Tint
-    ) {
-        let count = 5
+    /// Boards of the same color on each other, seen a little from the front, as the keys are: over the keys and under them each looks out
+    /// from behind the one before it, along soft waves. So they do at the sides where the margin has room for that. Where it has none, they
+    /// are cut straight there.
+    private static func layers(_ context: CGContext, _ bounds: CGRect, _ plate: Plate?, _ radius: Double, _ shade: (Double) -> Tint) {
+        let count = 4
         let hole = plate?.frame ?? bounds.insetBy(dx: 10, dy: 12)
-        // What is left for them on each side. Above, words need a quiet place.
-        let (side, below) = (max(hole.minX - 2.4, 3), max(bounds.maxY - hole.maxY - 2.4, 3))
-        let above = min(max(hole.minY - 2.4, 3), 13)
+        // Above, words need a quiet place.
+        let (above, front, beside) = (max(min(hole.minY - 1.5, 11.4), 4), hole.maxY + 2.2, min(hole.minX - 3.6, 9))
+        let goesAround = beside >= 4.5
         for layer in 0..<count {
             let share = Double(layer) / Double(count - 1)
-            let frame = bounds.inset(by: UIEdgeInsets(top: above * share, left: side * share, bottom: below * share, right: side * share))
-            // The lowest board is whole at the edge of the keyboard. Those above follow the same wave, less and less alike.
-            let path = wave(frame, radius: max(radius - side * share * 0.5, 8), height: 1 + 1.4 * share, turn: share * 1.1)
+            let isLowest = layer == 0
+            let side = goesAround ? 1.3 + (beside - 1.3) * share : isLowest ? 0 : -30
+            let (upper, lower) = (1.7 + (above - 3.2) * share, front + 1.6 + max(bounds.maxY - front - 4.4, 0) * (1 - share))
+            // Cut straight, the lowest one is the front of the case down to its end.
+            let end = isLowest ? bounds.maxY - (goesAround ? 1.3 : 0) : lower
+            let path = wave(
+                CGRect(x: bounds.minX + side, y: bounds.minY + upper, width: bounds.width - 2 * side, height: end - bounds.minY - upper),
+                radius: max(radius - (goesAround ? side * 0.6 : 0), 8), turn: 1.3 * share,
+                heights: (above: 1.5, beside: goesAround ? 1.2 : 0, below: isLowest ? (goesAround ? 1.2 : 0) : 1.7))
             context.saveGState()
-            // The one above throws its shadow on the one below.
-            context.setShadow(offset: CGSize(width: 0, height: 1), blur: 2.2, color: UIColor(white: 0, alpha: layer == 0 ? 0 : 0.5).cgColor)
-            shade(0.34 * (1 - share)).ui.setFill()
+            if isLowest {
+                path.addClip()
+            } else {
+                // It throws its shadow on the one behind it.
+                context.setShadow(offset: CGSize(width: 0, height: 1), blur: 2.2, color: UIColor(white: 0, alpha: 0.55).cgColor)
+            }
+            shade(0.42 * (1 - share)).ui.setFill()
             path.fill()
-            context.restoreGState()
-            edge(context, path, width: 0.8, [(1, 0.36), (1, 0.12), (1, 0.24)])
+            if !isLowest { context.restoreGState() }
+            edge(context, path, width: 0.8, [(1, 0.4), (1, 0.12), (1, 0.28)])
         }
+        // The lowest one held the others in.
+        context.restoreGState()
     }
 
-    private static func wave(_ frame: CGRect, radius: Double, height: Double, turn: Double) -> UIBezierPath {
+    /// A round rectangle whose edges go in and out along soft waves, never the same on two boards.
+    private static func wave(
+        _ frame: CGRect, radius: Double, turn: Double, heights: (above: Double, beside: Double, below: Double)
+    ) -> UIBezierPath {
+        func wave(_ at: Double, _ turn: Double) -> Double { (sin(at / 34 + turn) + 0.55 * sin(at / 19.5 + 1 + 1.7 * turn)) / 1.55 }
         let path = UIBezierPath()
-        let points = along(UIBezierPath(roundedRect: frame, cornerRadius: radius).cgPath, every: 4)
-        for (place, point) in points.enumerated() {
-            let around = Double(place) / Double(points.count) * 2 * .pi
-            // Only ever inward: outside there is nothing to draw on.
-            let inward = height * (1 + (sin(around * 7 + turn) + 0.6 * sin(around * 13 + 1 + 2 * turn)) / 1.6)
-            // Toward the inside of the nearest edge, turning along the round corners.
-            let (nearX, nearY) = (
-                min(max(point.x, frame.minX + radius), frame.maxX - radius), min(max(point.y, frame.minY + radius), frame.maxY - radius))
-            let (dx, dy) = (nearX - point.x, nearY - point.y)
-            let length = max((dx * dx + dy * dy).squareRoot(), 0.001)
-            let moved = CGPoint(x: point.x + inward * dx / length, y: point.y + inward * dy / length)
+        for (place, point) in along(UIBezierPath(roundedRect: frame, cornerRadius: radius).cgPath, every: 2).enumerated() {
+            // Toward the outside of the nearest edge, turning along the round corners.
+            let nearX = min(max(point.x, frame.minX + radius), frame.maxX - radius)
+            let nearY = min(max(point.y, frame.minY + radius), frame.maxY - radius)
+            let length = max(hypot(point.x - nearX, point.y - nearY), 0.001)
+            let (dx, dy) = ((point.x - nearX) / length, (point.y - nearY) / length)
+            let upright = dy < 0 ? -heights.above * wave(point.x, 0.6 + turn) : heights.below * wave(point.x, 1.85 * turn)
+            let sideways = heights.beside * wave(point.y, (dx < 0 ? 2 : 4) + turn)
+            let out = dy * dy * upright + dx * dx * sideways
+            let moved = CGPoint(x: point.x + out * dx, y: point.y + out * dy)
             place == 0 ? path.move(to: moved) : path.addLine(to: moved)
         }
         path.close()
@@ -215,10 +233,12 @@ enum Case {
         context.restoreGState()
     }
 
-    /// Where the screws are: over the corners of the plate.
-    static func screws(_ plate: Plate, width: Double) -> [CGRect] {
+    /// Where the screws are: over the corners of the plate, on the flat of the case. Nowhere, where the waves of a case made of layers leave
+    /// no flat there, as without suggestions.
+    static func screws(_ housing: Housing, _ plate: Plate, width: Double) -> [CGRect] {
+        guard housing.hasScrews, housing.finish != .layers || plate.frame.minY > 26 else { return [] }
         let size = 7.0
-        let (side, above) = (plate.frame.minX + 6, max(plate.frame.minY - 8.2, plate.frame.minY / 2 + 1))
+        let (side, above) = (max(plate.frame.minX + 6, 10), max(plate.frame.minY - 8.6, plate.frame.minY / 2 + 1))
         return [side, width - side].map { CGRect(x: $0 - size / 2, y: above - size / 2, width: size, height: size) }
     }
 

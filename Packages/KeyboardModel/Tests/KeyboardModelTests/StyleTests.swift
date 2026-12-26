@@ -120,11 +120,12 @@ import Testing
             #expect(changed.isOwn && changed.original == original && Style.Part.allCases.allSatisfy(changed.isOriginal))
             changed.housing = Housing(.black, .metal)
             changed.plate = .white
-            (changed.form, changed.lettering, changed.isCapital) = (.low, .typewriter, !original.isCapital)
+            (changed.form, changed.lettering, changed.alwaysCapitals) = (.low, .typewriter, !original.alwaysCapitals)
+            changed.spacing = Spacing(margin: 0.2, gaps: 0.1)
             (changed.letters.cap, changed.paint) = (.white, Paint([.white, .black]))
             changed.color("layer", KeyColors(cap: .white, legend: .black))
             #expect(changed.keys["symbols"] == changed.keys["layer"])
-            changed.put(.axolotl, on: "return")
+            changed.put(.firefly, on: "return")
             changed.light.speed = 0.9
             for (number, part) in Style.Part.allCases.enumerated() {
                 #expect(!changed.isOriginal(part), "\(original.name) \(part)")
@@ -148,6 +149,59 @@ import Testing
         // Written by a version that didn't know most of it.
         let bare = try read(#"{"look":"own-1","styles":[{"id":"own-1","name":"Old","origin":"gelato"}]}"#)
         #expect(bare.style(dark: true).form == Style.gelato.form && bare.style(dark: true).letters == Style.gelato.letters)
+    }
+
+    /// Once there was one spacing for all looks. Each keeps it, until it is changed or put back.
+    @Test func theOldSpacingGoesToEveryLook() throws {
+        let old = try read(#"{"look":"taffy","spacing":{"margin":0,"gaps":0.25},"styles":[{"id":"own-1","name":"Old","origin":"gelato"}]}"#)
+        #expect(old.gallery.count == Style.made.count + 1)
+        #expect(old.gallery.allSatisfy { $0.spacing == Spacing(margin: 0, gaps: 0.25) })
+        let saved = try JSONEncoder().encode(old)
+        #expect(try JSONDecoder().decode(Settings.self, from: saved) == old)
+        #expect(try #require(JSONSerialization.jsonObject(with: saved) as? [String: Any])["spacing"] == nil)
+        var changed = old
+        var taffy = changed.style(dark: true)
+        taffy.reset(.keys)
+        changed.keep(taffy)
+        #expect(changed.style(dark: true) == .taffy)
+        #expect(try JSONDecoder().decode(Settings.self, from: JSONEncoder().encode(changed)) == changed, "it doesn't come back")
+        #expect(try read(#"{"look":"taffy","spacing":{"margin":1,"gaps":0.75}}"#).styles.isEmpty)
+    }
+
+    /// Of a changed look only the change is kept: what we change about it later reaches those who changed something else.
+    @Test func aChangedLookFollowsTheOriginalInTheRest() throws {
+        func parts(_ style: Style) throws -> Set<String> {
+            Set(try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(style)) as? [String: Any]).keys)
+        }
+        func again(_ style: Style) throws -> Style { try JSONDecoder().decode(Style.self, from: JSONEncoder().encode(style)) }
+        for made in Style.made {
+            var changed = made
+            changed.spacing.margin = 0.3
+            #expect(try parts(changed) == ["id", "isDifference", "spacing"] && again(changed) == changed)
+            // Taken away is a change too.
+            (changed.housing, changed.plate, changed.paint, changed.keys) = (nil, nil, nil, [:])
+            #expect(try again(changed) == changed)
+            // One's own stays as it is, whatever becomes of ours.
+            let own = made.copy(named: "Mine")
+            #expect(try parts(own).count > 15 && again(own) == own)
+        }
+        // Saved whole, before that: nothing written means there is none.
+        let whole = try JSONDecoder().decode(Style.self, from: Data(#"{"id":"taffy","name":"Taffy","form":"round"}"#.utf8))
+        #expect(whole.housing == nil && whole.paint == nil && whole.letters == Style.taffy.letters)
+    }
+
+    /// Four looks had capitals only. A copy made then shows both sizes now, as they do.
+    @Test func noLookBeginsWithCapitalsOnly() throws {
+        #expect(Style.made.allSatisfy { !$0.alwaysCapitals })
+        let old = try read(#"{"look":"own-1","styles":[{"id":"own-1","name":"Old","origin":"taffy","isCapital":true}]}"#)
+        #expect(old.style(dark: true).name == "Old" && !old.style(dark: true).alwaysCapitals)
+        var settings = Settings()
+        settings.look = "taffy"
+        var changed = settings.style(dark: true).copy(named: "Loud")
+        changed.alwaysCapitals = true
+        settings.keep(changed)
+        settings.look = changed.id
+        #expect(try JSONDecoder().decode(Settings.self, from: JSONEncoder().encode(settings)).style(dark: true).alwaysCapitals)
     }
 
     /// Another look is worn day and night. Only Night has another half.
@@ -234,13 +288,26 @@ import Testing
     @Test func artisanKeysAreKept() throws {
         var settings = Settings()
         var style = Style.taffy
-        (style.artisans, style.labelsArtisans) = (["q": .fireCoral, "delete": .axolotl], false)
+        (style.artisans, style.labelsArtisans) = (["q": .fireCoral, "delete": .firefly], false)
         settings.keep(style)
         let data = try JSONEncoder().encode(settings)
         #expect(try JSONDecoder().decode(Settings.self, from: data) == settings)
         let newer = try #require(String(data: data, encoding: .utf8)).replacing("coral-fire", with: "comet")
         let read = try #require(try read(newer).style("taffy"))
-        #expect(read.artisans == ["delete": .axolotl] && read.name == style.name)
+        #expect(read.artisans == ["delete": .firefly] && read.name == style.name)
+        // The firefly took the axolotl's place.
+        let older = try #require(String(data: data, encoding: .utf8)).replacing("firefly", with: "axolotl")
+        #expect(try #require(try self.read(older).style("taffy")).artisans == style.artisans)
+    }
+
+    /// The Typewriter's round keys take none. With another shape, those chosen before are there again.
+    @Test func roundKeysTakeNoArtisans() {
+        var style = Style.typewriter
+        style.put(.dusk, on: "q")
+        #expect(!style.takesArtisans && style.artisan(on: "q") == nil && !style.parts.contains(.artisans))
+        style.form = .round
+        #expect(style.artisan(on: "q") == .dusk && style.parts == Style.Part.allCases)
+        #expect(Style.made.filter { !$0.takesArtisans }.map(\.id) == ["typewriter"])
     }
 
     @Test func anArtisanIsStretchedLittle() {

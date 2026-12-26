@@ -141,6 +141,19 @@ public struct KeyGrid: Sendable {
             && rows.elementsEqual(other.rows) { $0.elementsEqual($1) { $0.key == $1.key && $0.frame == $1.frame } }
     }
 
+    /// Ours: where a tap on one of these keys would be after they moved, as far from the key's middle as it was. Nil with other keys.
+    func moved(_ tap: Tap, to other: KeyGrid) -> Tap? {
+        guard signature == other.signature, let place = labels[tap.key]?.min(by: {
+            rows[$0.row][$0.key].frame.distanceSquared(toX: tap.x, y: tap.y) < rows[$1.row][$1.key].frame.distanceSquared(toX: tap.x, y: tap.y)
+        }), other.rows.indices.contains(place.row), other.rows[place.row].indices.contains(place.key),
+            case let (from, to) = (rows[place.row][place.key], other.rows[place.row][place.key]), from.key == to.key, from.frame.width > 0,
+            from.frame.height > 0
+        else { return nil }
+        return Tap(
+            x: to.frame.midX + (tap.x - from.frame.midX) * to.frame.width / from.frame.width,
+            y: to.frame.midY + (tap.y - from.frame.midY) * to.frame.height / from.frame.height, key: tap.key)
+    }
+
     /// The key a touch at `x`, `y` means: the nearest in its row's band.
     public func index(atX x: Double, y: Double) -> (row: Int, key: Int)? {
         guard let row = bands.firstIndex(where: { $0.contains(y) }),

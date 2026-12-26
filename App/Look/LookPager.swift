@@ -19,7 +19,7 @@ struct LookPager: View {
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 8) {
                     ForEach(settings.gallery) { style in
-                        KeyboardPreview(settings: wearing(style), label: style.name)
+                        KeyboardPreview(settings: wearing(style), label: style.name, showsBar: true)
                             .frame(width: page)
                             .frame(maxHeight: .infinity)
                             .scrollTransition(.interactive) { content, phase in
@@ -66,7 +66,7 @@ struct LookPager: View {
     private var tallest: Double {
         guard window > 0 else { return 260 }
         return settings.gallery.map {
-            let real = KeyboardPreview.size(wearing($0), inWindow: window, isShort: height == .compact, isDark: scheme == .dark)
+            let real = KeyboardPreview.size(wearing($0), inWindow: window, isShort: height == .compact, isDark: scheme == .dark, hasBar: true)
             return (real.height * min(page / real.width, 1)).rounded(.up)
         }.max() ?? 260
     }

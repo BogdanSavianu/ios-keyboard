@@ -33,6 +33,40 @@ struct TrustTests {
         if board.awaitsApp { board.checkApp() }
     }
 
+    /// Look by look the keys stand elsewhere, and a look can change while a word is written. Each tap moves with its key, so nothing else is read.
+    @Test(arguments: [(2.0, 0.0), (0.0, 2.0)], [1, 2, 3, 4] as [UInt64])
+    func aWordIsReadTheSameWhenTheKeysMoveUnderIt(margins: (Double, Double), seed: UInt64) {
+        let words = """
+            play plan pain pair paid port poor pool lake loop look loan pace page palm park part past path plus poem poll post pull push rain real
+            road room salt sand soap soul tool wall warm wear carte copil doar drum fapt gara greu lapte lemn luni multe
+            noapte oameni parte plin ploaie poate port praf prea prost scump soare spate toate unde vale vara
+            """.split { $0 == " " || $0 == "\n" }.map(String.init)
+        var random = SplitMix(seed)
+        var wrong: [String] = []
+        for word in words {
+            let place = Int.random(in: 1..<word.count, using: &random)
+            let slips = word.map { _ in (Double.random(in: -0.45...0.45, using: &random), Double.random(in: -0.45...0.45, using: &random)) }
+            let written = [true, false].map { moves in
+                let clock = Hand()
+                let field = Field()
+                let board = board(field, clock: clock)
+                board.spacing = Spacing(margin: moves ? margins.0 : margins.1, gaps: 1)
+                for (index, letter) in word.enumerated() {
+                    if index == place { board.spacing = Spacing(margin: margins.1, gaps: 1) }
+                    let frame = board.frame(String(letter))
+                    let (x, y) = (frame.midX + slips[index].0 * frame.width, frame.midY + slips[index].1 * frame.height)
+                    board.fingers.land(1, x: x, y: y, at: clock.time)
+                    board.fingers.lift(1, x: x, y: y, at: clock.time + 0.05)
+                    clock.time += 0.15
+                }
+                type(" ", on: board, clock)
+                return field.string
+            }
+            if written[0] != written[1] { wrong.append("\(word.prefix(place))|\(word.dropFirst(place)): \(written[0])instead of \(written[1])") }
+        }
+        #expect(wrong.isEmpty, "\(wrong)")
+    }
+
     // MARK: The app has the last word
 
     /// The field is full after "as" and refuses the rest, silently. "as" + "tazi" is not "astazi" there.

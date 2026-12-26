@@ -13,6 +13,8 @@ nonisolated struct LitKeys: Sendable {
         /// Where the print's middle is, from the middle of the key's flat top.
         var place = CGPoint.zero
         var radius: Double
+        /// It hides the light behind it, and takes some on its own shape.
+        var artisan: Artisan?
     }
 
     var keys: [Key]
@@ -29,7 +31,7 @@ nonisolated struct LitKeys: Sendable {
 nonisolated final class LightDrawing {
     let device: any MTLDevice
     let queue: any MTLCommandQueue
-    private let gaps, hide, taken: any MTLRenderPipelineState
+    private let gaps, hide, taken, hideFigure, takenFigure: any MTLRenderPipelineState
     private let prints: any MTLTexture
     private var places: [Print: Int] = [:]
 
@@ -38,6 +40,21 @@ nonisolated final class LightDrawing {
     private static let printSize = CGSize(width: 64, height: 44)
     private static let printScale = 1.5
     private static let printCount = 128
+    /// The shapes of the artisan keys shown so far, with room for every one.
+    private var figures: (any MTLTexture)?
+    private var figurePlaces: [Figure: Int] = [:]
+    private static let figureSize = (width: 96, height: 112)
+
+    private struct Figure: Hashable {
+        var artisan: Artisan
+        /// One of `Artisan.widths`.
+        var width: Double
+
+        init?(_ key: LitKeys.Key) {
+            guard let artisan = key.artisan else { return nil }
+            (self.artisan, width) = (artisan, Artisan.width(for: (key.frame.width, key.frame.height)))
+        }
+    }
 
     /// The same as in Light.metal.
     private struct Board {
@@ -49,6 +66,8 @@ nonisolated final class LightDrawing {
         var printSize: SIMD2<Float>
         var isDark, reach, even, plateRadius: Float
         var plate: SIMD4<Float>
+        /// How far an artisan key's picture goes on around it, as shares of its height: beside, above, below. Last, how far it goes down.
+        var room: SIMD4<Float>
     }
 
     private struct Key {
@@ -57,6 +76,7 @@ nonisolated final class LightDrawing {
         var print: Int32
         var place: SIMD2<Float>
         var radius: Float
+        var figure: Int32
     }
 
     init?() {
@@ -83,14 +103,18 @@ nonisolated final class LightDrawing {
         guard let gaps = pipeline("gapVertex", "gapFragment", from: .one, to: .oneMinusSourceAlpha),
             let hide = pipeline("keyVertex", "hideFragment", from: .zero, to: .oneMinusSourceAlpha),
             let taken = pipeline("keyVertex", "keyFragment", from: .one, to: .oneMinusSourceAlpha),
+            let hideFigure = pipeline("figureVertex", "hideFigureFragment", from: .zero, to: .oneMinusSourceAlpha),
+            let takenFigure = pipeline("figureVertex", "figureFragment", from: .one, to: .oneMinusSourceAlpha),
             let prints = device.makeTexture(descriptor: texture)
         else { return nil }
         (self.device, self.queue, self.gaps, self.hide, self.taken, self.prints) = (device, queue, gaps, hide, taken, prints)
+        (self.hideFigure, self.takenFigure) = (hideFigure, takenFigure)
     }
 
     /// Fetches the shapes of these prints, so that a press never waits for one.
     func prepare(_ keys: LitKeys) {
         for key in keys.keys where !key.print.isEmpty { _ = place(of: key.print) }
+        prepareFigures(Set(keys.keys.compactMap(Figure.init)))
     }
 
     /// - Parameter down: how far down each key is held, 1 being all the way.
@@ -111,14 +135,16 @@ nonisolated final class LightDrawing {
             // Ring: a wide soft haze on the plate, as in the reference, so the band reads as light moving under the keys.
             reach: Float(smallest * (keys.field.settings.press == .ring ? 0.6 : 0.5)),
             even: keys.field.settings.press == .ring ? 1 : 0, plateRadius: Float(keys.plateRadius),
-            plate: SIMD4(Float(keys.plate.midX), Float(keys.plate.midY), Float(keys.plate.width / 2), Float(keys.plate.height / 2)))
+            plate: SIMD4(Float(keys.plate.midX), Float(keys.plate.midY), Float(keys.plate.width / 2), Float(keys.plate.height / 2)),
+            room: SIMD4(Float(Artisan.room.beside), Float(Artisan.room.above), Float(Artisan.room.below), Float(LightPlayer.travel)))
         let items = zip(keys.keys, glow).enumerated().map { place, item in
             let (key, light) = item
             return Key(
                 frame: SIMD4(Float(key.frame.x), Float(key.frame.y), Float(key.frame.width), Float(key.frame.height)), light: light,
                 shine: SIMD4(Float(key.shine.gap), Float(key.shine.sides), Float(key.shine.cap), Float(key.shine.print)),
                 down: Float(LightPlayer.sinking) * (down[place] ?? 0), print: key.print.isEmpty ? -1 : Int32(self.place(of: key.print)),
-                place: SIMD2(Float(key.place.x), Float(key.place.y)), radius: Float(key.radius))
+                place: SIMD2(Float(key.place.x), Float(key.place.y)), radius: Float(key.radius),
+                figure: Int32(Figure(key).flatMap { figurePlaces[$0] } ?? -1))
         }
         let length = MemoryLayout<Key>.stride * items.count
         guard let data = device.makeBuffer(bytes: items, length: length) else { return }
@@ -135,6 +161,51 @@ nonisolated final class LightDrawing {
         for pipeline in [gaps, hide, taken] {
             encoder.setRenderPipelineState(pipeline)
             encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: items.count)
+        }
+        guard let figures, items.contains(where: { $0.figure >= 0 }) else { return }
+        encoder.setFragmentTexture(figures, index: 0)
+        for pipeline in [hideFigure, takenFigure] {
+            encoder.setRenderPipelineState(pipeline)
+            encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: items.count)
+        }
+    }
+
+    /// Fetches the shapes of these artisan keys: in red how bright each point is, in green how much it hides. They stay, or every
+    /// change between letters and numbers would fetch them again.
+    private func prepareFigures(_ wanted: Set<Figure>) {
+        let missing = wanted.subtracting(figurePlaces.keys)
+        guard !missing.isEmpty else { return }
+        let (width, height) = Self.figureSize
+        if figures == nil {
+            let texture = MTLTextureDescriptor()
+            texture.textureType = .type2DArray
+            texture.pixelFormat = .rg8Unorm
+            (texture.width, texture.height, texture.arrayLength) = (width, height, Artisan.allCases.count * Artisan.widths.count)
+            texture.usage = .shaderRead
+            figures = device.makeTexture(descriptor: texture)
+        }
+        guard let figures else { return }
+        for figure in missing {
+            let place = figurePlaces.count
+            var dots = [UInt8](repeating: 0, count: width * height * 4)
+            dots.withUnsafeMutableBytes { bytes in
+                guard let picture = Caps.picture(of: figure.artisan, for: CGSize(width: figure.width, height: 1))?.cgImage,
+                    let context = CGContext(
+                        data: bytes.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                        space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+                else { return }
+                context.draw(picture, in: CGRect(x: 0, y: 0, width: width, height: height))
+            }
+            var both = [UInt8](repeating: 0, count: width * height * 2)
+            for dot in 0..<width * height {
+                let (red, green, blue) = (Int(dots[4 * dot]), Int(dots[4 * dot + 1]), Int(dots[4 * dot + 2]))
+                both[2 * dot] = UInt8((red * 54 + green * 183 + blue * 19) >> 8)
+                both[2 * dot + 1] = dots[4 * dot + 3]
+            }
+            figures.replace(
+                region: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0, slice: place, withBytes: both, bytesPerRow: width * 2,
+                bytesPerImage: width * height * 2)
+            figurePlaces[figure] = place
         }
     }
 

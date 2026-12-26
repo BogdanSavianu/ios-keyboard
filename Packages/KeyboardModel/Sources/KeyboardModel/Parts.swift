@@ -22,7 +22,7 @@ extension Settings {
         case .text:
             (corrects, capitalizes) = (usual.corrects, usual.capitalizes)
             (doubleSpacePeriod, smartPunctuation) = (usual.doubleSpacePeriod, usual.smartPunctuation)
-        case .keys: (spacing, split, spaceText) = (usual.spacing, usual.split, usual.spaceText)
+        case .keys: (split, spaceText) = (usual.split, usual.spaceText)
         case .feel: (sound, feel, feelStrength) = (usual.sound, usual.feel, usual.feelStrength)
         }
     }
@@ -56,11 +56,16 @@ extension Style {
 
     public var isOwn: Bool { !Style.made.contains { $0.id == id } }
 
+    /// What can be changed about it.
+    public var parts: [Part] { Part.allCases.filter { $0 != .artisans || takesArtisans } }
+
     public mutating func reset(_ part: Part) {
         let original = original
         switch part {
         case .housing: (housing, plate, isNight) = (original.housing, original.plate, original.isNight)
-        case .keys: (form, material, lettering, isCapital) = (original.form, original.material, original.lettering, original.isCapital)
+        case .keys:
+            (form, material, spacing) = (original.form, original.material, original.spacing)
+            (lettering, alwaysCapitals) = (original.lettering, original.alwaysCapitals)
         case .colors: (letters, sides, paint, keys) = (original.letters, original.sides, original.paint, original.keys)
         case .artisans: (artisans, labelsArtisans) = (original.artisans, original.labelsArtisans)
         case .light: light = original.light

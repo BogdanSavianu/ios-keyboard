@@ -34,6 +34,14 @@ public final class Board {
     public private(set) var shown: Shown?
     public let fingers = Fingers()
     public var settings: Settings { didSet { if settings != oldValue { apply() } } }
+    /// The space around the keys, which the look has. When it changes, a letter that is held stays the one that was touched.
+    public var spacing = Spacing() {
+        didSet {
+            guard spacing != oldValue, place != nil else { return }
+            fingers.typeHeld()
+            layOut()
+        }
+    }
     /// The keys, what is printed on them, or the suggestions changed.
     public var changed: () -> Void = {}
     /// The emoji are where the keys were.
@@ -321,7 +329,7 @@ public final class Board {
             tools: settings.tools(in: posture),
             hasNumberRow: settings.showsNumberRow, hasNumbersOnLetters: settings.showsNumbersOnLetters,
             panel: place.pad == nil ? panel : nil, mark: calculator.mark)
-        metrics = Metrics(posture, split: split, spacing: settings.spacing, width: place.width, shortRows: request.shortRows)
+        metrics = Metrics(posture, split: split, spacing: spacing, width: place.width, shortRows: request.shortRows)
         let shown = Shown(request: request, metrics: metrics, width: place.width)
         guard shown != self.shown else { return changed() }
         self.shown = shown

@@ -30,14 +30,16 @@ struct CustomizeView: View {
             let isWide = size.width > 700
             let layout = isWide ? AnyLayout(HStackLayout(alignment: .top, spacing: 20)) : AnyLayout(VStackLayout(spacing: 12))
             layout {
-                KeyboardPreview(settings: settings, highest: isWide ? .infinity : size.height * 0.52, picking: picking, picked: pick)
+                KeyboardPreview(
+                    settings: settings, showsBar: true, isClosed: isWide, highest: isWide ? .infinity : size.height * 0.52, picking: picking, picked: pick)
                     .frame(maxWidth: isWide ? size.width * 0.56 : .infinity)
                     .padding(isWide ? .leading : .horizontal, isWide ? 20 : 8)
                 VStack(spacing: 12) {
                     Picker("Part", selection: $part) {
-                        ForEach(Style.Part.allCases, id: \.self) { Text($0.title) }
+                        ForEach(style.parts, id: \.self) { Text($0.title) }
                     }
                     .pickerStyle(.segmented)
+                    .padding(.horizontal, 20)
                     ScrollView {
                         VStack(alignment: .leading, spacing: 20) {
                             switch part {
@@ -54,12 +56,15 @@ struct CustomizeView: View {
                                     .frame(maxWidth: .infinity)
                             }
                         }
+                        // Inside: a switch reaches a little over its own edge, and was cut off.
+                        .padding(.horizontal, 20)
                         .padding(.vertical, 6)
                         .padding(.bottom, 16)
                     }
                     .scrollBounceBehavior(.basedOnSize)
+                    // Each part begins at its top.
+                    .id(part)
                 }
-                .padding(.horizontal, 20)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .padding(.top, 4)
@@ -91,7 +96,7 @@ struct CustomizeView: View {
                 }
             }
             .confirmationDialog("Reset the whole look?", isPresented: asking(.reset), titleVisibility: .visible) {
-                Button("Reset", role: .destructive) { withAnimation { Style.Part.allCases.forEach { style.reset($0) } } }
+                Button("Reset", role: .destructive) { withAnimation { reset() } }
             }
             .confirmationDialog("Delete \(before.name)?", isPresented: asking(.delete), titleVisibility: .visible) {
                 Button("Delete", role: .destructive) {
@@ -116,6 +121,11 @@ struct CustomizeView: View {
         model.settings.keep(style)
         if isNew { model.settings.look = style.id }
         dismiss()
+    }
+
+    private func reset() {
+        for part in Style.Part.allCases { style.reset(part) }
+        if !style.parts.contains(part) { part = .colors }
     }
 
     private func asking(_ question: Question) -> Binding<Bool> {

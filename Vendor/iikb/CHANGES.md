@@ -73,4 +73,7 @@ For everybody:
   space after it.
 - `KeyGrid.bounds` leaves out the lower rows above the letters: what a slip costs depended on whether they were shown.
 - `TypingEngine.ownDecimalMark`: the region's, whichever of the two languages is being written.
+- `TypingEngine.use(_:)`: when the same keys only move, as from one look to another, the taps of the word in progress move with them
+  (`KeyGrid.moved`, `WordTaps.move`). They had stayed where the keys were before, and could turn a correct word into another. A word that was pasted
+  is still known to be pasted after the keys changed.
 - `NetworkTests.swift`: two casts, since `expected(after:)` now gives either kind of prediction.

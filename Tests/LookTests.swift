@@ -81,11 +81,24 @@ extension ViewTests {
                     settings.wear(style.id)
                     let view = KeyboardView(document: Nowhere(), settings: settings)
                     view.overrideUserInterfaceStyle = style.id == "day" ? .light : .dark
+                    view.samples = ["i", "and", "the"]
                     view.frame = CGRect(x: 0, y: 0, width: width, height: 200)
                     view.layoutIfNeeded()
                     view.fitItsKeys()
                     var pictures = [view.picture(scale: 2)]
-                    if name == "folded" { pictures += [view.picture(pressed: ["g"], age: 0.13, scale: 2)] }
+                    if name == "folded" {
+                        pictures += [view.picture(pressed: ["g"], age: 0.13, scale: 2)]
+                        // With the least margin a case has nothing left at the sides, with the most a lot.
+                        for margin in [2.0, 0] {
+                            settings.style.spacing = Spacing(margin: margin, gaps: margin / 2)
+                            view.board.settings = settings
+                            view.setNeedsLayout()
+                            view.fitItsKeys()
+                            pictures += [view.picture(scale: 2)]
+                        }
+                        ViewTests.tap("shift", in: view)
+                        pictures += [view.picture(scale: 2)]
+                    }
                     for (place, picture) in pictures.enumerated() {
                         try #require(picture?.pngData()).write(to: URL(filePath: "\(folder)/style-\(style.id)-\(name)-\(place).png"))
                     }
@@ -97,7 +110,7 @@ extension ViewTests {
         @Test(.enabled(if: folder != nil)) func drawArtisans() throws {
             let folder = try #require(Self.folder)
             let wanted = ProcessInfo.processInfo.environment["LOOK_STYLES"]?.split(separator: ",").map(String.init)
-            for style in Style.made where wanted?.contains(style.id) ?? true {
+            for style in Style.made where style.takesArtisans && wanted?.contains(style.id) ?? true {
                 for (name, width) in [("folded", 452.0), ("open", 669), ("turned", 801)] {
                     var settings = Settings()
                     settings.capitalizes = false
@@ -109,13 +122,13 @@ extension ViewTests {
                     view.frame = CGRect(x: 0, y: 0, width: width, height: 200)
                     view.layoutIfNeeded()
                     view.fitItsKeys()
-                    var pictures = [view.picture(scale: 2)]
+                    var pictures = [view.picture(scale: 3)]
                     if name == "folded" {
-                        pictures += [view.picture(pressed: ["g"], age: 0.13, scale: 2)]
+                        pictures += [view.picture(pressed: ["g"], age: 0.13, scale: 3)]
                         settings.style.labelsArtisans = false
                         view.board.settings = settings
                         view.setNeedsLayout()
-                        pictures += [view.picture(scale: 2)]
+                        pictures += [view.picture(scale: 3)]
                     }
                     for (place, picture) in pictures.enumerated() {
                         try #require(picture?.pngData()).write(to: URL(filePath: "\(folder)/artisans-\(style.id)-\(name)-\(place).png"))
@@ -126,22 +139,52 @@ extension ViewTests {
 
         /// One of each, on letters and on wider keys.
         private static let everywhere: [String: Artisan] = [
-            "q": .coral, "t": .fireCoral, "p": .axolotl, "d": .river, "h": .dusk, "l": .guardian, "v": .violetRiver, "b": .sunsetCoral, "m": .blueRiver,
-            "shift": .axolotl, "delete": .river, "return": .dusk, "layer": .guardian, "emoji": .coral, "calculator tool": .violetRiver, "close tool": .fireCoral,
+            "q": .coral, "t": .fireCoral, "p": .firefly, "d": .river, "h": .dusk, "l": .guardian, "v": .violetRiver, "b": .sunsetCoral, "m": .blueRiver,
+            "shift": .firefly, "delete": .river, "return": .dusk, "layer": .guardian, "emoji": .coral, "calculator tool": .violetRiver, "close tool": .fireCoral,
         ]
 
         @Test func everyArtisanHasItsPictures() throws {
             for artisan in Artisan.allCases {
                 for width in Artisan.widths {
                     let picture = try #require(Caps.picture(of: artisan, for: CGSize(width: 50 * width, height: 50)), "\(artisan) \(width)")
-                    #expect(abs(picture.size.width / picture.size.height - width) < 0.02, "\(artisan) \(width)")
+                    let room = Artisan.room
+                    #expect(abs(picture.size.width / picture.size.height - (width + 2 * room.beside) / (1 + room.above + room.below)) < 0.02, "\(artisan) \(width)")
+                    // As large as the largest key is drawn, at three dots a point.
                     #expect(picture.size.height * picture.scale >= 280)
+                    let corner = try #require(picture.cgImage?.cropping(to: CGRect(x: 0, y: 0, width: 4, height: 4)))
+                    #expect(Self.solid(corner) == 0, "\(artisan) \(width): the keys around it show")
                 }
             }
         }
 
+        /// How much of a picture hides what is behind it, 0 to 1.
+        private static func solid(_ picture: CGImage) -> Double {
+            var dots = [UInt8](repeating: 0, count: picture.width * picture.height * 4)
+            dots.withUnsafeMutableBytes {
+                CGContext(
+                    data: $0.baseAddress, width: picture.width, height: picture.height, bitsPerComponent: 8, bytesPerRow: picture.width * 4,
+                    space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)?
+                    .draw(picture, in: CGRect(x: 0, y: 0, width: picture.width, height: picture.height))
+            }
+            return stride(from: 3, to: dots.count, by: 4).reduce(0) { $0 + Double(dots[$1]) } / Double(255 * picture.width * picture.height)
+        }
+
+        /// Chosen before, or for another shape of the keys: the Typewriter shows none of them.
+        @Test func theTypewriterHasNoArtisans() throws {
+            func picture(_ artisans: [String: Artisan], _ form: KeyForm) throws -> Data {
+                var settings = Settings()
+                settings.wear("typewriter")
+                (settings.style.artisans, settings.style.form) = (artisans, form)
+                let view = KeyboardView(document: Nowhere(), settings: settings)
+                view.frame = CGRect(x: 0, y: 0, width: 452, height: 330)
+                return try #require(view.picture(scale: 1)?.pngData())
+            }
+            #expect(try picture(Self.everywhere, .circle) == picture([:], .circle))
+            #expect(try picture(Self.everywhere, .round) != picture([:], .round))
+        }
+
         /// An artisan key is a picture on the same key: it types what the key did, and VoiceOver says so.
-        @Test(arguments: ["night", "taffy", "typewriter"], [true, false]) func artisanKeysType(_ look: String, _ labels: Bool) throws {
+        @Test(arguments: ["night", "taffy", "confetti"], [true, false]) func artisanKeysType(_ look: String, _ labels: Bool) throws {
             let field = Field()
             let (window, view) = ViewTests.show(field, width: 452) {
                 $0.wear(look)
@@ -187,7 +230,13 @@ extension ViewTests {
         /// The app asks for a dark keyboard while a letter is held, and the other look has a case.
         @Test func aLookThatChangesUnderAFingerKeepsTheLetter() {
             let field = Field()
-            let (window, view) = ViewTests.show(field, width: 452) { ($0.look, $0.lightLook, $0.suggests) = ("taffy", "day", false) }
+            let (window, view) = ViewTests.show(field, width: 452) {
+                ($0.look, $0.lightLook, $0.suggests) = ("taffy", "day", false)
+                // Its keys are elsewhere too, by more than half of one.
+                var day = Style.day
+                day.spacing = Spacing(margin: 2, gaps: 1)
+                $0.keep(day)
+            }
             view.overrideUserInterfaceStyle = .light
             view.updateTraitsIfNeeded()
             view.layoutIfNeeded()
@@ -196,10 +245,10 @@ extension ViewTests {
                 let finger = Finger()
                 finger.at = ViewTests.middle(letter, in: view)
                 view.touchesBegan([finger], with: nil)
-                let top = view.keysTop
+                let (top, side) = (view.keysTop, view.board.metrics.sideInset)
                 view.hostIsDark = turn.isMultiple(of: 2)
                 view.layoutIfNeeded()
-                #expect(view.keysTop != top)
+                #expect(view.keysTop != top && view.board.metrics.sideInset != side)
                 // The thumb rolls down a little, as it does.
                 finger.at.y += 12
                 view.touchesMoved([finger], with: nil)
@@ -210,7 +259,20 @@ extension ViewTests {
             window.isHidden = true
         }
 
-        /// What the pictures of a look take, with the numbers' keys, both sizes of letters and 16 different artisan keys, which are 1 MB of it: iOS ends a keyboard that takes too much.
+        /// Small letters, and capitals with shift, in every look, unless the user wants capitals always.
+        @Test func everyLookShowsWhatIsTyped() {
+            for var style in Style.made {
+                func printed(_ letter: String) -> KeyFace.Content {
+                    Print(KeyFace(content: .letter(letter)), letterSize: 25, labelSize: 16, top: CGSize(width: 30, height: 40), style: style).content
+                }
+                #expect(printed("q") == .letter("q") && printed("Q") == .letter("Q"), "\(style.id)")
+                style.alwaysCapitals = true
+                #expect(printed("q") == .letter("Q"), "\(style.id)")
+            }
+        }
+
+        /// What the pictures of a look take, with the numbers' keys, both sizes of letters and 16 different artisan keys, which are
+        /// about 2 MB of it: iOS ends a keyboard that takes too much.
         @Test(arguments: [452.0, 669]) func noLookTakesMuchMemory(_ width: Double) async throws {
             var report: [String] = []
             for style in Style.made {
@@ -225,7 +287,7 @@ extension ViewTests {
                 try await Task.sleep(for: .seconds(0.6))
                 let each = Double(view.pictureBytes) / 1_048_576
                 report.append("\(style.id) \(String(format: "%.1f", each)) MB")
-                #expect(each > 1 && each < 17, "\(style.id)")
+                #expect(each > 1 && each < 18, "\(style.id)")
                 window.isHidden = true
             }
             print("MEASURED \(Int(width)) pt pictures: " + report.joined(separator: ", "))

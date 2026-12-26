@@ -21,6 +21,8 @@ final class SuggestionBar: UIView {
     static let undoWidth = 44.0
     private var lines: [CALayer] = []
     private var shown: (suggestions: [Suggestion], undo: String?, theme: Theme, size: CGSize)?
+    /// The waves of a case made of layers are over the words, never behind them.
+    private var above = 0.0
     private var held: (touch: UITouch, choice: Choice, time: Double)?
 
     init() {
@@ -55,18 +57,20 @@ final class SuggestionBar: UIView {
         if isNew {
             let (inset, width) = (metrics.sideInset, (bounds.width - 2 * metrics.sideInset) / Double(Self.places))
             // It takes its room from the first word only: the others stay where they are.
-            let room = original == nil ? 0 : Self.undoWidth
-            undo.frame = CGRect(x: inset, y: 0, width: Self.undoWidth, height: bounds.height).insetBy(dx: 3, dy: 4)
+            let taken = original == nil ? 0 : Self.undoWidth
+            above = theme.style.housing?.finish == .layers ? Case.waves : 0
+            func room(_ x: Double, _ width: Double) -> CGRect {
+                CGRect(x: x + 3, y: above + 4, width: width - 6, height: bounds.height - above - 8)
+            }
+            undo.frame = room(inset, Self.undoWidth)
             undo.use(theme, size: metrics.labelSize)
             for (place, slot) in slots.enumerated() {
-                var frame = CGRect(x: inset + width * Double(place), y: 0, width: width, height: bounds.height)
-                if place == 0 { frame = CGRect(x: frame.minX + room, y: 0, width: width - room, height: bounds.height) }
-                slot.frame = frame.insetBy(dx: 3, dy: 4)
+                slot.frame = place == 0 ? room(inset + taken, width - taken) : room(inset + width * Double(place), width)
                 slot.use(theme, size: metrics.labelSize + 1)
             }
             for (place, line) in lines.enumerated() {
                 line.backgroundColor = theme.letters.legend.ui.withAlphaComponent(0.16).cgColor
-                line.frame = CGRect(x: inset + width * Double(place + 1) - 0.5, y: bounds.midY - 10, width: 1, height: 20)
+                line.frame = CGRect(x: inset + width * Double(place + 1) - 0.5, y: (above + bounds.height) / 2 - 10, width: 1, height: 20)
             }
         }
         for (place, slot) in slots.enumerated() { slot.choice = place < suggestions.count ? .word(suggestions[place]) : nil }
@@ -81,7 +85,9 @@ final class SuggestionBar: UIView {
 
     /// Only words take touches. Between and below them, and while there are none, a tap was meant for a key.
     override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
-        bounds.contains(point) && point.y <= bounds.height - edge && slot(near: point.x)?.choice != nil
+        // Where the words are lower, so is their end.
+        let edge = max(edge - above / 2, 0)
+        return bounds.contains(point) && point.y <= bounds.height - edge && slot(near: point.x)?.choice != nil
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
