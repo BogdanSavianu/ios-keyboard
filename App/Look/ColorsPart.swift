@@ -6,8 +6,15 @@ struct ColorsPart: View {
     @Binding var style: Style
     @Binding var target: ColorTarget
     @State private var isPrint = false
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
+        if style.hasModes {
+            Picker("Light or dark", selection: $style.mode) {
+                ForEach(Style.Mode.allCases, id: \.self) { Text($0.title) }
+            }
+            .pickerStyle(.segmented)
+        }
         VStack(alignment: .leading, spacing: 14) {
             Picker("Which keys", selection: $target) {
                 Text("Letters").tag(ColorTarget.letters)
@@ -21,7 +28,7 @@ struct ColorsPart: View {
                 Text("Print on it").tag(true)
             }
             .pickerStyle(.segmented)
-            Swatches(tint: $style[target, isPrint], showsChoice: target.key != nil || !style.isPainted(target, isPrint))
+            Swatches(tint: $style[target, isPrint, scheme == .dark], showsChoice: target.key != nil || !style.isPainted(target, isPrint))
             if let key = target.key, style.keys[key] != nil {
                 Button("Like the others", systemImage: "arrow.uturn.backward") { style.color(key, nil) }
                     .buttonStyle(.bordered)
@@ -61,28 +68,25 @@ private struct PaintPicture: View {
 
 extension Style {
     /// The color of these keys, or of what is printed on them.
-    fileprivate subscript(target: ColorTarget, isPrint: Bool) -> Tint {
+    fileprivate subscript(target: ColorTarget, isPrint: Bool, inDark: Bool) -> Tint {
         get {
-            let colors = colors(of: target)
-            return isPrint ? colors.legend : colors.cap
+            switch target {
+            case .letters, .sides: isPrint ? self[printOfLetters: target == .letters, inDark: inDark] : self[capOfLetters: target == .letters, inDark: inDark]
+            case .key(let name, let place): isPrint ? colors(of: name, at: place, inDark).legend : colors(of: name, at: place, inDark).cap
+            }
         }
         set {
-            var colors = colors(of: target)
-            if isPrint {
-                colors.legend = newValue
-            } else {
-                colors.cap = newValue
-                // What was printed on the old color may not be seen on the new one.
-                colors.legend = Theme.ink(on: newValue, usual: colors.legend)
-            }
             switch target {
-            case .letters:
-                letters = colors
-                if isPrint { paint?.print = newValue } else { paint = nil }
-            case .sides:
-                sides = colors
-                if isPrint { paint?.sidePrint = newValue } else { paint = nil }
-            case .key(let name, _): color(name, colors)
+            case .letters, .sides:
+                if isPrint { self[printOfLetters: target == .letters, inDark: inDark] = newValue } else { self[capOfLetters: target == .letters, inDark: inDark] = newValue }
+            case .key(let name, let place):
+                var colors = colors(of: name, at: place, inDark)
+                if isPrint {
+                    colors.legend = newValue
+                } else {
+                    colors = KeyColors(cap: newValue, legend: Theme.ink(on: newValue, usual: colors.legend))
+                }
+                color(name, colors)
             }
         }
     }
@@ -93,11 +97,7 @@ extension Style {
         return !isPrint || (target == .letters ? paint.print : paint.sidePrint) == nil
     }
 
-    private func colors(of target: ColorTarget) -> KeyColors {
-        switch target {
-        case .letters: letters
-        case .sides: sides
-        case .key(let name, let place): keys[name] ?? self.colors(ofLetters: name.count == 1 || name == "space", x: place.x, y: place.y)
-        }
+    private func colors(of name: String, at place: CGPoint, _ inDark: Bool) -> KeyColors {
+        keys[name] ?? seen(inDark: inDark).colors(ofLetters: name.count == 1 || name == "space", x: place.x, y: place.y)
     }
 }

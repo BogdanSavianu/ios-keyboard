@@ -28,6 +28,8 @@ For two languages at once (all of it only where a corrector has `WordPairs`; wit
 - `Words.swift`, `TypingEngine.swift`: a hyphen ends a word, as in "într-o" and "s-a".
 - `Correction/Hyphens.swift` (new): Romanian words whose hyphen was left out get it back ("nam" is "n-am", "intrun" is "într-un"), from the pairs
   seen with one. Where the word may stand as it is ("sa", "sau"), `SecondLook` decides with the next word. The whole is not learned as a word.
+- `Correction/Digits.swift` (new): one digit inside a word is read as the letter under it and then corrected ("cont8nue" is "continue").
+  `Words.isCorrectable` lets such a word through; iikb leaves alone every word with a digit that doesn't begin with a number.
 - `Correction/SentenceModel.swift` (new): a small transformer that reads the sentence so far, run with Accelerate on its weights read in place
   from the file. When the next word is typed, `reconsider` lets it choose again among the readings of the word before (`sentenceReadings`,
   `sentenceChoice`); when it isn't sure, the pairs look as before. One delete takes it back, as any correction.
@@ -66,7 +68,7 @@ For everybody:
   gives the last taps to the app, and `forget(_:)` forgets those of one layout. Files saved before have no hits and are read as they are.
 - `Key.swift`: `.tool`, a key of our row of actions. The engine does nothing with it.
 - `KeyMap.digitOdds`: with the row of numbers on, a digit is unlikely where words are written. It had counted as sure, and took the high taps
-  meant for the top letters.
+  meant for the top letters. `leastLetter`: how unlikely a letter can be beside a digit, so that a tap under the digit is the letter.
 - `TouchModel`: the same letters under other rows learn alone (`folded+tools+numbers-letters`). One that is new begins with a hint from the most
   used other one (`keys(_:)`, `hint`), and one that was forgotten with nothing.
 - `TypingEngine.paste`: what is pasted doesn't end the word before it, which would correct it, and is not corrected by the space after it.

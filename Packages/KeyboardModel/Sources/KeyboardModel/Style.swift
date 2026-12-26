@@ -22,17 +22,19 @@ public struct Style: Codable, Hashable, Sendable, Identifiable {
     public var hasKnob = false
     /// What is seen between the keys.
     public var plate: Tint?
-    /// Without a plate of its own: whether it is for the dark.
-    public var isNight = true
+    /// Without a plate of its own: whether it is for the dark. One for both is for the light in light mode.
+    public var isNight = true, isBoth = false
     public var letters: KeyColors
     public var sides: KeyColors
+    /// The same in light mode, where they are others then.
+    public var lettersInLight, sidesInLight: KeyColors?
+    /// Whether one that is another in light mode follows the phone.
+    public var mode = Mode.automatic
     public var paint: Paint?
     /// Single keys, by name (`Theme.name(of:on:)`).
     public var keys: [String: KeyColors] = [:]
-    /// Keys made by hand, by the same names, in place of a cap. What is drawn is `artisan(on:)`.
+    /// Keys made by hand, by the same names, in place of a cap and without a print. What is drawn is `artisan(on:)`.
     public var artisans: [String: Artisan] = [:]
-    /// Whether those still say, small in a corner, what they type.
-    public var labelsArtisans = true
     public var light = LightSettings()
 
     public init(id: String, name: String, letters: KeyColors, sides: KeyColors) {
@@ -40,8 +42,8 @@ public struct Style: Codable, Hashable, Sendable, Identifiable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, origin, form, material, lettering, alwaysCapitals, spacing, housing, hasKnob, plate, isNight, letters, sides, paint, keys, artisans
-        case labelsArtisans, light, isDifference
+        case id, name, origin, form, material, lettering, alwaysCapitals, spacing, housing, hasKnob, plate, isNight, isBoth, letters, sides
+        case lettersInLight, sidesInLight, mode, paint, keys, artisans, light, isDifference
     }
 
     /// Of a look of ours that was changed only what is different is kept: the rest follows when we change it. One's own is kept whole.
@@ -64,12 +66,15 @@ public struct Style: Codable, Hashable, Sendable, Identifiable {
         try write(.hasKnob, \.hasKnob)
         try write(.plate, \.plate)
         try write(.isNight, \.isNight)
+        try write(.isBoth, \.isBoth)
         try write(.letters, \.letters)
         try write(.sides, \.sides)
+        try write(.lettersInLight, \.lettersInLight)
+        try write(.sidesInLight, \.sidesInLight)
+        try write(.mode, \.mode)
         try write(.paint, \.paint)
         try write(.keys, \.keys)
         try write(.artisans, \.artisans)
-        try write(.labelsArtisans, \.labelsArtisans)
         try write(.light, \.light)
     }
 
@@ -78,7 +83,8 @@ public struct Style: Codable, Hashable, Sendable, Identifiable {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         id = try values.decode(String.self, forKey: .id)
         origin = try? values.decodeIfPresent(String.self, forKey: .origin)
-        let standard = Style.made.first { [id, origin] in $0.id == id || $0.id == origin } ?? .night
+        let standard = (Style.made + [.day]).first { [id, origin] in $0.id == id || $0.id == origin } ?? .night
+        if origin == Style.day.id { origin = Style.night.id }
         func read<T: Decodable>(_ key: CodingKeys, _ fallback: T) -> T {
             (try? values.decodeIfPresent(T.self, forKey: key)) ?? fallback
         }
@@ -99,8 +105,11 @@ public struct Style: Codable, Hashable, Sendable, Identifiable {
         // Chosen before a case could be another one in the dark: it is what was chosen there too.
         if isDifference, values.contains(.plate), !values.contains(.housing) { housing?.inDark = nil }
         isNight = read(.isNight, standard.isNight)
+        isBoth = read(.isBoth, isDifference && standard.isBoth)
         letters = read(.letters, standard.letters)
         sides = read(.sides, standard.sides)
+        (lettersInLight, sidesInLight) = (part(.lettersInLight, standard.lettersInLight), part(.sidesInLight, standard.sidesInLight))
+        mode = read(.mode, standard.mode)
         paint = part(.paint, standard.paint)
         keys = read(.keys, standard.keys)
         // Until it got pastel, Taffy's space bar was dark blue. It was saved with any other key that was changed.
@@ -110,21 +119,32 @@ public struct Style: Codable, Hashable, Sendable, Identifiable {
         let newer = ["axolotl": Artisan.firefly, "guardian": .dragon]
         artisans = part(.artisans, standard.artisans.mapValues(\.rawValue))?
             .compactMapValues { newer[$0] ?? Artisan(rawValue: $0) } ?? [:]
-        labelsArtisans = read(.labelsArtisans, standard.labelsArtisans)
         light = read(.light, standard.light)
     }
 
     /// Whether light falls on it, or has to shine through it.
     public var isDark: Bool { plate.map { $0.luminance < 0.18 } ?? isNight }
 
-    /// As it is seen: some cases are darker in the dark.
+    /// Whether it is another one in light mode.
+    public var hasModes: Bool { isBoth || lettersInLight != nil || sidesInLight != nil || housing?.inDark != nil }
+
+    /// - Parameter inDark: whether the phone is dark.
+    func isSeenDark(_ inDark: Bool) -> Bool { mode == .automatic ? inDark : mode == .dark }
+
+    /// As it is seen, with one color for each thing.
     public func seen(inDark: Bool) -> Style {
-        guard let dark = housing?.inDark else { return self }
+        guard hasModes else { return self }
         var seen = self
+        (seen.mode, seen.isBoth, seen.lettersInLight, seen.sidesInLight) = (.automatic, false, nil, nil)
         seen.housing?.inDark = nil
-        guard inDark else { return seen }
-        seen.housing?.color = dark.color
-        seen.plate = dark.plate
+        let inDark = isSeenDark(inDark)
+        if isBoth { seen.isNight = inDark }
+        if !inDark {
+            (seen.letters, seen.sides) = (lettersInLight ?? letters, sidesInLight ?? sides)
+        } else if let dark = housing?.inDark {
+            seen.housing?.color = dark.color
+            seen.plate = dark.plate
+        }
         return seen
     }
 
@@ -140,6 +160,21 @@ public struct Style: Codable, Hashable, Sendable, Identifiable {
 
     /// - Parameter name: a key, as `Theme.name(of:on:)` has it.
     public func artisan(on name: String) -> Artisan? { takesArtisans ? artisans[name] : nil }
+}
+
+extension Style {
+    /// For a look that is another one in light mode.
+    public enum Mode: String, Codable, CaseIterable, Sendable {
+        case automatic, light, dark
+
+        public var title: String {
+            switch self {
+            case .automatic: "Automatic"
+            case .light: "Light"
+            case .dark: "Dark"
+            }
+        }
+    }
 }
 
 /// The shape of a key's cap.
@@ -251,11 +286,11 @@ public struct Housing: Codable, Hashable, Sendable {
     /// Light along its lower edge, from left to right.
     public var strip: [Tint] = []
     public var hasScrews = false
-    /// Small ones around the keys and the words, which let the light through.
-    public var hasHoles = false
+    /// Small ones around the keys and the words, and whether the light goes through them.
+    public var hasHoles = false, lightsHoles = true
     /// It is happy to see you.
     public var smiles = false
-    /// What it is instead while the phone is dark, where a white one would shine.
+    /// What it is instead while the phone is dark, where a white one would shine, with what is seen between the keys then.
     public var inDark: Dark?
 
     public struct Dark: Codable, Hashable, Sendable {
@@ -271,6 +306,7 @@ public struct Housing: Codable, Hashable, Sendable {
         strip = (try? values.decode([Tint].self, forKey: .strip)) ?? []
         hasScrews = (try? values.decode(Bool.self, forKey: .hasScrews)) ?? false
         hasHoles = (try? values.decode(Bool.self, forKey: .hasHoles)) ?? false
+        lightsHoles = (try? values.decode(Bool.self, forKey: .lightsHoles)) ?? true
         smiles = (try? values.decode(Bool.self, forKey: .smiles)) ?? false
         inDark = try? values.decodeIfPresent(Dark.self, forKey: .inDark)
     }

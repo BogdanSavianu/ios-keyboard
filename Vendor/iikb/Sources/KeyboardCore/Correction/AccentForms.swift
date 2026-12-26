@@ -173,7 +173,7 @@ extension Corrector {
     }
 
     func sentenceReadings(for typed: TypedWord, after context: String) -> SentenceLook? {
-        guard sentence != nil, !typed.text.isEmpty, names[typed.text.lowercased()] == nil, !memory.isKept(typed.text), habit(for: typed) == nil else { return nil }
+        guard sentence != nil, !typed.text.isEmpty, !Words.hasDigitInside(typed.text), names[typed.text.lowercased()] == nil, !memory.isKept(typed.text), habit(for: typed) == nil else { return nil }
         let readings = readings(of: typed, after: context)
         return readings.count > 1 ? SentenceLook(typed: typed.text, readings: readings) : nil
     }
@@ -224,7 +224,7 @@ extension Corrector {
 
     /// Nothing for a word that was kept, picked or is a name: those are settled.
     func secondLook(at typed: TypedWord, written: String, after context: String, hyphened: Bool) -> SecondLook? {
-        guard let lexicon, let pairs, !typed.text.isEmpty, names[typed.text.lowercased()] == nil, !memory.isKept(typed.text), habit(for: typed) == nil
+        guard let lexicon, let pairs, !typed.text.isEmpty, !Words.hasDigitInside(typed.text), names[typed.text.lowercased()] == nil, !memory.isKept(typed.text), habit(for: typed) == nil
         else { return nil }
         let keys = letters(lexicon)
         let ranked = inContext(ranked(typed), typed, context: context, lexicon, hyphened: hyphened)

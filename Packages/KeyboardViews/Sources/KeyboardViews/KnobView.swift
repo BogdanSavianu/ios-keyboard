@@ -1,8 +1,8 @@
 import KeyboardModel
 import UIKit
 
-/// The knob beside the suggestions. A finger that moves up or right turns it up, as far as one likes past its edge. A tap turns it off, and
-/// the next one back to where it was.
+/// The knob beside the suggestions. A finger on its rim turns it, as on a real one. One that begins in its middle, or goes straight away from it,
+/// turns it up by moving up or right. Both go on past its edge. A tap turns it off, and the next one back to where it was.
 final class KnobView: UIView {
     /// Where it is, 0 to 1.
     private(set) var level = 0.45
@@ -15,6 +15,9 @@ final class KnobView: UIView {
     /// How much of its lower edge belongs to the keys under it.
     var edge = 0.0
 
+    /// How large it is beside the usual one in a row this high, with some of the row left above and below it.
+    static func share(inRow height: Double) -> Double { min(height / 2 / (ring + 7.4), 1) }
+
     /// Its middle, seen from this view, and its size beside the usual one.
     struct Place: Equatable {
         var middle: CGPoint
@@ -24,7 +27,12 @@ final class KnobView: UIView {
     /// Without holes under it: the space the dots take. With them, those around it are closed.
     static let (radius, ring) = (14.6, 19.1)
     static let dots = 13
+    /// How far a finger moves for all of it, where it doesn't go around.
     private static let travel = 130.0
+    /// Nearer than this to the middle nobody means to go around it. Farther than the other, a finger that began to turn it moves on in a line.
+    private static let (rim, away) = (8.0, 34.0)
+    /// How far around it goes, in radians.
+    private static let whole = 1.5 * Double.pi
 
     private let cover = CALayer(), body = CALayer(), turning = CALayer()
     private var lights: [(off: CALayer, on: CALayer)] = []
@@ -35,8 +43,23 @@ final class KnobView: UIView {
         var light: LightSettings
         var scale: Double
     }
-    private var held: (touch: UITouch, at: CGPoint, level: Double, moved: Bool)?
+    private var held: Hold?
+    private struct Hold {
+        enum Way { case still, unsure, along, around }
+        var touch: UITouch
+        /// Where it was when that began, and where it is.
+        var began: CGPoint, last: CGPoint
+        var level: Double
+        var way = Way.still
+        /// 1 while it turns up, -1 down.
+        var turn = 0.0
+        /// Where it began to go, and how far around it went before that was sure: it is made up for as the finger goes on.
+        var first = CGPoint.zero, owed = 0.0
+    }
     var isHeld: Bool { held != nil }
+    /// For the tests: its middle, and what hides the holes around it.
+    var place: CGPoint { made?.place.middle ?? .zero }
+    var closed: CGRect { cover.frame }
     /// Where a tap turned it off.
     private var before: Double?
 
@@ -124,24 +147,70 @@ final class KnobView: UIView {
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard held == nil, let touch = touches.first else { return }
         catchUp()
-        held = (touch, touch.location(in: window), level, false)
+        let at = touch.location(in: window)
+        held = Hold(touch: touch, began: at, last: at, level: level)
     }
 
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard let held, touches.contains(held.touch) else { return }
+        guard var held, touches.contains(held.touch) else { return }
         let at = held.touch.location(in: window)
-        let way = (at.x - held.at.x) - (at.y - held.at.y)
-        // Any way at all: only a finger that stayed was a tap.
-        guard held.moved || hypot(at.x - held.at.x, at.y - held.at.y) > 4 else { return }
-        // It begins where the finger was when that was clear, not with a jump.
-        if !held.moved { return self.held = (held.touch, at, level, true) }
-        set(held.level + way / Self.travel, isDone: false)
+        let (across, down) = (at.x - held.last.x, at.y - held.last.y)
+        switch held.way {
+        case .still:
+            // Any way at all: only a finger that stayed was a tap.
+            guard hypot(across, down) > 4 else { return }
+            let step = step(from: held.last, to: at)
+            held.turn = step.around < 0 ? -1 : 1
+            guard step.far > Self.rim, abs(step.around) * step.far > abs(step.away) else {
+                // It begins where the finger was when that was clear, not with a jump.
+                (held.way, held.began, held.level) = (.along, at, level)
+                break
+            }
+            // Up at its left side is louder both ways. At its right side a finger that goes around makes it quieter, and one that goes straight up louder.
+            (held.way, held.first) = (held.turn * (across - down) > 0 ? .around : .unsure, at)
+            if held.way == .around { held.owed = step.around / Self.whole }
+        case .unsure:
+            let (step, whole) = (step(from: held.began, to: at), hypot(at.x - held.began.x, at.y - held.began.y))
+            guard whole > max(14, 0.55 * step.far) else { break }
+            let (one, far) = (CGVector(dx: held.first.x - held.began.x, dy: held.first.y - held.began.y), hypot(held.first.x - held.began.x, held.first.y - held.began.y))
+            // How far it left the line it began on, toward the middle.
+            let bend = (one.dx * (at.y - held.began.y) - one.dy * (at.x - held.began.x)) / far * held.turn
+            held.way = bend > 2 ? .around : .along
+            if held.way == .around { held.owed = step.around / Self.whole }
+            (held.began, held.level) = (at, level)
+        case .along:
+            set(held.level + ((at.x - held.began.x) - (at.y - held.began.y)) / Self.travel, isDone: false)
+        case .around:
+            let step = step(from: held.last, to: at)
+            // Over the middle the angle jumps.
+            guard min(step.far, step.now) > Self.rim / 2 else { break }
+            var angle = step.around / Self.whole
+            let paid = min(max(held.owed, -abs(angle)), abs(angle))
+            held.owed -= paid
+            angle += paid
+            if step.now < Self.away {
+                if abs(step.around) > 0.02 { held.turn = step.around < 0 ? -1 : 1 }
+                set(level + angle, isDone: false)
+            } else {
+                set(level + angle + held.turn * step.away / Self.travel, isDone: false)
+            }
+        }
+        held.last = at
+        self.held = held
+    }
+
+    /// A finger's move, seen from the knob's middle: how far away it was and is, and how far it went around, in radians, and away.
+    private func step(from old: CGPoint, to new: CGPoint) -> (far: Double, now: Double, around: Double, away: Double) {
+        let middle = convert(place, to: window)
+        let (one, two) = (CGVector(dx: old.x - middle.x, dy: old.y - middle.y), CGVector(dx: new.x - middle.x, dy: new.y - middle.y))
+        let (far, now) = (hypot(one.dx, one.dy), hypot(two.dx, two.dy))
+        return (far, now, atan2(one.dx * two.dy - one.dy * two.dx, one.dx * two.dx + one.dy * two.dy), now - far)
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard let held, touches.contains(held.touch) else { return }
         self.held = nil
-        if held.moved { turned(level, true) } else { switchOff() }
+        if held.way == .still { switchOff() } else { turned(level, true) }
     }
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
@@ -150,7 +219,7 @@ final class KnobView: UIView {
     }
 
     func letGo() {
-        if held?.moved == true { turned(level, true) }
+        if let held, held.way != .still { turned(level, true) }
         held = nil
     }
 

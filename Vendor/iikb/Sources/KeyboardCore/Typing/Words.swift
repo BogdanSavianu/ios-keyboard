@@ -52,8 +52,14 @@ enum Words {
         word.first?.isNumber == true && !word.drop(while: \.isNumber).contains(where: \.isNumber)
     }
 
+    /// Ours: "cont8nue", most likely a letter that was missed. Codes mostly have their numbers at an end or have more of them.
+    static func hasDigitInside(_ word: some StringProtocol) -> Bool {
+        word.count >= 4 && word.first!.isLetter && word.last!.isLetter && word.count(where: { !$0.isLetter }) == 1
+            && word.contains { $0.isASCII && $0.isNumber } && !word.dropFirst().contains(where: \.isUppercase)
+    }
+
     static func isCorrectable(_ word: Substring, in text: String) -> Bool {
-        guard !word.isEmpty, isNumberLed(word) || !word.contains(where: \.isNumber) else { return false }
+        guard !word.isEmpty, isNumberLed(word) || hasDigitInside(word) || !word.contains(where: \.isNumber) else { return false }
         guard word.startIndex > text.startIndex else { return true }
         let before = text[text.index(before: word.startIndex)]
         return before.isWhitespace || openers.contains(before) || apostrophes.contains(before)

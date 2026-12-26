@@ -14,6 +14,7 @@ from coral import coral  # noqa: E402
 from dragon import dragon  # noqa: E402
 from dusk import dusk  # noqa: E402
 from firefly import firefly  # noqa: E402
+import food  # noqa: E402
 from river import river  # noqa: E402
 
 
@@ -39,18 +40,32 @@ LOOKS = {
     "dusk": (dusk, dict(seed=7)),
     "firefly": (firefly, dict(
         seed=3, skin=0x25A89B, dark=0x3B2350, glow=0xFFD83A, deep=0xFF8A00, cheek=0xFF8A6B, seat=0x3A2433, wing=0xD9E6FF, caps=(0xE8433A, 0xF0772B, 0xB6409A))),
+    "burger": (food.burger, dict(seed=6)),
+    "watermelon": (food.watermelon, dict(seed=2)),
+    "waffle": (food.waffle, dict(seed=3)),
+    "pie": (food.pie, dict(seed=4, dish=0x7FB9C9)),
+    "hotdog": (food.hotdog, dict(seed=5)),
+    "sushi": (food.sushi, dict(seed=6)),
+    "donut": (food.donut, dict(seed=7, tray=0xB98A5E)),
+    "avocado": (food.avocado, dict(seed=8)),
+    "cake": (food.cake, dict(seed=9, sponge=(0x4A2415, 0x7A4226), cream=0xFFF4E3, icing=0x35150B)),
+    "icecream": (food.icecream, dict(seed=10)),
+    "pizza": (food.pizza, dict(seed=11)),
+    "citrus": (food.citrus, dict(seed=12)),
     "dragon": (dragon, dict(
         seed=5, skin=0xD01C2A, rim=0xFFC24A, belly=0xFFE2AE, mane=0xF0A51E, bone=0xFFF1D6, seat=0x15123C, clouds=(0x8E9BE8, 0xB9A6F2, 0x6FA9E6), eye=0x1A0D12, gem=0x27C9B0)),
 }
 
 # How many times wider than high the pictures are: from a letter to the space bar of the open phone. What lies between is cut out of the next longer
-# one (`ArtisanPicture.swift`). The dragon can't be cut, and out of a river key the river might be, so there are more of them. The same as in
+# one (`ArtisanPicture.swift`). The dragon can't be cut, nor a donut, and out of a river key the river might be, so there are more of them. The same as in
 # Artisan.swift. The longest are on low keys.
+PIECES = (0.6, 0.7, 0.8, 0.92, 1.08, 1.26, 1.47, 1.72, 2, 2.34, 2.74, 3.2, 3.75, 4.4, 5.15, 6.05, 7.1, 8.3, 9.6, 11)
 WIDTHS = {
     "": (0.6, 0.7, 0.8, 0.9, 1, 1.2, 1.9, 3.2, 5.5, 11),
     "river": (0.6, 0.7, 0.8, 0.9, 1, 1.2, 1.35, 1.55, 1.9, 2.3, 2.7, 3.2, 3.9, 5.5, 11),
     "firefly": (0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.9, 3.2, 5.5, 11),
     "dragon": (0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.35, 1.55, 1.75, 2, 2.3, 2.7, 3.2, 3.8, 4.6, 5.5, 6.7, 8.2, 11),
+    **dict.fromkeys(("waffle", "pie", "sushi", "donut", "avocado", "cake", "icecream", "citrus"), PIECES),
 }
 
 
@@ -70,7 +85,8 @@ def main():
             begin()
             cap = Cap(wide * DEPTH * math.cos(TILT))
             make(cap, look)
-            room(cap.width)
+            # Clear resin takes some of it.
+            daylight(1.35 if make in (coral, dusk, dragon) else 1)
             render(os.path.join(os.path.abspath(options["--out"]), f"{name}-{wide}.png"), cap.width, int(int(options["--high"]) * (0.76 if wide > 6 else 1)), int(options["--samples"]))
 
 

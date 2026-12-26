@@ -144,12 +144,12 @@ extension ViewTests {
         /// Tools/look <simulator id> <folder> drawPicking
         @Test(.enabled(if: folder != nil)) func drawPicking() throws {
             let folder = try #require(Self.folder)
-            for style in Style.made {
+            for look in Style.made.map(\.id) + ["day"] {
                 let (window, view) = ViewTests.show(Field(), width: 452) {
-                    $0.wear(style.id)
+                    $0.wear(look)
                     ($0.showsTools, $0.suggests, $0.showsNumbersOnLetters) = (false, false, false)
                 }
-                window.overrideUserInterfaceStyle = style.id == "day" ? .light : .dark
+                window.overrideUserInterfaceStyle = look == "day" ? .light : .dark
                 view.drawsBoard = true
                 view.picking = .init(offered: Set(Hotkey.keys), marked: ["c": "Clipboard", "r": "Calculator", "t": "Text", "l": "Text"], chosen: "k")
                 view.frame.size.height = view.wholeHeight
@@ -159,7 +159,7 @@ extension ViewTests {
                 let picture = UIGraphicsImageRenderer(bounds: view.bounds, format: format).image { _ in
                     view.drawHierarchy(in: view.bounds, afterScreenUpdates: true)
                 }
-                try picture.pngData()?.write(to: URL(filePath: "\(folder)/picking-\(style.id).png"))
+                try picture.pngData()?.write(to: URL(filePath: "\(folder)/picking-\(look).png"))
                 window.isHidden = true
             }
         }
@@ -167,19 +167,18 @@ extension ViewTests {
         /// Each look with what its keys do.
         @Test(.enabled(if: folder != nil)) func drawUses() throws {
             let folder = try #require(Self.folder)
-            for style in Style.made {
+            for (style, look) in Style.made.map({ ($0, $0.id) }) + [(.night, "day")] {
                 let (window, view) = ViewTests.show(Field(), width: 452) {
-                    $0.wear(style.id)
+                    $0.wear(look)
                     $0.spaceText = style.id == "gelato" ? "gelato" : ""
                     $0.hotkeys = ["o": .tool(.emoji), "k": .tool(.calculator), "c": .phrase("On my way"), "f": .tool(.clipboard)]
                     $0.shortcuts = ["@@", "omw", "vb", "address", "ab", "pls"].map { Shortcut(typed: $0, text: "text") }
                     if style.takesArtisans, var own = $0.style(style.id) {
                         for (name, artisan) in zip(["o", "p", style.id == "taffy" ? "space" : "m"], Artisan.allCases) { own.put(artisan, on: name) }
-                        own.labelsArtisans = true
                         $0.keep(own)
                     }
                 }
-                window.overrideUserInterfaceStyle = style.id == "day" ? .light : .dark
+                window.overrideUserInterfaceStyle = look == "day" ? .light : .dark
                 (view.drawsBoard, view.showsGlobe) = (true, true)
                 view.picking = .init(chosen: "o", uses: view.board.settings.keyUses)
                 view.frame.size.height = view.wholeHeight
@@ -189,7 +188,7 @@ extension ViewTests {
                 let picture = UIGraphicsImageRenderer(bounds: view.bounds, format: format).image { _ in
                     view.drawHierarchy(in: view.bounds, afterScreenUpdates: true)
                 }
-                try picture.pngData()?.write(to: URL(filePath: "\(folder)/uses-\(style.id).png"))
+                try picture.pngData()?.write(to: URL(filePath: "\(folder)/uses-\(look).png"))
                 window.isHidden = true
             }
         }

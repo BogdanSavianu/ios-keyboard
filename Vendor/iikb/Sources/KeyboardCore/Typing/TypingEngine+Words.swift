@@ -92,7 +92,7 @@ struct PendingWord {
 
     /// Changed from iikb: letters typed in the wrong order each teach their own key, and a tap more than a key and a half
     /// from its letter was a wrong letter, not a miss, so it teaches nothing. Paired by place alone, "wrold" → "world"
-    /// taught that r is tapped where o is, and the next "test" became "year".
+    /// taught that r is tapped where o is, and the next "test" became "year". A digit in place of a letter teaches nothing either.
     func samples(on grid: KeyGrid) -> [TapSample] {
         var letters = word.lowercased().map(String.init)
         if letters.count == taps.count {
@@ -107,7 +107,7 @@ struct PendingWord {
         }
         let spelled = zip(taps, letters).map { TapSample(tap: $0, intended: $1) }
         return (spelled + retyped + (ending.map { [TapSample(tap: $0, intended: " ")] } ?? [])).filter {
-            guard let key = grid.key(holding: $0.intended), let frame = grid.frame(of: key, nearX: $0.tap.x, y: $0.tap.y)
+            guard $0.tap.key.first?.isNumber != true, let key = grid.key(holding: $0.intended), let frame = grid.frame(of: key, nearX: $0.tap.x, y: $0.tap.y)
             else { return false }
             let (u, v) = TouchModel.offset(x: $0.tap.x, y: $0.tap.y, in: grid.cell(of: frame))
             return max(abs(u), abs(v)) <= 1.5
@@ -387,7 +387,7 @@ extension TypingEngine {
         if panel != nil { return String(Words.current(in: query)) }
         let word = Words.current(in: text.before)
         return traits.allowsCorrection
-            && (word.isEmpty || Words.isCorrectable(word, in: text.before) && !Words.isNumberLed(word))
+            && (word.isEmpty || Words.isCorrectable(word, in: text.before) && !word.contains(where: \.isNumber))
             ? String(word) : nil
     }
 

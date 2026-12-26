@@ -241,7 +241,7 @@ public final class Corrector {
     /// Few capitals are an abbreviation: "OFC" is not the "ofc" that was corrected.
     private func isShout(_ text: String) -> Bool { text.count > 1 && text.count <= 4 && text.allSatisfy(\.isUppercase) }
 
-    private func likeliestCorrection(
+    func likeliestCorrection(
         for word: TypedWord, context: String?, guessing: Bool, hyphened: Bool
     ) -> String? {
         let text = Substring(word.text)
@@ -260,6 +260,7 @@ public final class Corrector {
         guard guessing, pairs == nil || word.text.last != "'" else { return nil }
         // Ours: it needs no look at the taps. The surer we are of those, the less a slip looks like one.
         if let habit = habit(for: word) { return habit }
+        if Words.hasDigitInside(word.text) { return lettersForDigit(word, context: context, hyphened: hyphened) }
         if let (head, rest) = elided(word) {
             return correction(for: rest, context: context, guessing: guessing).map { head + $0 }
         }
@@ -1248,7 +1249,7 @@ extension Corrector {
     nonisolated(unsafe) static var tuning = Tuning()
     struct Tuning {
         var slips = Slips(missing: -4.5, extra: -5, swapped: -5.5)
-        var values: [String: Double] = ["reach": 3.5, "unknown": 1.5, "border": 6, "borderEdit": 3, "known": 1, "knownEdit": 1, "named": 3, "bounce": 0.15, "smallName": 1, "sentence": 3, "sentenceTyped": 0, "sentenceKeepsApostrophes": 1, "sentenceHyphens": 1, "habit": 10, "hyphenLeftOut": -1.2, "hyphen": 1, "hyphenKnown": 4, "hyphenLater": 2]
+        var values: [String: Double] = ["reach": 3.5, "unknown": 1.5, "border": 6, "borderEdit": 3, "known": 1, "knownEdit": 1, "named": 3, "bounce": 0.15, "smallName": 1, "sentence": 3, "sentenceTyped": 0, "sentenceKeepsApostrophes": 1, "sentenceHyphens": 1, "habit": 10, "hyphenLeftOut": -1.2, "hyphen": 1, "hyphenKnown": 4, "hyphenLater": 2, "digitShort": -11, "digitLong": -12]
         subscript(_ name: String) -> Double { values[name]! }
     }
     /// How much likelier a split must be than the run read as one word for the space to apply it, rather than only offer it.

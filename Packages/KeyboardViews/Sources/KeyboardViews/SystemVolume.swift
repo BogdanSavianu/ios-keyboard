@@ -3,7 +3,10 @@ import UIKit
 /// The phone's volume. Only a slider of Apple's may change it (`MPVolumeView`), so one is here, out of sight, and is moved by the knob. Apple
 /// doesn't promise that this works: where it doesn't, the knob turns and nothing happens.
 final class SystemVolume {
+    /// One for the whole process. A keyboard comes up a hundred times a day, and Apple's view connects to the sound system each time it is made.
+    private static var made: UIView?
     private let view: UIView
+    private weak var host: UIView?
     /// The simulator has none.
     private var slider: UISlider? { Self.slider(in: view) }
 
@@ -16,7 +19,8 @@ final class SystemVolume {
     /// - Parameter host: it does nothing outside a window, and iOS may show no sign for the volume while there is one in it.
     init?(in host: UIView) {
         guard let kind = NSClassFromString("MPVolumeView") as? UIView.Type else { return nil }
-        view = kind.init(frame: CGRect(x: -300, y: 0, width: 200, height: 30))
+        view = Self.made ?? kind.init(frame: CGRect(x: -300, y: 0, width: 200, height: 30))
+        (Self.made, self.host) = (view, host)
         view.isUserInteractionEnabled = false
         view.accessibilityElementsHidden = true
         host.insertSubview(view, at: 0)
@@ -33,5 +37,6 @@ final class SystemVolume {
         slider.sendActions(for: isDone ? [.valueChanged, .touchUpInside] : .valueChanged)
     }
 
-    func leave() { view.removeFromSuperview() }
+    /// Another keyboard may have it by now.
+    func leave() { if view.superview === host { view.removeFromSuperview() } }
 }

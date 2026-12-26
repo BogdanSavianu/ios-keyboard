@@ -31,6 +31,11 @@ struct HealthView: View {
                                 LabeledContent(moment.title, value: "\(Int(memory.megabytes)) MB, \(Int(memory.graphics)) for graphics")
                             }
                         }
+                        if let now = health.openings { 
+                            LabeledContent("Opened \(now.count) times", value: growth(now))
+                            LabeledContent("Apps it is open in", value: now.keyboards, format: .number)
+                        }
+                        if let before = health.openingsBefore { LabeledContent("Before that, \(before.count) times", value: growth(before)) }
                     } header: {
                         Text("Memory")
                     }
@@ -72,6 +77,10 @@ struct HealthView: View {
         .navigationTitle("Keyboard health")
         .navigationBarTitleDisplayMode(.inline)
         .task { health = Kept.health.read() }
+    }
+
+    private func growth(_ openings: Health.Openings) -> String {
+        "\(Int(openings.first.megabytes)) to \(Int(openings.last.megabytes)) MB, \(Int(openings.first.graphics)) to \(Int(openings.last.graphics)) for graphics"
     }
 
     private func seconds(_ value: Double) -> String { Measurement(value: value, unit: UnitDuration.seconds).formatted(.measurement(width: .abbreviated, numberFormatStyle: .number.precision(.fractionLength(2)))) }

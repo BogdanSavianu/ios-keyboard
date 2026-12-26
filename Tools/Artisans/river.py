@@ -98,7 +98,7 @@ def river(cap, look):
     deep, light_ = np.array(rgb(look["water"][0])[:3]), np.array(rgb(look["water"][1])[:3])
     shore = smooth(-1.6, 0.0, bank(x2, y2))[..., None]
     water, kept = surface("water", xs, ys2, h, wet, painted("water", rough=0.08, coat=0.8, glow=0.35))
-    paint(water.data, ((deep * (1 - shore) + light_ * shore) * (1 - white) + np.array([0.9, 0.97, 0.97]) * white)[kept])
+    paint(water.data, ((deep * (1 - shore) + light_ * shore) * (1 - white) + np.array([0.7, 0.78, 0.79]) * white)[kept])
 
     # Moss in cushions on the edges, and a few pines.
     greens = [primitive("ball", "moss", plastic("moss", c, 0.8, soft=0.1), detail=1) for c in (0x4F8A14, 0x7DB51C, 0xA9D32B, 0x3B7016, 0xD3E23A)]

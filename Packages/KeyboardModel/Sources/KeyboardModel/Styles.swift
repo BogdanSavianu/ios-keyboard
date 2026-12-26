@@ -1,13 +1,15 @@
 /// The looks that come with the keyboard. Three are built after real ones: their colors and shapes, none of their names or marks.
 extension Style {
-    public static let made = [night, day, taffy, gelato, confetti, typewriter]
+    public static let made = [night, taffy, gelato, confetti, typewriter]
 
-    /// Without a case the keys lie on what iOS draws behind a keyboard. These two are what the keyboard had before there were others.
-    public static let night = Style("night", "Night", letters: (0x222128, 0xE2E1E6), sides: (0x222128, 0xE2E1E6)) {
-        $0.material = .clearEdges
+    /// Black in dark mode and white in light mode. Without a case its keys lie on what iOS draws behind a keyboard.
+    public static let night = Style("night", "Day & Night", letters: (0x222128, 0xE2E1E6), sides: (0x222128, 0xE2E1E6)) {
+        ($0.material, $0.isBoth) = (.clearEdges, true)
+        ($0.lettersInLight, $0.sidesInLight) = (day.letters, day.sides)
     }
 
-    public static let day = Style("day", "Day", letters: (0xFFFFFF, 0x1D1F22), sides: (0xF1F2F5, 0x1D1F22)) {
+    /// Its white half, which was a look of its own until 2026-12-26: for what was saved then.
+    static let day = Style("day", "Day", letters: (0xFFFFFF, 0x1D1F22), sides: (0xF1F2F5, 0x1D1F22)) {
         ($0.material, $0.isNight) = (.clearEdges, false)
     }
 

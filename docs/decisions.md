@@ -96,6 +96,11 @@ changed in web addresses; changing to the numbers took 33 ms; and scrolling thro
 again when the app was closed while the keyboard was still starting on a busy Mac. No code of
 ours is on the stack. To watch on the phone, where iOS itself kills keyboards that use too much memory.
 
+**Killed by iOS while somebody typed.** After typing in several apps the keyboard had grown from 45 to 119 MB (phone), had 32,985 low memory
+warnings, and Apple's took its place. iOS keeps one keyboard for each app in the same process, and each kept its pictures and its light. Now
+only the one that is seen does, the others draw themselves again when they come back (26 ms on the Mac, measured in the simulator). Going back and forth
+between two apps stays at 34 MB there; the phone has to show it too.
+
 ## Step 2: words
 
 - **One list of words for both languages, and one of pairs for each** (`Tools/words`). Counted in 735 million words of Romanian web pages
@@ -287,6 +292,14 @@ With the last step of the training, on the reporting half, simulated typing with
 - **A hotkey is the first choice in the pop-up of its key**, before the accents: an action, or a text of one's own.
 - **Digits need odds.** The row of numbers cost a fifth of the words at first (Romanian 87.5 % right without it, 65.2 % with it): a digit counted as
   sure and took the high taps for the top letters. Now it has odds of its own.
+- **A digit inside a word is a letter that was missed.** "cont8nue" stayed as it was, because no word with a digit was corrected, to spare codes. Now the
+  digit is read as the letter under it, as far to the side as the tap was, and that is corrected as usual (`Digits.swift`). Only one digit with letters
+  on both sides, in four letters or more, and only into a common word: "2026", "mp3", "covid19", "b2b", "web3js" and "l8ter" stay. It teaches no border.
+  Or the digit was one tap too many, but not in fewer than five letters: "ap1a" is an apartment, not "apă".
+- **A low tap on a digit is the letter below.** Of the letters that came out as digits, 79 % were taps in the gap under the digit, where 3 % of the
+  digits that were meant land. They lost because the word so far allowed no such letter ("poziti", which is "poziți"), so any digit was more likely. Now
+  no letter is less likely than 0.0001 beside a digit. On the half not used for tuning, with real people's taps played again: 58 → 17 of 122,900 letters
+  came out as digits, 556 → 556 of 800 codes and 569 → 572 of 800 numbers right. Ten times as much (0.001) saved two more letters and cost four codes.
 - **While somebody types, the lower quarter of an action belongs to the letters under it**, otherwise a tenth. With no such edge, three stray taps in
   21,000 opened something in the middle of a sentence, and 1.8 points of the words went with them.
 - **What the rows cost now**, on the half not used for tuning:
@@ -309,14 +322,18 @@ With the last step of the training, on the reporting half, simulated typing with
 
 ## Looks
 
-- **A look is a whole keyboard**: the case, the shape of the keys, what is printed on them, their colors, and the light. Night and Day are what was
-  there before, and lie on what iOS draws. Taffy, Gelato and Confetti are built after photos of real keyboards: the colors and shapes, with names of
+- **A look is a whole keyboard**: the case, the shape of the keys, what is printed on them, their colors, and the light. Day & Night is what was
+  there before, and lies on what iOS draws. Taffy, Gelato and Confetti are built after photos of real keyboards: the colors and shapes, with names of
   our own. Typewriter is ours.
 - **The touch areas are the same in every look.** Round keys and keys that nearly touch are only drawn so.
 - **A case makes the keyboard higher**, on the folded phone by 10 points with the usual margin and up to 21 with the widest, because it needs an edge
   under the last row, and the same above the first one where there are no suggestions. That edge is as wide as the one beside the keys, with any margin
   (`aCaseIsEvenAroundTheKeys`). At first it was always the same, and with a narrow margin the case had a foot and no sides. Now even the narrowest one
   leaves most of it.
+- **Day & Night is one look with a light and a dark side.** They were two, and whoever used both made every change twice. The shape, the case, the knob, the
+  artisans, the light and the colors of single keys are now the same in both. The plain colors come in a light and a dark version, and a color somebody
+  chooses counts for both, but a print only where it can be read (3 to 1). Colors can also hold it to one side. What was changed on the two before is
+  joined by itself: Night's choice wins where both had one (`joinNightAndDay`). White in the dark together with black in light mode can't be had anymore.
 - **Gelato's case is dark while the phone is.** A white one shines at night. A color somebody chooses for it is the same by day and by night.
 - **Pastel plastic turns deeper in the shade, not darker.** With black in it, the sides of pastel keys looked brown (`Tint.inShade`).
 - **Taffy's case is a stack of boards**, and each looks out from behind the one before it along a wave. They go around the keyboard. Only
@@ -332,36 +349,45 @@ With the last step of the training, on the reporting half, simulated typing with
 - **The light keeps off the letters.** Each key takes only as much of a color as leaves its letter readable: 4.25 to 1, or 2.5 to 1 where it is
   printed in white on a color, as real keys are. `everyKeyStaysReadableInEveryLight` tries every look, palette and key.
 - **The smile on the space bar is there beside one's own word.** It is cut in dark, or filled with white on a dark key, where nobody saw it.
-- **Night and Day can lie on a board of their own**, metal with the suggestions on it, as Taffy's are. Off at first, in Customize › Case. Day keeps the
-  white plate behind its keys, raised above a silver board.
+- **Day & Night can lie on a board of its own**, metal with the suggestions on it, as Taffy's are. Off at first, in Customize › Case. By day the white
+  plate stays behind the keys, raised above a silver board.
 - **Small holes in the board let the light through**, also optional, for the matte and metal cases. The ring goes on through them beside and above the
   keys, and leaves some color that flows on for five seconds. No hole is cut in two by an edge, and there are none under a word or the knob, where they would
-  be behind letters (`Holes`, `Case.cover`). Each hole is lit as a whole, by one color, so they stay round.
-- **A volume knob beside the suggestions**, for any look, off at first. It turns with a drag, and a tap mutes. While it turns, the holes above the keys
-  show how loud it is. Whether iOS lets it change the volume from a keyboard is not known yet: the only way is to move the slider inside Apple's own
-  `MPVolumeView`, which the simulator does not have. It has to be tried on the phone, and also whether iOS still shows its own sign when the volume
-  buttons are pressed. The knob doesn't follow those, it catches up when touched. Apple's view takes 50 ms to make, so it is made when typing pauses.
+  be behind letters (`Holes`, `Case.cover`). Each hole is lit as a whole, by one color, so they stay round. The holes can also stay without the light.
+- **A volume knob beside the suggestions**, for any look, off at first. A finger can go around it, or drag up or to the right, and a tap mutes. All of it
+  stays in the row of the suggestions, far enough from the edge for a thumb on its right side: the first one hung over the keys and was too close. While
+  it turns, the holes above the keys show how loud it is.
+  Up at the knob's right side means quieter for a finger that goes around, and louder for one that goes straight. So there it waits about 14 points for
+  the path to bend, and then makes up for them (`KnobView`).
+  Whether iOS lets it change the volume from a keyboard is not known yet: the only way is to move the slider inside Apple's own `MPVolumeView`, which the
+  simulator does not have. It has to be tried on the phone, and also whether iOS still shows its own sign when the volume buttons are pressed. The knob
+  doesn't follow those, it catches up when touched. Apple's view takes 50 ms to make, so it is made when typing pauses.
 - **Circus shows another look each time the keyboard opens**, another than the last one, as long as iOS keeps the
-  extension running. Night opens in 9 ms, the looks with a case in 17 to 32 ms, one with holes and a knob in 27
+  extension running. Day & Night opens in 9 ms, the looks with a case in 17 to 32 ms, one with holes and a knob in 27
   (simulator, before anything is seen). All 1500 holes in one path took 42 ms, one at a time they take 8.
 - **Artisan keys are pictures, everything else is drawn.** They are modeled from nothing in Blender (`Tools/Artisans`, `Tools/draw-artisans`). The photos
   of real ones say what kind of thing it is, a reef in resin or a river in wood; the shapes are our own, and where a photo showed somebody's
-  character or sculpture there is another one, the firefly and the dragon.
+  character or sculpture there is another one, the firefly and the dragon. Twelve are food.
 - **An artisan key stands on the foot of one key and is about a tenth higher**, as real ones are. The first ones were flat, and looked like a skin on a
   usual key; the next were twice as high, and hid the letters behind them. What makes it 3D is that one sees its front, that its outline is its own, and
   that only small things reach over the edge. It stands in front of the keys around it and hides the light behind it (`figureVertex` in `Light.metal`).
+- **All are lit by the same three suns**, set with a gray key: what is white in a picture stays under white. The first light was as large as the key was
+  long, and on wide keys up to 40 % of a river was burnt out; now it is 1 %. At most 9 % of any is, in the firefly's own glow (`Tools/Artisans/common.py`).
+- **Food is strewn, not set.** Seeds, berries, butter and holes in the bread lie irregularly: in even rows they looked printed.
 - **Its cap is plain and round.** The first ones in clear resin had their corners cut, as two of the photos have. On a narrow key the cuts met.
 - **The Typewriter takes none**, nor any look with round keys: there is no cap to take the place of. What was chosen before is kept for another shape.
 - **A longer key has more in it, and nothing is stretched.** At first the picture of a letter's key was pulled over delete and return, and the space bar
   had none. Now each scene is modeled in ten to twenty lengths, from a narrow letter to a space bar eleven times as wide as it is high: more of the reef
   with fish over it, mountains with a cabin, a second river, a forest around the firefly, and the dragon's body and tail behind its head.
 - **Between two of those lengths, some of the longer one is cut out.** There are keys of every width, by look, margin, gaps and fold. The cut runs from top
-  to bottom where both sides look most alike, by a step to the side in each row (`ArtisanPicture`). Nothing can be cut out of a dragon, so there are more
-  pictures of it, and only its body is pulled by the rest, by a fifth at most. Out of some river keys the river itself was cut, so there are more of those
-  too. On an action key alone in its row, longer than any picture, part of the scene comes twice. No picture as a whole is stretched by more than 8.5 %,
-  at any width from 0.57 to 24 times the height (`anArtisanIsStretchedLittle`).
-- PNG with 256 colors, 7 MB in all, which the app and the keyboard each carry (1 MB when there were three widths). HEIC took half as much, but one
-  opened in 4 ms instead of 1.1 (Mac), and was less like the drawing. The letter stays, small in a corner, and can be switched off.
+  to bottom where both sides look most alike, by a step to the side in each row (`ArtisanPicture`). Nothing can be cut out of a dragon or a cake, so there
+  are more pictures of those, twenty, and only the dragon's body is pulled by the rest, by a fifth at most. Out of some river keys the river itself was
+  cut, so there are more of those too. On an action key alone in its row, longer than any picture, part of the scene comes twice. No picture as a whole
+  is stretched by more than 8.5 %, at any width from 0.57 to 24 times the height (`anArtisanIsStretchedLittle`).
+- PNG with 256 colors, 19 MB in all, which the app and the keyboard each carry (1 MB when there were three widths). HEIC took half as much, but one
+  opened in 4 ms instead of 1.1 (Mac), and was less like the drawing.
+- **Nothing is written on an artisan key**, no letter, no number and no word on the space bar. A small letter in the corner was tried and looked like a
+  mistake in the picture. The Typing page still shows there what each key does.
 - **A picture is opened and cut once**, for the key, and the light takes its shape from what was drawn. Taffy opens in 32 ms, with 17 artisans, the space
   bar among them, in 60 (simulator). Before, without the space bar, 16 took 57.
 
@@ -397,6 +423,6 @@ With the last step of the training, on the reporting half, simulated typing with
   its whole area. It asks the same `KeyMap` that finds the key for a real tap, point by point, also for the lower edge of the action keys, which belongs to the
   letters. What moves for a moment is left out: in the middle of a word the letters that are likely next get a little more room. Only the map that
   is looked at is drawn, because each takes up to a third of a second.
-- **Swiping through the looks changes nothing else.** Night has Day beside it in light mode, any other look is worn in light mode too, and what somebody
+- **Swiping through the looks changes nothing else.** Each is worn by day and by night, and what somebody
   chose for light mode stays, whichever look they pass.
 - **Forget everything** is one button, and the keyboard's own copy goes with it.

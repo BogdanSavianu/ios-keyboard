@@ -1,6 +1,7 @@
 import Foundation
 import KeyboardCore
 import KeyboardModel
+import KeyboardViews
 import os
 
 /// Keeps `Health` for this process: how long the start took, and whether iOS ended a keyboard that was open.
@@ -11,6 +12,9 @@ final class HealthKeeper {
     private let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
     private var isStarted = false
     private var hasLooked = false
+    /// Not written down yet.
+    private var warnings = 0
+    private var isCounting = false
 
     private func change(last: Bool = false, _ change: @escaping @Sendable (inout Health) -> Void) {
         Kept.later(last: last) { [build] in
@@ -32,8 +36,11 @@ final class HealthKeeper {
         let start = isStarted ? nil : Health.Start(
             seconds: Self.age, megabytes: Self.memory, megabytesLeft: Double(os_proc_available_memory()) / 1_048_576)
         isStarted = true
-        change { [process] in
-            if !again { $0.open() }
+        change { [process, now = Self.used, alive = KeyboardView.alive] in
+            if !again {
+                $0.open()
+                $0.opened(with: now, isNew: start != nil, keyboards: alive)
+            }
             $0.showsGlobe = showsGlobe
             if let start { $0.started(start) }
             $0.mark(Health.Mark(process: process, isOpen: true))
@@ -58,7 +65,21 @@ final class HealthKeeper {
         change(last: last) { $0.typed(tally) }
     }
 
-    func warned() { change { $0.warned() } }
+    /// iOS can warn a hundred times a second. Writing that down each time would take memory too.
+    func warned() {
+        warnings += 1
+        guard !isCounting else { return }
+        isCounting = true
+        Task {
+            // The first at once: iOS may end us within the second.
+            while warnings > 0 {
+                change { [warnings] in $0.warned(warnings) }
+                warnings = 0
+                try? await Task.sleep(for: .seconds(1))
+            }
+            isCounting = false
+        }
+    }
 
     nonisolated static func haptics(_ problem: String?) {
         Kept.later {

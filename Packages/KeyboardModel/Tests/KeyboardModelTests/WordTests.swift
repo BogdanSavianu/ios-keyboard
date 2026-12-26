@@ -236,6 +236,19 @@ struct KeptTests {
         #expect(KeptFile<[String]>("a", shared: shared, own: own).read() == ["two"])
     }
 
+    /// Memory that grows from one opening to the next is seen, also after iOS ended that keyboard.
+    @Test func theMemoryOfEachOpeningIsKept() throws {
+        var health = Health()
+        for megabytes in [46.0, 60, 119] { health.opened(with: Health.Memory(megabytes: megabytes, graphics: 5), isNew: megabytes == 46) }
+        health.opened(with: Health.Memory(megabytes: 45, graphics: 5), isNew: true)
+        let kept = try JSONDecoder().decode(Health.self, from: JSONEncoder().encode(health))
+        let (now, before) = (try #require(kept.openings), try #require(kept.openingsBefore))
+        #expect((now.count, now.first.megabytes, now.last.megabytes) == (1, 45, 45))
+        #expect((before.count, before.first.megabytes, before.last.megabytes) == (3, 46, 119))
+        health.warned(3)
+        #expect(health.memoryWarnings == 3)
+    }
+
     @Test func aKeyboardThatNeverLeftWasEnded() {
         var health = Health()
         let old = Health.Mark(process: "a", isOpen: true)

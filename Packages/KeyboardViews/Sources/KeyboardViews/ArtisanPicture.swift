@@ -18,16 +18,17 @@ nonisolated enum ArtisanPicture {
         let wanted = Int(((ratio + 2 * Artisan.room.beside) * high).rounded())
         let (left, right) = (Int((Artisan.room.beside + artisan.head) * high), Int((Artisan.room.beside + 0.25) * high))
         if ratio > width, !isLittle {
-            // By whole waves of a dragon, and at most by half of what there is, so that there are many places for it.
+            // By whole waves of a dragon or whole donuts, and at most by half of what there is, so that there are many places for it.
             let wave = artisan.wave.map { $0 * high }
             while true {
                 var more = Double(min(wanted - dots.width, (dots.width - left - right) / 2))
-                if let wave { more = (more / wave).rounded(.down) * wave }
+                // Half a donut too long or too short is little, so far out.
+                if let wave { more = (more / wave).rounded(artisan.isPulled(width) ? .down : .toNearestOrAwayFromZero) * wave }
                 guard more >= 1, dots.move(by: -Int(more.rounded()), left: left, right: right) else { break }
             }
         }
         if artisan.isPulled(width) { return dots.pull(to: wanted, left: left, right: right) ? dots.picture : picture }
-        if dots.width > wanted, !dots.move(by: dots.width - wanted, left: left, right: right) { return picture }
+        if dots.width > wanted, artisan.wave == nil, !dots.move(by: dots.width - wanted, left: left, right: right) { return picture }
         return dots.picture
     }
 }

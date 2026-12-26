@@ -514,6 +514,101 @@ import UIKit
         #expect(gone == nil)
     }
 
+    /// What Metal sets up is kept for the next keyboard, not made at every opening. Two at a time never draw with the same one.
+    @Test func theLightIsSetUpOnce() throws {
+        let one = try #require(LightDrawing.take()), other = try #require(LightDrawing.take())
+        #expect(one !== other)
+        one.giveBack()
+        let next = try #require(LightDrawing.take())
+        #expect(next !== other)
+        next.giveBack()
+    }
+
+    /// iOS keeps a keyboard for each app somebody typed in, in one process. Only the one that is seen may have pictures, and the others look as before
+    /// when their app is back.
+    @Test func onlyTheKeyboardThatIsSeenHasPictures() throws {
+        let shown = (0..<4).map { _ in
+            Self.show(Field(), width: 452) {
+                $0.style.artisans = ["space": .coral, "return": .river]
+                var housing = Housing(Tint(0xD0D2D8), .metal)
+                housing.hasHoles = true
+                $0.style.housing = housing
+            }
+        }
+        defer { for (window, _) in shown { window.isHidden = true } }
+        let views = shown.map(\.1)
+        func typeSpace(in view: KeyboardView) {
+            let finger = Finger()
+            finger.at = Self.middle("space", in: view)
+            view.touchesBegan([finger], with: nil)
+            view.touchesEnded([finger], with: nil)
+        }
+        // With a space typed, since that lights up the undo key.
+        typeSpace(in: views[0])
+        views[0].leave()
+        views[0].come()
+        views[0].layoutIfNeeded()
+        let before = try #require(views[0].picture()?.pngData())
+        for (place, view) in views.enumerated() {
+            view.come()
+            view.layoutIfNeeded()
+            typeSpace(in: view)
+            #expect(view.lightHasCanvas && view.pictureBytes > 1_000_000)
+            // Two ways to go: the keyboard was closed while it was lit, or the app went away with it.
+            if place % 2 == 0 { view.leave() } else { view.isAway = true }
+            for old in views[..<place] { #expect(old.pictureBytes == 0 && !old.lightHasCanvas && old.rests) }
+        }
+        for view in views[..<3] {
+            view.come()
+            let time = Self.time { view.layoutIfNeeded() }
+            print("MEASURED a keyboard drawn again after another app: \(String(format: "%.1f", time)) ms")
+            #expect(view.picture()?.pngData() == before)
+            view.leave()
+        }
+        for view in views { #expect(view.rests || view === views[2] || view.isAway) }
+    }
+
+    /// The next app's keyboard can come before the last one goes, and iOS can say that an app is gone while its keyboard is used.
+    @Test func aKeyboardThatGoesLateRestsAndATouchWakesIt() async throws {
+        let shown = (0..<2).map { _ in Self.show(Field(), width: 452) { $0.style.artisans = ["space": .coral] } }
+        defer { for (window, _) in shown { window.isHidden = true } }
+        let (old, new) = (shown[0].1, shown[1].1)
+        old.come()
+        new.come()
+        #expect(!old.rests)
+        old.leave()
+        try await Task.sleep(for: .seconds(1))
+        #expect(old.rests && old.pictureBytes == 0 && !new.rests)
+
+        new.isAway = true
+        new.trimMemory()
+        #expect(new.rests)
+        let finger = Finger()
+        finger.at = Self.middle("space", in: new)
+        new.touchesBegan([finger], with: nil)
+        new.touchesEnded([finger], with: nil)
+        new.layoutIfNeeded()
+        #expect(!new.rests && new.pictureBytes > 1_000_000)
+    }
+
+    /// Memory is short while somebody types: the keys look the same and light up again.
+    @Test func aMemoryWarningChangesNothingOnTheKeys() throws {
+        let (window, view) = Self.show(Field(), width: 452) {
+            $0.style.artisans = ["space": .coral, "return": .river]
+        }
+        defer { window.isHidden = true }
+        let before = try #require(view.picture()?.pngData())
+        for _ in 0..<5 { view.trimMemory() }
+        view.layoutIfNeeded()
+        #expect(view.picture()?.pngData() == before)
+        #expect(!view.lightHasCanvas)
+        let finger = Finger()
+        finger.at = Self.middle("space", in: view)
+        view.touchesBegan([finger], with: nil)
+        #expect(view.lightHasCanvas)
+        view.touchesEnded([finger], with: nil)
+    }
+
     private static func time(_ work: () -> Void) -> Double {
         let start = CACurrentMediaTime()
         work()

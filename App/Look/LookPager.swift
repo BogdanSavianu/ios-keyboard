@@ -65,7 +65,7 @@ struct LookPager: View {
 
     private func wearing(_ style: Style) -> KeyboardModel.Settings {
         var settings = settings
-        (settings.look, settings.lightLook) = (style.id, KeyboardModel.Settings.sameLook)
+        (settings.look, settings.lightLook) = (style.id, nil)
         return settings
     }
 }

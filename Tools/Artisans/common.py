@@ -463,18 +463,22 @@ def light(at, size, power, color=(1, 1, 1), toward=(0, 0, 3), shines=True):
     return thing
 
 
-def room(width):
-    """The window is behind the keyboard, to the left: upper edges shine, and what looks to the front is in the shade.
-    Beside a long key the lamps go on, so that its ends have as much light as its middle."""
-    more = max(width - 24, 0) / 2
-    light((-14, 30, 38), (22, 16), 19000, toward=(0, 0, 6))
-    light((-34 - more, -14, 26), (12, 18), 4200, (0.85, 0.92, 1), toward=(-more, 0, 6))
-    light((30 + more, -24, 22), (12, 16), 2600, (1, 0.93, 0.85), toward=(more, 0, 6))
-    if more:
-        for side in (-1, 1):
-            x = side * (11 + more / 2)
-            light((x - 14, 30, 38), (more, 16), 19000 * more / 22, toward=(x, 0, 6), shines=False)
-        light((0, -26, 26), (2 * more, 16), 95 * more, (0.93, 0.93, 0.95), toward=(0, 0, 6), shines=False)
+def daylight(strength=1.0):
+    """The window is behind the keyboard, to the left: upper edges shine, and what looks to the front is in the shade. It is as far away as the sun, so
+    that a key of any length has as much light all along. Colors come out as they were chosen, and a white one keeps its shades. With lamps close to
+    it a space bar was up to twice as bright as a letter, and burnt out."""
+    for at_, power, color, shines in (((-14, 30, 32), 1.75, (1, 0.98, 0.95), True), ((-34, -14, 20), 0.5, (0.85, 0.92, 1), False), ((30, -24, 16), 0.38, (1, 0.93, 0.85), False)):
+        lamp = bpy.data.lights.new("sun", "SUN")
+        (lamp.energy, lamp.angle, lamp.color) = (power * strength, math.radians(26), color)
+        thing = bpy.data.objects.new("sun", lamp)
+        thing.rotation_euler = (-Vector(at_)).to_track_quat("-Z", "Y").to_euler()
+        thing.visible_glossy = shines
+        bpy.context.collection.objects.link(thing)
+    # A front looks down, and would be pale with the bright nothing below. This is seen only in what shines.
+    mesh = bpy.data.meshes.new("table")
+    mesh.from_pydata([(-400, -400, -0.4), (400, -400, -0.4), (400, 400, -0.4), (-400, 400, -0.4)], [], [(0, 1, 2, 3)])
+    table = add(mesh, plastic("table", 0x17130F, 0.9, shine=0))
+    table.visible_camera = table.visible_shadow = table.visible_diffuse = table.visible_transmission = False
 
 
 def render(path, width, pixels, samples, shade=0.55):

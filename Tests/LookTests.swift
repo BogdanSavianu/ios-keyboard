@@ -75,12 +75,12 @@ extension ViewTests {
             let folder = try #require(Self.folder)
             let wanted = ProcessInfo.processInfo.environment["LOOK_STYLES"]?.split(separator: ",").map(String.init)
             for style in Style.made where wanted?.contains(style.id) ?? true {
-                for (name, width) in [("folded", 452.0), ("open", 669), ("turned", 801)] + (style.housing?.inDark == nil ? [] : [("light", 452)]) {
+                for (name, width) in [("folded", 452.0), ("open", 669), ("turned", 801)] + (style.hasModes ? [("light", 452)] : []) {
                     var settings = Settings()
                     settings.capitalizes = false
-                    settings.wear(style.id)
+                    settings.look = style.id
                     let view = KeyboardView(document: Nowhere(), settings: settings)
-                    view.overrideUserInterfaceStyle = style.id == "day" || name == "light" ? .light : .dark
+                    view.overrideUserInterfaceStyle = name == "light" ? .light : .dark
                     view.updateTraitsIfNeeded()
                     view.samples = ["i", "and", "the"].map { Suggestion($0, .candidate) }
                     view.frame = CGRect(x: 0, y: 0, width: width, height: 200)
@@ -107,7 +107,7 @@ extension ViewTests {
             }
         }
 
-        /// Night and Day on a board of metal, with holes and a knob: Tools/look <simulator id> <folder> drawBoards.
+        /// Day & Night on a board of metal, with holes and a knob: Tools/look <simulator id> <folder> drawBoards.
         @Test(.enabled(if: folder != nil)) func drawBoards() throws {
             let folder = try #require(Self.folder)
             func draw(_ look: String, _ name: String, width: Double = 452, _ change: (inout Style) -> Void = { _ in }, _ take: (KeyboardView) -> [UIImage?]) throws {
@@ -145,25 +145,22 @@ extension ViewTests {
             let folder = try #require(Self.folder)
             let wanted = ProcessInfo.processInfo.environment["LOOK_STYLES"]?.split(separator: ",").map(String.init)
             for style in Style.made where style.takesArtisans && wanted?.contains(style.id) ?? true {
-                for (name, width) in [("folded", 452.0), ("open", 669), ("turned", 801)] {
+                for (name, width, artisans) in [
+                    ("folded", 452.0, Self.everywhere), ("open", 669, Self.everywhere), ("turned", 801, Self.everywhere),
+                    ("food", 452, Self.foods), ("food-turned", 801, Self.foods),
+                ] {
                     var settings = Settings()
                     settings.capitalizes = false
                     settings.wear(style.id)
-                    settings.style.artisans = Self.everywhere
+                    settings.style.artisans = artisans
                     settings.style.light.press = .ring
                     let view = KeyboardView(document: Nowhere(), settings: settings)
-                    view.overrideUserInterfaceStyle = style.id == "day" ? .light : .dark
+                    view.overrideUserInterfaceStyle = .dark
                     view.frame = CGRect(x: 0, y: 0, width: width, height: 200)
                     view.layoutIfNeeded()
                     view.fitItsKeys()
                     var pictures = [view.picture(scale: 3)]
-                    if name == "folded" {
-                        pictures += [view.picture(pressed: ["g"], age: 0.13, scale: 3)]
-                        settings.style.labelsArtisans = false
-                        view.board.settings = settings
-                        view.setNeedsLayout()
-                        pictures += [view.picture(scale: 3)]
-                    }
+                    if name == "folded" { pictures += [view.picture(pressed: ["g"], age: 0.13, scale: 3)] }
                     for (place, picture) in pictures.enumerated() {
                         try #require(picture?.pngData()).write(to: URL(filePath: "\(folder)/artisans-\(style.id)-\(name)-\(place).png"))
                     }
@@ -175,6 +172,12 @@ extension ViewTests {
         private static let everywhere: [String: Artisan] = [
             "q": .coral, "t": .fireCoral, "p": .firefly, "d": .river, "h": .dusk, "l": .dragon, "v": .violetRiver, "b": .sunsetCoral, "m": .blueRiver,
             "shift": .sunsetCoral, "delete": .river, "return": .dusk, "layer": .firefly, "space": .dragon, "emoji": .coral, "calculator tool": .violetRiver, "close tool": .fireCoral,
+        ]
+
+        /// All that is food, on narrow and on long keys.
+        private static let foods: [String: Artisan] = [
+            "q": .burger, "e": .citrus, "t": .donut, "u": .watermelon, "o": .pizza, "p": .avocado, "a": .sushi, "d": .waffle, "g": .pie, "j": .cake, "l": .hotdog,
+            "x": .iceCream, "v": .citrus, "n": .burger, "shift": .donut, "delete": .watermelon, "return": .cake, "layer": .pizza, "space": .sushi, "emoji": .avocado,
         ]
 
         @Test func everyArtisanHasItsPictures() throws {
@@ -206,7 +209,8 @@ extension ViewTests {
                     // The nearest picture may be a little off, and what is cut or pulled is not.
                     #expect(Self.stretch(picture, to: ratio) < Artisan.little + 0.002, "\(artisan) \(ratio)")
                     let middle = CGRect(x: picture.height / 5, y: picture.height / 2, width: picture.width - picture.height * 2 / 5, height: 8)
-                    #expect(try Self.solid(#require(picture.cropping(to: middle))) > 0.995, "\(artisan) \(ratio)")
+                    // Slices of fruit lie beside each other, with the keyboard between them.
+                    #expect(try Self.solid(#require(picture.cropping(to: middle))) > (artisan == .citrus ? 0.9 : 0.995), "\(artisan) \(ratio)")
                     let whole = try #require(ArtisanPicture.made(artisan, ratio: artisan.picture(for: ratio)))
                     let end = whole.height / 5
                     for (x, other) in [(0, 0), (picture.width - end, whole.width - end)] where picture.height == whole.height && picture.width != whole.width {
@@ -246,12 +250,12 @@ extension ViewTests {
         }
 
         /// An artisan key is a picture on the same key: it types what the key did, and VoiceOver says so.
-        @Test(arguments: ["night", "taffy", "confetti"], [true, false]) func artisanKeysType(_ look: String, _ labels: Bool) throws {
+        @Test(arguments: ["night", "taffy", "confetti"]) func artisanKeysType(_ look: String) throws {
             let field = Field()
             let (window, view) = ViewTests.show(field, width: 452) {
                 $0.wear(look)
                 ($0.suggests, $0.corrects, $0.capitalizes) = (false, false, false)
-                ($0.style.artisans, $0.style.labelsArtisans) = (Self.everywhere, labels)
+                $0.style.artisans = Self.everywhere
             }
             defer { window.isHidden = true }
             for letter in ["q", "p", "h", "v"] { ViewTests.tap(letter, in: view) }
@@ -261,22 +265,25 @@ extension ViewTests {
             #expect(names.contains("q") && names.contains("Shift") && names.contains("Return"), "\(names)")
         }
 
-        /// Your own word on the space bar is as large there as on a usual one, and goes with the letters when those are off.
-        @Test func anArtisanSpaceBarHasItsText() throws {
-            func space(_ text: String, _ artisans: [String: Artisan], labels: Bool = true) throws -> (print: Print, picture: Data) {
+        /// No letter, no number and no word of one's own is on an artisan key, by day or by night.
+        @Test(arguments: ["night", "day", "gelato"]) func anArtisanKeyHasNoText(_ look: String) throws {
+            func shown(_ text: String, _ artisans: [String: Artisan]) throws -> (prints: [String: Print], picture: Data) {
                 var settings = Settings()
-                settings.wear("night")
-                (settings.spaceText, settings.style.artisans, settings.style.labelsArtisans) = (text, artisans, labels)
+                settings.wear(look)
+                (settings.spaceText, settings.style.artisans) = (text, artisans)
                 let view = KeyboardView(document: Nowhere(), settings: settings)
                 view.frame = CGRect(x: 0, y: 0, width: 452, height: 330)
                 let picture = try #require(view.picture(scale: 1)?.pngData())
-                return (try #require(view.shownCap("space")).print, picture)
+                return (try Dictionary(uniqueKeysWithValues: ["space", "q", "shift", "a"].map { ($0, try #require(view.shownCap($0)).print) }), picture)
             }
-            let (usual, dragon) = try (space("home", [:]), space("home", ["space": .dragon]))
-            #expect(dragon.print.corner == "home" && dragon.print.labelSize == usual.print.labelSize)
-            #expect(dragon.print.place(on: CGSize(width: 200, height: 36)) == usual.print.place(on: CGSize(width: 200, height: 36)))
-            #expect(try space("home", ["space": .dragon], labels: false).picture == space("", ["space": .dragon]).picture)
-            #expect(try dragon.picture != space("", ["space": .dragon]).picture)
+            let artisans: [String: Artisan] = ["space": .dragon, "q": .coral, "shift": .dusk]
+            let (usual, made) = try (shown("home", [:]), shown("home", artisans))
+            for name in artisans.keys {
+                let (before, after) = try (#require(usual.prints[name]), #require(made.prints[name]))
+                #expect(!before.isEmpty && after.isEmpty && after.small == nil, "\(name)")
+            }
+            #expect(usual.prints["q"]?.small != nil && made.prints["a"] == usual.prints["a"])
+            #expect(try made.picture == shown("", artisans).picture)
         }
 
         /// A case moves the keys down, and the picture of a key may be larger than the key: a tap still lands on the right one.
@@ -390,11 +397,11 @@ extension ViewTests {
         @Test func aLookThatChangesUnderAFingerKeepsTheLetter() {
             let field = Field()
             let (window, view) = ViewTests.show(field, width: 452) {
-                ($0.look, $0.lightLook, $0.suggests) = ("taffy", "day", false)
+                ($0.look, $0.lightLook, $0.suggests) = ("taffy", "night", false)
                 // Its keys are elsewhere too, by more than half of one.
-                var day = Style.day
-                day.spacing = Spacing(margin: 2, gaps: 1)
-                $0.keep(day)
+                var other = Style.night
+                other.spacing = Spacing(margin: 2, gaps: 1)
+                $0.keep(other)
             }
             view.overrideUserInterfaceStyle = .light
             view.updateTraitsIfNeeded()
@@ -661,8 +668,11 @@ extension KeyboardView {
 }
 
 extension Settings {
-    /// This look in the dark and in the light.
-    mutating func wear(_ id: String) { (look, lightLook) = (id, Self.sameLook) }
+    /// This look, by day and by night. "night" is the black half of Day & Night whatever the phone is, and "day" the white one.
+    mutating func wear(_ id: String) {
+        (look, lightLook) = (id == "day" ? "night" : id, nil)
+        if look == "night" { style.mode = id == "day" ? .light : .dark }
+    }
 
     /// The look that is worn, to change it.
     var style: Style {

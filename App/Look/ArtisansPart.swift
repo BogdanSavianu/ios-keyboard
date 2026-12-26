@@ -24,7 +24,6 @@ struct ArtisansPart: View {
         }
         .disabled(place == nil)
         .opacity(place == nil ? 0.5 : 1)
-        if !style.artisans.isEmpty { Toggle("Letter in the corner", isOn: $style.labelsArtisans) }
     }
 
     private var chosen: Artisan? { place.flatMap { style.artisans[$0] } }

@@ -127,7 +127,15 @@ teach, and no test of ours would see it.
 
 - Apple gives no number and says it varies by model [Apple]. Projects report kills at 48 to 66 MB, and Hex 131 to 177 MB on newer
   phones. **Read `os_proc_available_memory()` on the phone at launch and write it down**, instead of trusting any of these.
-- Our budget: 40 MB in normal use, whatever the phone allows.
+- Our budget: 40 MB in normal use, whatever the phone allows. The iPhone Duo allows 176 MB [ours, phone].
+- **One process holds a keyboard for each app somebody typed in, and none of them goes when its app does.** With pictures and a light each, a few apps
+  took us from 45 to 119 MB, then the process ended while somebody typed, with no crash report [ours, phone; the second keyboard counted in the
+  simulator with `heap`]. Only the keyboard that is seen keeps its pictures (`KeyboardView.rest`), and draws them again when its app is back. In
+  one app nothing grows, however often it opens: look for this with two.
+- What connects to a part of the phone (haptics engine, `MPVolumeView`, Metal's queue and pipelines) is made once for the process and handed on, never by
+  the controller. The simulator has no haptics and doesn't count graphics. The health page has the memory at the first and the last opening, and how
+  many keyboards there are: read it after each install.
+- iOS can warn a hundred times a second. Write nothing to a file for each.
 - **Emoji drawn as text stay in memory**, 112 KB each, with a font nobody can empty: scrolling through them took us to 102 MB. Draw them with a
   copy of the font and let it go after a few [Hex, ours, simulator].
 - Word lists are memory-mapped files, never parsed into dictionaries. No large images. Core ML with `.cpuAndNeuralEngine`; a model's

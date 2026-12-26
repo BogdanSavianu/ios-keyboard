@@ -25,6 +25,8 @@ public nonisolated final class KeyHaptics: @unchecked Sendable {
     private var feel = Settings.Feel.off
     private var strength = 0.0
     private var isOn = false
+    /// Who it plays for. A keyboard that is slow to leave must not silence the one that came after it.
+    private var owner: ObjectIdentifier?
     /// Why nothing is felt, nil when it works. Called on another thread, and only when that changes.
     private let report: @Sendable (_ problem: String?) -> Void
     private var reported: String??
@@ -40,13 +42,13 @@ public nonisolated final class KeyHaptics: @unchecked Sendable {
     private func say(_ what: String, _ error: any Error) { say("\(what), \((error as NSError).code)") }
 
     /// Ready before the first key: starting takes longer than a tap.
-    public func start(_ settings: Settings) {
-        queue.async { [self] in
-            isOn = true
+    public func start(_ settings: Settings, for owner: AnyObject? = nil) {
+        queue.async { [self, owner = owner.map(ObjectIdentifier.init)] in
+            (isOn, self.owner) = (true, owner)
             let isNew = feel != settings.feel || strength != settings.feelStrength
             (feel, strength) = (settings.feel, settings.feelStrength)
             guard feel != .off, strength > 0 else { return end() }
-            if engine == nil { make() } else if isNew { makePlayers() }
+            if engine == nil { make() } else if isNew || players.isEmpty { makePlayers() }
             begin()
         }
     }
@@ -59,16 +61,19 @@ public nonisolated final class KeyHaptics: @unchecked Sendable {
             guard let wait = waits.first else { return say("not started", error) }
             queue.asyncAfter(deadline: .now() + wait) { [self] in
                 guard isOn, feel != .off else { return }
-                make()
+                // The same one first: each new one connects to the phone again.
+                if waits.count < 3 { make() }
                 begin(after: waits.dropFirst())
             }
         }
     }
 
-    public func stop() {
-        queue.async { [self] in
+    /// The engine rests and is kept: a new one at each opening is work, and may leave memory behind.
+    public func stop(for owner: AnyObject? = nil) {
+        queue.async { [self, owner = owner.map(ObjectIdentifier.init)] in
+            guard self.owner == owner else { return }
             isOn = false
-            end()
+            engine?.stop()
         }
     }
 
@@ -117,6 +122,7 @@ public nonisolated final class KeyHaptics: @unchecked Sendable {
     private func make() {
         guard CHHapticEngine.capabilitiesForHardware().supportsHaptics else { return say("not supported") }
         do {
+            engine?.stop()
             let engine = try CHHapticEngine()
             engine.playsHapticsOnly = true
             engine.isAutoShutdownEnabled = false

@@ -38,7 +38,8 @@ import Testing
     /// The letters must be readable at the brightest moment of any light, 4.5 to 1. White on a color, as real keys have it, and large
     /// signs need 3 to 1.
     @Test(arguments: Style.made) func everyKeyStaysReadableInEveryLight(_ style: Style) {
-        for (material, inDark) in style.housing == nil ? Settings.Material.allCases.map({ ($0, false) }) : [(style.material, false), (style.material, true)] {
+        let materials = style.housing == nil ? Settings.Material.allCases : [style.material]
+        for (material, inDark) in materials.flatMap({ [($0, false), ($0, true)] }) {
             var style = style.seen(inDark: inDark)
             style.material = material
             let theme = Theme(style)
@@ -191,7 +192,8 @@ import Testing
         #expect(try night.isDark && #require(night.housing).color.luminance < 0.05)
         #expect(night.seen(inDark: false) == night, "what was seen, and then changed, is the same by day")
         #expect(day.letters == night.letters && day.paint == night.paint)
-        for style in Style.made where style.id != "gelato" { #expect(style.seen(inDark: true) == style && style.seen(inDark: false) == style) }
+        #expect(Style.made.filter(\.hasModes).map(\.id) == ["night", "gelato"])
+        for style in Style.made where !style.hasModes { #expect(style.seen(inDark: true) == style && style.seen(inDark: false) == style) }
         // It is kept with one's own copy. A case saved before that has one color.
         let own = Style.gelato.copy(named: "Mine")
         #expect(try JSONDecoder().decode(Style.self, from: JSONEncoder().encode(own)) == own)
@@ -204,42 +206,95 @@ import Testing
         #expect(pink.seen(inDark: true).plate == Tint(1, 0.5, 0.75) && pink.housing?.color == Style.gelato.housing?.color)
     }
 
-    /// In the app: what is around a color that is chosen stays as it was seen, and a case taken away and put back is the one before.
+    /// In the app: a color that is chosen is the same by day and by night, and what is around it goes on changing. A case taken away and put back is
+    /// the one before.
     @Test(arguments: [false, true]) func theCaseIsChangedAsItIsSeen(_ inDark: Bool) {
         for made in Style.made {
             let seen = made.seen(inDark: inDark)
             var style = made
             style[caseInDark: inDark] = Tint(0.2, 0.6, 0.4)
-            #expect(style.housing?.color == (made.housing == nil ? nil : Tint(0.2, 0.6, 0.4)) && style.plate == seen.plate)
-            #expect(style.seen(inDark: !inDark) == style, "the same by day and by night")
+            for dark in [false, true] {
+                let (now, before) = (style.seen(inDark: dark), made.seen(inDark: dark))
+                #expect(now.housing?.color == (made.housing == nil ? nil : Tint(0.2, 0.6, 0.4)) && now.plate == before.plate, "\(made.name)")
+            }
             style = made
             style[plateInDark: inDark] = Tint(0.9, 0.5, 0.1)
-            #expect(style.plate == Tint(0.9, 0.5, 0.1) && style.housing?.color == seen.housing?.color && !style.isDark)
-            #expect(style.seen(inDark: !inDark) == style)
+            for dark in [false, true] {
+                let (now, before) = (style.seen(inDark: dark), made.seen(inDark: dark))
+                #expect(now.plate == Tint(0.9, 0.5, 0.1) && now.housing?.color == before.housing?.color && !now.isDark && now.letters == before.letters)
+            }
+            // Both chosen: there is only one case.
+            style[caseInDark: inDark] = Tint(0.2, 0.6, 0.4)
+            #expect(style.housing?.inDark == nil)
             // None, and back.
             style = made
             style.setCase(nil, inDark: inDark)
             #expect(style.housing == nil && style.plate == seen.plate)
             style.setCase(made.housing?.finish ?? .metal, inDark: inDark)
             if made.housing != nil { #expect(style == made, "\(made.name)") } else { #expect(style.housing?.finish == .metal && style.plate != nil) }
+            let cased = style.housing?.inDark
             style.setCase(.wood, inDark: inDark)
-            #expect(style.housing?.finish == .wood && style.housing?.inDark == made.housing?.inDark)
+            #expect(style.housing?.finish == .wood && style.housing?.inDark == cased)
         }
     }
 
-    /// Night and Day stay as they are, and get a board, holes and a knob one by one.
-    @Test(arguments: [Style.night, .day]) func nightAndDayGetABoardWithHoles(_ made: Style) throws {
+    /// Black by night, white by day, and all that is changed is on both.
+    @Test func dayAndNightAreOneLook() throws {
         func again(_ style: Style) throws -> Style { try JSONDecoder().decode(Style.self, from: JSONEncoder().encode(style)) }
-        let inDark = made.isNight
+        let made = Style.night
+        let (dark, light) = (made.seen(inDark: true), made.seen(inDark: false))
+        #expect(dark.isDark && !light.isDark && light.letters.cap == .white && dark.letters.cap.luminance < 0.05)
+        #expect(!dark.hasModes && !light.hasModes && dark.seen(inDark: false) == dark)
+        #expect((light.letters, light.sides, light.material) == (Style.day.letters, Style.day.sides, Style.day.material))
+        // Always dark, or always light.
+        var style = made
+        for (mode, isDark) in [(Style.Mode.light, false), (.dark, true)] {
+            style.mode = mode
+            #expect(style.seen(inDark: true) == style.seen(inDark: false) && style.seen(inDark: !isDark).isDark == isDark)
+            #expect(try again(style) == style && !style.isOriginal(.colors))
+        }
+        style.reset(.colors)
+        #expect(style == made)
+        // One key, and all letters.
+        style.color("return", KeyColors(cap: Tint(0xE85C4A), legend: .white))
+        style[capOfLetters: true, inDark: true] = Tint(0x2E6B4F)
+        for inDark in [true, false] {
+            let seen = style.seen(inDark: inDark)
+            #expect(seen.keys["return"]?.cap == Tint(0xE85C4A) && seen.letters.cap == Tint(0x2E6B4F))
+            #expect(seen.sides == made.seen(inDark: inDark).sides && seen.isDark == inDark)
+        }
+        // A print of another color leaves the keys as they are.
+        style[printOfLetters: false, inDark: false] = Tint(0xD0453A)
+        #expect(style.seen(inDark: true).sides == KeyColors(cap: dark.sides.cap, legend: Tint(0xD0453A)))
+        #expect(style.seen(inDark: false).sides == KeyColors(cap: light.sides.cap, legend: Tint(0xD0453A)))
+        #expect(try again(style) == style)
+    }
+
+    /// It gets a board, holes and a knob one by one.
+    @Test(arguments: [true, false]) func dayAndNightGetABoardWithHoles(_ inDark: Bool) throws {
+        func again(_ style: Style) throws -> Style { try JSONDecoder().decode(Style.self, from: JSONEncoder().encode(style)) }
+        let made = Style.night
         #expect(!made.hasKnob && made.housing == nil && !made[holesInDark: inDark])
         var style = made
         style[holesInDark: inDark] = true
-        let housing = try #require(style.housing)
-        #expect(housing.finish == .metal && housing.showsHoles && style.isDark == made.isDark)
-        let plate = try #require(style.plate)
-        // Day keeps its white plate, and it is whiter than the silver around it. At night it is the darkest.
-        #expect(inDark ? plate.luminance < housing.color.luminance : plate.luminance > housing.color.luminance + 0.15)
+        for dark in [true, false] {
+            let seen = style.seen(inDark: dark)
+            let (housing, plate) = (try #require(seen.housing), try #require(seen.plate))
+            #expect(housing.finish == .metal && housing.showsHoles && seen.isDark == dark)
+            // White keys have a white plate, whiter than the silver around it. At night it is the darkest.
+            #expect(dark ? plate.luminance < housing.color.luminance : plate.luminance > housing.color.luminance + 0.15)
+        }
         style.hasKnob = true
+        #expect(try again(style) == style)
+        // Light goes through them until somebody says no. That stays with another finish, and holes saved before one could choose have light.
+        #expect(style.housing?.lightsHoles == true)
+        let saved = try #require(String(data: JSONEncoder().encode(style), encoding: .utf8))
+        #expect(saved.contains(#""lightsHoles":true"#))
+        let before = saved.replacing(#""lightsHoles":true,"#, with: "").replacing(#","lightsHoles":true"#, with: "")
+        #expect(try !before.contains("lightsHoles") && JSONDecoder().decode(Style.self, from: Data(before.utf8)) == style)
+        style.housing?.lightsHoles = false
+        style.setCase(.matte, inDark: inDark)
+        #expect(style.housing?.showsHoles == true && style.housing?.lightsHoles == false)
         #expect(try again(style) == style)
         // Without holes the board stays. Wood has none, and the choice is not forgotten.
         style[holesInDark: inDark] = false
@@ -257,14 +312,141 @@ import Testing
     }
 
     /// A color somebody chose between the keys is theirs, with a case and without.
-    @Test(arguments: [Style.night, .day]) func aChosenPlateOutlivesItsCase(_ made: Style) {
-        var style = made
-        style.plate = Tint(0x1B2A6B)
-        style.setCase(nil, inDark: made.isNight)
+    @Test(arguments: [true, false]) func aChosenPlateOutlivesItsCase(_ inDark: Bool) {
+        var style = Style.night
+        style[plateInDark: inDark] = Tint(0x1B2A6B)
+        style.setCase(nil, inDark: inDark)
         #expect(style.plate == Tint(0x1B2A6B))
-        style[holesInDark: made.isNight] = true
-        style.setCase(nil, inDark: made.isNight)
+        style[holesInDark: inDark] = true
+        for dark in [true, false] { #expect(style.seen(inDark: dark).plate == Tint(0x1B2A6B)) }
+        #expect(style.seen(inDark: true).housing?.color != style.seen(inDark: false).housing?.color)
+        style.setCase(nil, inDark: inDark)
         #expect(style.plate == Tint(0x1B2A6B))
+    }
+
+    // MARK: From when Night and Day were two
+
+    /// Night with a board, holes, a knob and three colored keys, and Day with the same but one key: as it was saved until 2026-12-26.
+    @Test func whatWasOnNightAndDayIsOnBoth() throws {
+        let key = #"{"cap":{"red":1,"green":0.5,"blue":0.25},"legend":{"red":1,"green":1,"blue":1}}"#
+        func board(_ color: String, _ plate: String) -> String {
+            #""hasKnob":true,"plate":\#(plate),"housing":{"color":\#(color),"finish":"metal","strip":[],"hasScrews":true,"hasHoles":true,"smiles":false}"#
+        }
+        func tint(_ hex: UInt32) throws -> String { try #require(String(data: JSONEncoder().encode(Tint(hex)), encoding: .utf8)) }
+        let night = try #"{"id":"night","isDifference":true,"keys":{"return":\#(key),"layer":\#(key)},"artisans":{"space":"coral"},"# + board(tint(0x1F1F24), tint(0x09080B)) + "}"
+        let day = try #"{"id":"day","isDifference":true,"keys":{"return":\#(key),"q":\#(key)},"# + board(tint(0xD2D5DD), tint(0xF1F2F5)) + "}"
+        let settings = try read(#"{"look":"night","styles":[\#(night),\#(day)]}"#)
+        #expect(settings.look == "night" && settings.lightLook == nil && settings.styles.map(\.id) == ["night"])
+        var wanted = Style.night
+        wanted[holesInDark: true] = true
+        wanted.housing?.hasScrews = true
+        wanted.hasKnob = true
+        let orange = KeyColors(cap: Tint(1, 0.5, 0.25), legend: .white)
+        for name in ["return", "layer", "q"] { wanted.keys[name] = orange }
+        wanted.artisans = ["space": .coral]
+        #expect(settings.style("night") == wanted)
+        #expect(try JSONDecoder().decode(Settings.self, from: JSONEncoder().encode(settings)) == settings, "only once")
+        // Changed on one of them only, it is on both too, with ours for the other mode.
+        for one in [night, day] {
+            let style = try #require(try read(#"{"look":"night","styles":[\#(one)]}"#).style("night"))
+            #expect(style.hasKnob && style.housing == wanted.housing && style.plate == wanted.plate && style.keys["return"] == orange)
+        }
+        #expect(try read(#"{"look":"night"}"#) == Settings())
+    }
+
+    /// A color between the keys that only one of them had, without a case, is on both.
+    @Test(arguments: ["night", "day"]) func aPlateWithoutACaseStays(_ id: String) throws {
+        let style = try #require(try read(#"{"look":"\#(id)","styles":[{"id":"\#(id)","isDifference":true,"plate":{"red":0.4,"green":0.2,"blue":0.6}}]}"#).style("night"))
+        #expect(style.plate == Tint(0.4, 0.2, 0.6) && style.housing == nil)
+        #expect([true, false].allSatisfy { style.seen(inDark: $0).plate == style.plate })
+    }
+
+    /// Until 2026-12-26 a changed look was saved whole. Night's has a light side now like any other, and is called as it is now.
+    @Test func aNightThatWasSavedWholeGetsItsLightSide() throws {
+        var old = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(Style.night.copy(named: "Night"))) as? [String: Any])
+        for new in ["isBoth", "lettersInLight", "sidesInLight", "mode", "isDifference", "origin"] { old[new] = nil }
+        old["id"] = "night"
+        let data = try JSONSerialization.data(withJSONObject: ["look": "night", "styles": [old]])
+        let style = try #require(try JSONDecoder().decode(Settings.self, from: data).style("night"))
+        #expect(style == .night)
+        // One's own copy of it has one side, and each part that is put back leaves keys and plate for the same light.
+        (old["id"], old["origin"]) = ("own-1", "night")
+        let copy = try JSONDecoder().decode(Style.self, from: JSONSerialization.data(withJSONObject: old))
+        #expect(!copy.hasModes && copy.isDark && copy.isOriginal(.housing))
+        try Self.putBackPartByPart(copy)
+    }
+
+    private static func putBackPartByPart(_ copy: Style) throws {
+        for parts in [[Style.Part.housing], [.colors], [.housing, .colors], [.colors, .housing]] {
+            var style = copy
+            for part in parts { style.reset(part) }
+            for inDark in [true, false] {
+                let seen = style.seen(inDark: inDark)
+                #expect(seen.isDark == (seen.letters.cap.luminance < 0.18), "\(parts), \(inDark)")
+            }
+            #expect(style.isBoth == parts.contains(.colors))
+        }
+    }
+
+    /// A print that can't be read on the keys of the other mode is not put there.
+    @Test func aPrintCanBeReadInBothModes() {
+        for inDark in [true, false] {
+            for areLetters in [true, false] {
+                for color in [Tint(0x202020), .white, .black, Tint(0xD0453A), Tint(0xFFE9A8), Tint(0x12405F)] {
+                    var style = Style.night
+                    style[printOfLetters: areLetters, inDark: inDark] = color
+                    #expect(style[printOfLetters: areLetters, inDark: inDark] == color)
+                    let other = style.seen(inDark: !inDark)
+                    let key = areLetters ? other.letters : other.sides
+                    #expect(key.legend.contrast(with: key.cap) >= 3)
+                    #expect(color.contrast(with: key.cap) < 3 || key.legend == color)
+                }
+            }
+        }
+    }
+
+    /// Colors chosen for each mode stay in it. One that only one of them had is for both.
+    @Test func theColorsOfNightAndDayStay() throws {
+        let (red, blue) = (#"{"red":1,"green":0,"blue":0}"#, #"{"red":0,"green":0,"blue":1}"#)
+        func letters(_ cap: String) -> String { #""letters":{"cap":\#(cap),"legend":{"red":1,"green":1,"blue":1}}"# }
+        func board(_ color: String) -> String { #""plate":{"red":0,"green":0.5,"blue":0},"housing":{"color":\#(color),"finish":"matte"}"# }
+        let both = try #require(try read(#"{"look":"night","styles":[{"id":"night","isDifference":true,\#(letters(red)),\#(board(red))},{"id":"day","isDifference":true,\#(letters(blue)),\#(board(blue))}]}"#).style("night"))
+        let (dark, light) = (both.seen(inDark: true), both.seen(inDark: false))
+        #expect(dark.letters.cap == Tint(1, 0, 0) && dark.housing?.color == Tint(1, 0, 0))
+        #expect(light.letters.cap == Tint(0, 0, 1) && light.housing?.color == Tint(0, 0, 1) && light.sides == Style.day.sides)
+        #expect(dark.plate == Tint(0, 0.5, 0) && light.plate == dark.plate)
+        let one = try #require(try read(#"{"look":"night","styles":[{"id":"day","isDifference":true,\#(board(blue))}]}"#).style("night"))
+        #expect(one.seen(inDark: true).housing?.color == Tint(0, 0, 1) && one.housing?.inDark == nil && one.seen(inDark: true).letters == Style.night.letters)
+    }
+
+    /// Whoever wore one of them in both modes still does.
+    @Test(arguments: [
+        ("night", nil, "night", nil, Style.Mode.automatic), ("night", "same", "night", nil, .dark), ("day", nil, "night", nil, .light),
+        ("day", "same", "night", nil, .light), ("taffy", "day", "taffy", "night", .automatic), ("taffy", nil, "taffy", nil, .automatic),
+        ("night", "gelato", "night", "gelato", .automatic), ("taffy", "same", "taffy", nil, .automatic),
+        ("taffy", "night", "taffy", "night", .dark), ("day", "gelato", "night", "gelato", .light),
+        // White in the dark and black in light mode can't be had anymore.
+        ("day", "night", "night", nil, .automatic),
+    ] as [(String, String?, String, String?, Style.Mode)])
+    func whatWasWornIsWorn(_ look: String, _ light: String?, _ now: String, _ nowInLight: String?, _ mode: Style.Mode) throws {
+        let settings = try read(#"{"look":"\#(look)"\#(light.map { #","lightLook":"\#($0)""# } ?? "")}"#)
+        #expect(settings.look == now && settings.lightLook == nowInLight && settings.style("night")?.mode == mode)
+        #expect(mode != .light || !settings.style(dark: true).seen(inDark: true).isDark)
+        #expect(mode != .dark || settings.style(dark: false).seen(inDark: false).isDark)
+        #expect(try JSONDecoder().decode(Settings.self, from: JSONEncoder().encode(settings)) == settings)
+    }
+
+    /// One's own copy of Day is as white as it was, in both modes.
+    @Test func aCopyOfDayStaysWhite() throws {
+        var old = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(Style.day)) as? [String: Any])
+        for new in ["isBoth", "lettersInLight", "sidesInLight", "mode"] { old[new] = nil }
+        (old["id"], old["name"], old["origin"]) = ("own-1", "Mine", "day")
+        let data = try JSONSerialization.data(withJSONObject: ["look": "own-1", "styles": [old]])
+        let style = try JSONDecoder().decode(Settings.self, from: data).style(dark: true)
+        #expect(style.name == "Mine" && style.origin == "night" && !style.hasModes && !style.isDark)
+        #expect(style.letters == Style.day.letters && style.sides == Style.day.sides)
+        #expect(style.original == .night && style.isOriginal(.housing))
+        try Self.putBackPartByPart(style)
     }
 
     /// Changing one key saved all of them, the space bar that was dark blue among them.
@@ -329,18 +511,15 @@ import Testing
         #expect(try JSONDecoder().decode(Settings.self, from: JSONEncoder().encode(settings)).style(dark: true).alwaysCapitals)
     }
 
-    /// Another look is worn day and night. Only Night has another half.
     @Test func aLookIsWornInLightModeToo() {
         var settings = Settings()
-        #expect(settings.lookInLight == "day")
+        #expect(settings.lookInLight == "night")
         settings.look = "taffy"
         #expect(settings.style(dark: false).id == "taffy" && settings.style(dark: true).id == "taffy")
-        settings.look = "night"
-        #expect(settings.style(dark: false).id == "day" && settings.style(dark: true).id == "night")
     }
 
     /// Looking through the others changes nothing that was chosen.
-    @Test(arguments: [("night", "night"), ("taffy", "day"), ("night", "gelato"), ("taffy", "taffy")])
+    @Test(arguments: [("night", "night"), ("taffy", "night"), ("night", "gelato"), ("taffy", "taffy")])
     func whatWasChosenForLightModeStays(_ look: String, _ light: String) throws {
         var settings = Settings()
         settings.look = look
@@ -352,20 +531,19 @@ import Testing
         #expect(try JSONDecoder().decode(Settings.self, from: JSONEncoder().encode(settings)).style(dark: false).id == light)
     }
 
-    /// Deleting one's own look goes back to Night and Day, not to a dark keyboard in light mode.
-    @Test func withoutAnOwnLookNightAndDayAreBack() {
+    @Test func withoutAnOwnLookDayAndNightIsBack() {
         var settings = Settings()
         let mine = Style.night.copy(named: "Mine")
         settings.keep(mine)
         settings.look = mine.id
         #expect(settings.style(dark: false) == mine)
         settings.remove(mine.id)
-        #expect(settings.style(dark: true) == .night && settings.style(dark: false) == .day)
+        #expect(settings.style(dark: true) == .night && settings.style(dark: false) == .night)
         settings.keep(mine)
         settings.lookInLight = mine.id
         #expect(settings.style(dark: false) == mine)
         settings.remove(mine.id)
-        #expect(settings.style(dark: false) == .day)
+        #expect(settings.style(dark: false) == .night && settings.lightLook == nil)
     }
 
     @Test func eachNewLookHasANameOfItsOwn() {
@@ -377,7 +555,7 @@ import Testing
         }
         // A copy of a copy.
         #expect(settings.newName(for: settings.styles[1]) == "My Taffy 4")
-        #expect(settings.newName(for: .night) == "My Night")
+        #expect(settings.newName(for: .night) == "My Day & Night")
     }
 
     /// The keys across the keyboard have many colors, their print only one, once it was chosen.
@@ -414,7 +592,7 @@ import Testing
     @Test func artisanKeysAreKept() throws {
         var settings = Settings()
         var style = Style.taffy
-        (style.artisans, style.labelsArtisans) = (["q": .fireCoral, "delete": .firefly], false)
+        style.artisans = ["q": .fireCoral, "delete": .firefly]
         settings.keep(style)
         let data = try JSONEncoder().encode(settings)
         #expect(try JSONDecoder().decode(Settings.self, from: data) == settings)
@@ -451,7 +629,7 @@ import Testing
                 } else if artisan.isPulled(width) {
                     // What its body is pulled by, without the head and the end.
                     #expect((0.75...1.3).contains((ratio - 1.2) / (width - 1.2)), "\(artisan) \(ratio)")
-                } else if artisan == .dragon || width < ratio * Artisan.little {
+                } else if artisan.staysWhole || width < ratio * Artisan.little {
                     #expect(abs(log(ratio / width)) <= log(Artisan.little), "\(artisan) \(ratio)")
                 } else {
                     // It is cut: what stays has to be enough for both ends.
@@ -471,8 +649,8 @@ import Testing
         #expect(style.light.press == .ring && style.light.palette == .cool && style.light.strength == 0.7)
         #expect(style.material == .clear)
         #expect(style.keys["return"] != nil && style.keys["layer"] != nil)
-        // The other one has them too, for when it is chosen.
-        #expect(settings.style("day")?.light.press == .ring)
+        // It was dark in light mode too.
+        #expect(style.mode == .dark && style.seen(inDark: false).isDark)
         #expect(settings.gallery.count == Style.made.count)
         #expect(settings.style("taffy") == Style.made.first { $0.id == "taffy" })
         // And once saved the new way, nothing changes.
@@ -480,12 +658,12 @@ import Testing
         #expect(again == settings)
     }
 
-    @Test(arguments: [("automatic", "night", "day"), ("light", "day", "day"), ("dark", "night", "night")])
-    func darkAndLightStayAsTheyWere(_ appearance: String, _ dark: String, _ light: String) throws {
+    @Test(arguments: [("automatic", true, false), ("light", false, false), ("dark", true, true)])
+    func darkAndLightStayAsTheyWere(_ appearance: String, _ dark: Bool, _ light: Bool) throws {
         let settings = try read("{\"appearance\":\"\(appearance)\"}")
-        #expect(settings.style(dark: true).id == dark)
-        #expect(settings.style(dark: false).id == light)
-        #expect(settings.styles.isEmpty)
+        #expect(settings.look == "night" && settings.lightLook == nil)
+        #expect(settings.style(dark: true).seen(inDark: true).isDark == dark)
+        #expect(settings.style(dark: false).seen(inDark: false).isDark == light)
     }
 
     @Test func aLookOfOnesOwnIsKept() throws {
@@ -529,7 +707,7 @@ import Testing
         #expect(style.housing == Housing(Tint(0, 0, 1)))
         #expect(style.sides == Style.night.sides)
         // A look that is gone.
-        #expect(try read(#"{"look":"gone","lightLook":"gone too"}"#).style(dark: false) == .day)
+        #expect(try read(#"{"look":"gone","lightLook":"gone too"}"#).style(dark: false) == .night)
     }
 
     @Test func paintRunsAcross() {

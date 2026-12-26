@@ -13,7 +13,7 @@ struct Cap: Hashable {
     var shape: Look.Shape
     var isDark: Bool
     var radius: Double
-    /// Made by hand, in place of what the colors and the form say.
+    /// Made by hand, in place of what the colors and the form say. It has no print.
     var artisan: Artisan?
     /// Pressed into the cap, as on the space bar of a keyboard that is happy to see you.
     var smiles = false
@@ -33,7 +33,7 @@ struct Cap: Hashable {
     }
 
     fileprivate var legend: Legend {
-        Legend(print: print, color: colors.legend, alpha: isDimmed ? 0.4 : print.corner != nil && artisan == nil ? 0.5 : 1, isRaised: artisan != nil)
+        Legend(print: print, color: colors.legend, alpha: isDimmed ? 0.4 : print.corner != nil ? 0.5 : 1)
     }
 
     /// What its picture takes: the key itself, or for an artisan key more, as it is higher and has its own shadow.
@@ -55,8 +55,6 @@ struct Cap: Hashable {
         var color: Tint
         var alpha: Double
         var isSmall = false
-        /// With a shadow around it, to be read on a picture.
-        var isRaised = false
     }
 
     /// The small number, which is the same beside a small and a large letter.
@@ -64,7 +62,7 @@ struct Cap: Hashable {
         guard print.small != nil else { return nil }
         var alone = print
         (alone.content, alone.letterSize, alone.corner, alone.rises) = (.none, 0, nil, 0)
-        return Legend(print: alone, color: colors.legend, alpha: artisan == nil ? Print.smallAlpha : 1, isSmall: true, isRaised: artisan != nil)
+        return Legend(print: alone, color: colors.legend, alpha: Print.smallAlpha, isSmall: true)
     }
 }
 
@@ -124,15 +122,7 @@ struct Caps {
         guard let image = legend.isSmall ? legend.print.smallImage(color) : legend.print.image(color) else { return nil }
         let format = UIGraphicsImageRendererFormat()
         (format.scale, format.opaque, format.preferredRange) = (scale, false, .standard)
-        guard legend.isRaised else { return UIGraphicsImageRenderer(size: image.size, format: format).image { _ in image.draw(at: .zero) }.cgImage }
-        let room = 3.0
-        return UIGraphicsImageRenderer(size: CGSize(width: image.size.width + 2 * room, height: image.size.height + 2 * room), format: format).image { context in
-            let behind = legend.color.luminance > 0.4 ? UIColor(white: 0, alpha: 0.9) : UIColor(white: 1, alpha: 0.8)
-            for blur in [1.0, 1.6, 2.8] {
-                context.cgContext.setShadow(offset: CGSize(width: 0, height: 0.3), blur: blur, color: behind.cgColor)
-                image.draw(at: CGPoint(x: room, y: room))
-            }
-        }.cgImage
+        return UIGraphicsImageRenderer(size: image.size, format: format).image { _ in image.draw(at: .zero) }.cgImage
     }
 
     private func draw(_ cap: Cap) -> CGImage? {

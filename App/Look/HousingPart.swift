@@ -20,10 +20,11 @@ struct HousingPart: View {
             }
         }
         VStack(spacing: 10) {
-            if style.housing?.finish.takesHoles ?? true { Toggle("Small holes for the light", isOn: $style[holesInDark: scheme == .dark]) }
+            if style.housing?.finish.takesHoles ?? true { Toggle("Small holes", isOn: $style[holesInDark: scheme == .dark]) }
+            if style.housing?.showsHoles == true { Toggle("Light through the holes", isOn: $style.lightsHoles) }
             Toggle("Volume knob", isOn: $style.hasKnob)
             if style.housing != nil {
-                Toggle("Light along the edge", isOn: $style.hasStrip)
+                Toggle("Colored line at the bottom", isOn: $style.hasStrip)
                 Toggle("Brass screws", isOn: $style.hasScrews)
                 Toggle("Smile on the space bar", isOn: $style.smiles)
             }
@@ -50,6 +51,11 @@ extension Style {
     fileprivate var hasStrip: Bool {
         get { housing?.strip.isEmpty == false }
         set { housing?.strip = newValue ? Array(light.palette.stops(custom: light.color)) : [] }
+    }
+
+    fileprivate var lightsHoles: Bool {
+        get { housing?.lightsHoles ?? true }
+        set { housing?.lightsHoles = newValue }
     }
 
     fileprivate var hasScrews: Bool {

@@ -33,6 +33,11 @@ Most bad fixes come from changing one stage to repair another. Say which stage f
   elsewhere in each. A new choice of rows begins with a hint of what the others learned, worth ten taps.
 - `ROWS=none|tools|numbers Tools/bench …` types under other rows. A few percent up or down in one suite of 1,000 words is chance.
 - A key beside the letters needs odds of its own. The digits above the letters had none, counted as sure, and took one word in five.
+  And a letter no known word goes on with needs a least one (`KeyMap.leastLetter`), or a digit wins where nobody aimed at it. `ROWS=numbers Tools/bench
+  digits` counts both ways to be wrong, with codes and numbers beside them.
+- A character outside the lexicon makes every word impossible, not unlikely. A digit in a word has to become a letter before anything looks for words
+  (`Digits.swift`), and `Words.isCorrectable` decides which words are looked at at all. In fewer than five
+  letters a digit is never one tap too many ("ap1a" is an apartment).
 - Limits, so learning can never make a key unusable [Hex]: a center moves at most about a third of a key, two neighbors never swap,
   and **a tap in the middle of a key always types that key**.
 - What the next letter is likely to be may shift the borders a little, never past that middle.

@@ -8,9 +8,10 @@ import UIKit
 /// A case with holes for the light, and the knob beside the words.
 extension ViewTests {
     @MainActor @Suite struct BoardTests {
-        /// Night or Day with everything one can add to it.
+        /// Day & Night with everything one can add to it.
         static func board(_ look: String = "night") -> Style {
-            var style = Style.made.first { $0.id == look }!
+            var style = Style.night
+            style.mode = look == "day" ? .light : .dark
             style[holesInDark: look == "night"] = true
             (style.hasKnob, style.light.press) = (true, .ring)
             return style
@@ -24,9 +25,12 @@ extension ViewTests {
             }
         }
 
+        private static func middle(of knob: KnobView) -> CGPoint { knob.convert(knob.place, to: knob.window) }
+
+        /// From the middle of the knob, straight.
         private static func drag(_ knob: KnobView, by way: CGVector) {
             let finger = Finger()
-            finger.at = CGPoint(x: 400, y: 20)
+            finger.at = middle(of: knob)
             knob.touchesBegan([finger], with: nil)
             for _ in 0..<20 {
                 finger.at.x += way.dx / 20
@@ -36,8 +40,8 @@ extension ViewTests {
             knob.touchesEnded([finger], with: nil)
         }
 
-        /// Both are extras: Night and Day begin without.
-        @Test(arguments: ["night", "day"]) func nightAndDayBeginWithout(_ look: String) {
+        /// Both are extras: Day & Night begins without.
+        @Test(arguments: ["night", "day"]) func dayAndNightBeginsWithout(_ look: String) {
             let (window, view) = ViewTests.show(Field(), width: 452) { $0.wear(look) }
             #expect(view.shownHoles == nil && view.shownKnob == nil)
             window.isHidden = true
@@ -82,6 +86,29 @@ extension ViewTests {
             #expect(field.beside(press, at: 10 + field.pressDuration, background: 0).allSatisfy { $0.w < 0.001 })
             #expect(field.pressDuration < 8)
             #expect(field.light(press, at: 11.5, background: 0).allSatisfy { $0.w == 0 }, "the keys are as they are without holes")
+        }
+
+        /// Holes without light: the keys glow as before, nothing beside them does, and the words stay while the knob turns.
+        @Test(arguments: ["night", "day"]) func theHolesCanStayDark(_ look: String) throws {
+            func picture(lit: Bool, pressed: Bool) throws -> (whole: Data, above: Data) {
+                let (window, view) = Self.show(Field(), look) {
+                    var style = Self.board(look)
+                    style.housing?.lightsHoles = lit
+                    $0.keep(style)
+                }
+                defer { window.isHidden = true }
+                #expect(view.shownHoles != nil)
+                let picture = try #require(view.picture(pressed: pressed ? ["t"] : [], age: 0.35, scale: 2))
+                let above = try #require(picture.cgImage?.cropping(to: CGRect(x: 0, y: 0, width: 904, height: 2 * Int(view.keysTop) - 8)))
+                if !lit {
+                    Self.drag(try #require(view.shownKnob), by: CGVector(dx: 0, dy: -30))
+                    #expect(!view.bar.stepsAside && !view.lightIsPlaying)
+                }
+                return (try #require(picture.pngData()), try #require(UIImage(cgImage: above).pngData()))
+            }
+            let (still, dark) = try (picture(lit: false, pressed: false), picture(lit: false, pressed: true))
+            #expect(still.above == dark.above && still.whole != dark.whole)
+            #expect(try picture(lit: true, pressed: true).above != dark.above)
         }
 
         /// A word is read on metal, not on lights.
@@ -180,6 +207,106 @@ extension ViewTests {
             #expect(view.shownKnob == nil && view.shownHoles == nil)
         }
 
+        /// A finger on the rim turns it as a real one: clockwise is louder on every side of it, also where that means down.
+        @Test(arguments: [0, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75]) func aFingerGoesAroundTheKnob(_ from: Double) throws {
+            let (window, view) = Self.show()
+            defer { window.isHidden = true }
+            let knob = try #require(view.shownKnob)
+            let middle = Self.middle(of: knob)
+            let finger = Finger()
+            /// By half turns, clockwise.
+            func go(_ turns: Double, distance: Double = 18) {
+                func place(_ share: Double) -> CGPoint {
+                    let angle = (from + turns * share) * .pi
+                    return CGPoint(x: middle.x + cos(angle) * distance, y: middle.y + sin(angle) * distance)
+                }
+                finger.at = place(0)
+                knob.touchesBegan([finger], with: nil)
+                for step in 1...60 {
+                    finger.at = place(Double(step) / 60)
+                    knob.touchesMoved([finger], with: nil)
+                }
+                knob.touchesEnded([finger], with: nil)
+            }
+            let begin = knob.level
+            go(0.5)
+            // It follows the finger: what it turns is what the finger turned, but for the first points.
+            #expect(knob.level - begin > 0.2 && knob.level - begin <= 1.0 / 3 + 0.001, "\(knob.level - begin)")
+            go(-0.5)
+            #expect(abs(knob.level - begin) < 0.03)
+            // A wider circle too, and at the end it stays there and comes back at once.
+            go(1.5, distance: 45)
+            #expect(knob.level == 1)
+            go(-0.5)
+            #expect(knob.level < 0.8 && knob.level > 0.6)
+        }
+
+        /// From the rim straight on, far past the knob: it goes on turning the way it began, and back.
+        @Test func aFingerLeavesTheKnobInALine() throws {
+            let (window, view) = Self.show()
+            defer { window.isHidden = true }
+            let knob = try #require(view.shownKnob)
+            let middle = Self.middle(of: knob)
+            let finger = Finger()
+            finger.at = CGPoint(x: middle.x - 14, y: middle.y)
+            knob.touchesBegan([finger], with: nil)
+            func go(_ way: Double) -> Double {
+                for _ in 0..<40 {
+                    finger.at.y += way / 40
+                    knob.touchesMoved([finger], with: nil)
+                }
+                return knob.level
+            }
+            knob.turn(to: 0.2)
+            let begin = knob.level
+            let near = go(-40)
+            #expect(near > begin + 0.1)
+            let far = go(-50)
+            #expect(far > near + 0.3)
+            #expect(abs(go(50) - near) < 0.05)
+            knob.touchesEnded([finger], with: nil)
+        }
+
+        /// Straight up or to the right is louder wherever a finger begins, also at the right side, where going around that way makes it quieter.
+        @Test(arguments: [0, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75], [12.0, 20, 30]) func aStraightLineIsLouderFromEverySide(_ from: Double, _ distance: Double) throws {
+            let (window, view) = Self.show()
+            defer { window.isHidden = true }
+            let knob = try #require(view.shownKnob)
+            let middle = Self.middle(of: knob)
+            for (way, sign) in [(CGVector(dx: 0, dy: -60), 1.0), (CGVector(dx: 60, dy: 0), 1), (CGVector(dx: 0, dy: 60), -1), (CGVector(dx: -60, dy: 0), -1)] {
+                knob.turn(to: 0.5)
+                let finger = Finger()
+                let start = CGPoint(x: middle.x + cos(from * .pi) * distance, y: middle.y + sin(from * .pi) * distance)
+                finger.at = start
+                knob.touchesBegan([finger], with: nil)
+                for step in 1...30 {
+                    finger.at = CGPoint(x: start.x + way.dx * Double(step) / 30, y: start.y + way.dy * Double(step) / 30)
+                    knob.touchesMoved([finger], with: nil)
+                }
+                knob.touchesEnded([finger], with: nil)
+                #expect((knob.level - 0.5) * sign > 0.12, "\(way): \(knob.level)")
+            }
+        }
+
+        /// The knob, its dots and what closes the holes around it stay in the metal above the keys, and leave the screw and the edge alone.
+        @Test(arguments: [452.0, 669, 801], ["night", "day"]) func theKnobStaysInItsRow(_ width: Double, _ look: String) throws {
+            let (window, view) = Self.show(Field(), look, width: width) { $0.style.housing?.hasScrews = true }
+            defer { window.isHidden = true }
+            let (knob, holes) = (try #require(view.shownKnob), try #require(view.shownHoles))
+            let (middle, reach) = (view.convert(knob.place, from: knob), KnobView.ring * KnobView.share(inRow: holes.plate.minY) + 1.2)
+            #expect(middle.y - reach > 4 && middle.y + reach < holes.plate.minY - 4)
+            #expect(middle.x + reach < width - 20)
+            let closed = view.convert(knob.closed, from: knob)
+            #expect(closed.height > 2 * reach && closed.minY >= 0 && closed.maxY <= holes.plate.minY)
+            let screws = view.shownScrews
+            #expect(screws.count == 2)
+            for screw in screws {
+                let near = CGPoint(x: min(max(middle.x, screw.minX), screw.maxX), y: min(max(middle.y, screw.minY), screw.maxY))
+                // What closes the holes fades out from two points around the dots on, over five more.
+                #expect(hypot(near.x - middle.x, near.y - middle.y) > reach + 2, "\(screw), \(middle), \(reach)")
+            }
+        }
+
         @Test func voiceOverTurnsTheKnob() throws {
             let (window, view) = Self.show()
             let knob = try #require((view.accessibilityElements ?? []).compactMap { $0 as? KnobView }.first)
@@ -203,7 +330,7 @@ extension ViewTests {
             let (window, view) = Self.show()
             let knob = try #require(view.shownKnob)
             let finger = Finger()
-            finger.at = CGPoint(x: 400, y: 20)
+            finger.at = Self.middle(of: knob)
             knob.touchesBegan([finger], with: nil)
             finger.at.y -= 40
             for _ in 0..<2 {

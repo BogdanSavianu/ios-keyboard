@@ -167,6 +167,19 @@ final class LightPlayer {
         loop.show(level: level, end: end)
     }
 
+    /// Everything it has goes, until the keys are shown again.
+    func rest() {
+        made = nil
+        close()
+        loop.rest()
+    }
+
+    /// Memory is short: what it is drawn on goes when nothing shines, and pictures of keys that are not there.
+    func trimMemory() {
+        if loop.isDark { close() }
+        loop.trimMemory()
+    }
+
     /// - Parameter forgets: nobody sees it any more, so what it is drawn on goes too.
     func stop(forgets: Bool = false) {
         loop.stop()
@@ -246,6 +259,10 @@ private nonisolated final class LightLoop: NSObject, CAMetalDisplayLinkDelegate,
         var movesUntil = 0.0
         var isStopped = false
         var isDone = false
+        /// Memory is short.
+        var isShort = false
+        /// Nobody sees these keys. What it draws with is for another keyboard.
+        var rests = false
         /// The last picture had no light in it, and none is wanted.
         var isDark = true
         var canvas: Canvas?
@@ -263,6 +280,8 @@ private nonisolated final class LightLoop: NSObject, CAMetalDisplayLinkDelegate,
 
     // Only on the light's thread.
     private var drawing: LightDrawing?
+    /// Where there is no Metal, it is not asked for again.
+    private var hasLooked = false
     private var link: CAMetalDisplayLink?
     private var canvas: CAMetalLayer?
     /// The background's own time, which stands still at rest and goes on from there.
@@ -287,7 +306,7 @@ private nonisolated final class LightLoop: NSObject, CAMetalDisplayLinkDelegate,
     func use(_ keys: LitKeys, sameKeys: Bool) {
         state.withLock {
             $0.keys = keys
-            ($0.isNew, $0.isUnprepared) = (true, true)
+            ($0.isNew, $0.isUnprepared, $0.rests) = (true, true, false)
             $0.isStopped = false
             if !sameKeys { ($0.presses, $0.held) = ([], [:]) }
         }
@@ -339,6 +358,16 @@ private nonisolated final class LightLoop: NSObject, CAMetalDisplayLinkDelegate,
         set { state.withLock { $0.watch = newValue } }
     }
 
+    func rest() {
+        state.withLock { ($0.keys, $0.presses, $0.held, $0.isStopped, $0.isDark, $0.canvas, $0.rests) = (nil, [], [:], true, true, nil, true) }
+        wake()
+    }
+
+    func trimMemory() {
+        state.withLock { $0.isShort = true }
+        wake()
+    }
+
     var hasPresses: Bool { state.withLock { !$0.presses.isEmpty } }
     var keys: LitKeys? { state.withLock { $0.keys } }
 
@@ -358,11 +387,12 @@ private nonisolated final class LightLoop: NSObject, CAMetalDisplayLinkDelegate,
         // Something to wait for, or the loop below would never rest.
         RunLoop.current.add(NSMachPort(), forMode: .default)
         // Without Metal there is no light, and the keys work as ever.
-        drawing = LightDrawing()
         go()
         while !state.withLock({ $0.isDone }) { RunLoop.current.run(mode: .default, before: .distantFuture) }
         link?.invalidate()
         (link, canvas) = (nil, nil)
+        drawing?.giveBack()
+        drawing = nil
     }
 
     private func use(_ canvas: CAMetalLayer?, _ drawing: LightDrawing) {
@@ -387,12 +417,19 @@ private nonisolated final class LightLoop: NSObject, CAMetalDisplayLinkDelegate,
     private static let slow = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
 
     @objc private func go() {
-        guard let drawing else { return }
-        let (keys, isStopped, canvas, pressed) = state.withLock {
-            defer { $0.isUnprepared = false }
-            return ($0.isUnprepared ? $0.keys : nil, $0.isStopped, $0.canvas, $0.presses.last?.time)
+        if state.withLock({ $0.rests }) {
+            link?.invalidate()
+            (link, canvas) = (nil, nil)
+            drawing?.giveBack()
+            return (drawing, hasLooked) = (nil, false)
         }
-        if let keys { drawing.prepare(keys) }
+        if !hasLooked { (drawing, hasLooked) = (LightDrawing.take(), true) }
+        guard let drawing else { return }
+        let (keys, isStopped, canvas, pressed, isShort) = state.withLock {
+            defer { ($0.isUnprepared, $0.isShort) = (false, false) }
+            return ($0.isUnprepared || $0.isShort ? $0.keys : nil, $0.isStopped, $0.canvas, $0.presses.last?.time, $0.isShort)
+        }
+        if let keys { drawing.prepare(keys, alone: isShort) }
         use(canvas?.layer, drawing)
         guard let link else { return }
         // The last picture may have set the slow rate, and the next one would come at it.

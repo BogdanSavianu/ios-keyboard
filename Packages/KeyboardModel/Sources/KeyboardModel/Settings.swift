@@ -46,10 +46,8 @@ public struct Settings: Codable, Hashable, Sendable {
 
     /// The look, by its id.
     public var look = Style.night.id
-    /// The one in light mode, where somebody chose: a look's id, or `sameLook`. Otherwise Night has Day beside it, and every other look is worn
-    /// in light mode too.
+    /// The one in light mode, by its id, where somebody chose another.
     public var lightLook: String?
-    public static let sameLook = "same"
     /// One's own looks, and those of ours that were changed, in place of the original.
     public var styles: [Style] = []
     /// Another look each time the keyboard opens.
@@ -88,6 +86,9 @@ public struct Settings: Codable, Hashable, Sendable {
     /// Keeps what was copied.
     public var clipboard = ClipboardChoice()
 
+    /// What it was saved by: 1 since Night and Day are one look.
+    private var version = 1
+
     public init() {}
 
     /// Settings saved by an older version miss what came later, and one from a newer one may hold a choice this one doesn't know:
@@ -105,6 +106,7 @@ public struct Settings: Codable, Hashable, Sendable {
         } else {
             try takeOver(from: decoder)
         }
+        if read(.version, 0) < 1 { joinNightAndDay() }
         // Until each look had its own there was one spacing for all of them. The margin was made for keys without a case.
         enum Old: String, CodingKey { case spacing }
         if let all = try? decoder.container(keyedBy: Old.self).decodeIfPresent(Spacing.self, forKey: .spacing), all != Spacing() {
@@ -139,7 +141,7 @@ public struct Settings: Codable, Hashable, Sendable {
         clipboard = read(.clipboard, standard.clipboard)
     }
 
-    /// Before there were looks, there was one keyboard, dark or light, with these choices. They stay on what are now Night and Day.
+    /// Before there were looks, there was one keyboard, dark or light, with these choices. They stay on what were then Night and Day.
     private mutating func takeOver(from decoder: any Decoder) throws {
         enum Old: String, CodingKey { case light, material, appearance, accentKeys }
         let values = try decoder.container(keyedBy: Old.self)
@@ -163,7 +165,7 @@ public struct Settings: Codable, Hashable, Sendable {
         }
         switch try? values.decodeIfPresent(String.self, forKey: .appearance) {
         case "light": look = Style.day.id
-        case "dark": lightLook = Self.sameLook
+        case "dark": lightLook = Self.same
         default: break
         }
     }
@@ -179,19 +181,14 @@ public struct Settings: Codable, Hashable, Sendable {
 
     /// - Parameter dark: whether the phone, or the app, is dark.
     public func style(dark: Bool) -> Style {
-        style(dark ? look : lookInLight) ?? (dark ? .night : .day)
+        style(dark ? look : lookInLight) ?? .night
     }
 
-    /// The look in light mode. Choosing what it would be anyway is no choice: it follows the next look again.
+    /// The look in light mode. Choosing the same is no choice: it follows the next look again.
     public var lookInLight: String {
-        get {
-            if lightLook == Self.sameLook { return look }
-            return lightLook.flatMap { style($0)?.id } ?? usualInLight
-        }
-        set { lightLook = newValue == usualInLight ? nil : newValue == look ? Self.sameLook : newValue }
+        get { lightLook.flatMap { style($0)?.id } ?? look }
+        set { lightLook = newValue == look ? nil : newValue }
     }
-
-    private var usualInLight: String { look == Style.night.id ? Style.day.id : look }
 
     /// A look for one opening of the keyboard, any but the last one.
     public func surprise(after last: String?) -> String? {
@@ -214,7 +211,7 @@ public struct Settings: Codable, Hashable, Sendable {
     public mutating func remove(_ id: String) {
         styles.removeAll { $0.id == id }
         if style(look) == nil { look = Style.night.id }
-        if let lightLook, lightLook != Self.sameLook, style(lightLook) == nil { self.lightLook = nil }
+        if let lightLook, style(lightLook) == nil { self.lightLook = nil }
     }
 
     /// "My Taffy", and after it "My Taffy 2".

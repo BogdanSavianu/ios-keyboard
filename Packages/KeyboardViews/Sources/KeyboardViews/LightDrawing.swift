@@ -2,6 +2,7 @@ import Accelerate
 import KeyboardCore
 import KeyboardModel
 import Metal
+import Synchronization
 import UIKit
 
 /// The keys as the light needs them. Handed over whole when the keys or the settings change.
@@ -136,10 +137,30 @@ nonisolated final class LightDrawing {
         (self.hideFigure, self.takenFigure, self.holes) = (hideFigure, takenFigure, holes)
     }
 
+    /// One that nobody draws with. A new keyboard takes over the one of the keyboard before: what Metal sets up for each takes time and memory.
+    private static let spare = Mutex<Spare>(Spare())
+    private struct Spare: @unchecked Sendable { var drawing: LightDrawing? }
+
+    static func take() -> LightDrawing? {
+        spare.withLock { spare in
+            defer { spare.drawing = nil }
+            return spare.drawing
+        } ?? LightDrawing()
+    }
+
+    func giveBack() {
+        figures = [:]
+        Self.spare.withLock { $0.drawing = self }
+    }
+
     /// Fetches the shapes of these prints, so that a press never waits for one.
-    func prepare(_ keys: LitKeys) {
-        for key in keys.keys where !key.print.isEmpty { _ = place(of: key.print) }
-        prepareFigures(keys)
+    /// - Parameter alone: nothing stays that these keys don't have.
+    func prepare(_ keys: LitKeys, alone: Bool = false) {
+        let prints = Set(keys.keys.map(\.print).filter { !$0.isEmpty })
+        // All at once, or those of these keys would push each other out.
+        if places.count + prints.count(where: { places[$0] == nil }) > Self.printCount { places = [:] }
+        for print in prints { _ = place(of: print) }
+        prepareFigures(keys, alone: alone)
     }
 
     /// - Parameter down: how far down each key is held, 1 being all the way.
@@ -218,11 +239,12 @@ nonisolated final class LightDrawing {
         encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
     }
 
-    /// Fetches the shapes of these artisan keys: in red how bright each point is, in green how much it hides. They stay, or every
-    /// change between letters and numbers would fetch them again.
-    private func prepareFigures(_ keys: LitKeys) {
-        // Each fold and turn of the phone has other widths.
-        if figures.count > 60 { figures = [:] }
+    /// Fetches the shapes of these artisan keys: in red how bright each point is, in green how much it hides. Those of a few keyboards stay,
+    /// or every change between letters and numbers would fetch them again.
+    private func prepareFigures(_ keys: LitKeys, alone: Bool) {
+        // Each look, fold and turn of the phone has others.
+        let wanted = Set(keys.keys.compactMap(Figure.init))
+        if alone || figures.count + wanted.count > 24 { figures = figures.filter { wanted.contains($0.key) } }
         for key in keys.keys {
             guard let figure = Figure(key), figures[figure] == nil, let picture = key.figure else { continue }
             let height = Self.figureHeight

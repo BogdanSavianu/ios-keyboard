@@ -50,7 +50,7 @@ struct KeyNote: Equatable {
         }.cgImage
     }
 
-    private var ink: UIColor { cap.colors.legend.ui }
+    private var ink: UIColor { cap.artisan == nil ? cap.colors.legend.ui : .white }
     private var ground: UIColor { cap.artisan == nil ? cap.colors.cap.ui : Tint(0x26262B).ui }
     private var small: Double { Self.small(size, cap.face.height) }
 
@@ -82,9 +82,8 @@ struct KeyNote: Equatable {
     private func drawHotkey() {
         guard let hotkey = uses.hotkey, let name = hotkey.symbol else { return }
         let (face, side) = (cap.face, small * 1.3)
-        // Over the corner, off the letter. A key that is a picture has its letter there, and its number in the other one.
-        let x = cap.artisan == nil ? max(face.minX - 2, 0) : face.midX - side / 2
-        let room = CGRect(x: x, y: max(face.minY - 1.5, 0), width: side, height: side)
+        // Over the corner, off the letter.
+        let room = CGRect(x: max(face.minX - 2, 0), y: max(face.minY - 1.5, 0), width: side, height: side)
         ink.setFill()
         UIBezierPath(ovalIn: room).fill()
         guard let sign = symbol(name, small * 0.72, .bold, ground) else { return }

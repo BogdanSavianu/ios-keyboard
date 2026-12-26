@@ -17,7 +17,7 @@ public final class KeyboardView: UIView {
     /// The app asks for a dark or light keyboard, whatever the phone is set to.
     public var hostIsDark = false { didSet { if hostIsDark != oldValue { render() } } }
     public var clicks: () -> Void = {}
-    public var haptics: KeyHaptics? { didSet { if haptics !== oldValue { oldValue?.stop() } } }
+    public var haptics: KeyHaptics? { didSet { if haptics !== oldValue { oldValue?.stop(for: self) } } }
     public var isActive = true
     /// A key was touched; how long until everything was handed to the system.
     public var measured: ((Double) -> Void)?
@@ -210,7 +210,7 @@ public final class KeyboardView: UIView {
         // Another look, which may have more or less space around its keys. The board lays them out anew, and calls this again.
         guard board.spacing == style.room || board.shown == nil else { return board.spacing = style.room }
         keepTop()
-        guard isActive, let shown = board.shown, bounds.width > 0 else { return }
+        guard isActive, !rests, let shown = board.shown, bounds.width > 0 else { return }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         defer { CATransaction.commit() }
@@ -267,10 +267,10 @@ public final class KeyboardView: UIView {
         showCase(around: plate, height: wanted)
         light.shrinks = !UIAccessibility.isReduceMotionEnabled
         light.use(
-            grid, shown, caps: shownCaps, figures: figures, frames: drawn, plate: plate, holes: pierced?.holes, theme: theme,
+            grid, shown, caps: shownCaps, figures: figures, frames: drawn, plate: plate, holes: litHoles, theme: theme,
             shape: theme.style.form.shape(theme.style.material, metrics), settings: theme.style.light.played(
                 reduceMotion: UIAccessibility.isReduceMotionEnabled, lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled),
-            size: CGSize(width: bounds.width, height: pierced == nil ? top + metrics.keysHeight : wanted), top: top, scale: caps.scale)
+            size: CGSize(width: bounds.width, height: litHoles == nil ? top + metrics.keysHeight : wanted), top: top, scale: caps.scale)
         showPicking(items.map(\.key), drawn: drawn, radii: shownCaps.map(\.radius))
         showNotes(on: shownCaps, of: items.map(\.key))
         layGlobe(over: items)
@@ -437,27 +437,30 @@ public final class KeyboardView: UIView {
             addSubview(knob)
             self.knob = knob
         }
-        let share = min((end - above) / 2 / (KnobView.ring + 2.3), 1)
-        let reach = (KnobView.ring + 6) * share
-        let middle = CGPoint(x: bounds.width - board.metrics.sideInset - (KnobView.ring + 1.4) * share, y: (above + end) / 2)
+        let share = KnobView.share(inRow: end - above)
+        let reach = KnobView.ring * share + 6
+        // Away from the edge, for a thumb that goes around it, and from the screw.
+        let middle = CGPoint(x: bounds.width - board.metrics.sideInset - KnobView.ring * share - 11, y: (above + end) / 2)
         // Everything to the right of it is its own too.
         knob.frame = CGRect(x: middle.x - reach, y: 0, width: bounds.width - middle.x + reach, height: barHeight)
         knob.edge = barEdge
         knob.isUserInteractionEnabled = picking == nil
         // Where the keyboard is one picture, the knob is part of it.
         knob.isAccessibilityElement = picking == nil && !isAccessibilityElement
-        let core = 2 * (KnobView.ring + 2) * share
-        let closes = pierced == nil ? nil : cover(under: "knob", top: middle.y - core / 2 - 5, height: core + 10, core: CGSize(width: core, height: core), soft: 5)
+        let core = 2 * (KnobView.ring * share + 2)
+        // Not past the case above it, nor onto the plate below.
+        let high = min(core + 10, end - above - 1)
+        let closes = pierced == nil ? nil : cover(under: "knob", top: middle.y - high / 2, height: high, core: CGSize(width: core, height: core), soft: 5)
         knob.show(
             KnobView.Place(middle: CGPoint(x: reach, y: middle.y), share: share), on: theme.board, light: theme.style.light, closes: closes, scale: caps.scale)
     }
 
     /// Once typing pauses.
     func findVolume() async {
-        guard movesVolume, knob != nil, volume == nil else { return }
+        guard movesVolume, !rests, knob != nil, volume == nil else { return }
         await SystemVolume.load()
         // Making it takes a moment too. While a finger is down that waits for the next pause.
-        guard isActive, knob != nil, volume == nil, touches.isEmpty else { return }
+        guard isActive, !rests, knob != nil, volume == nil, touches.isEmpty else { return }
         volume = SystemVolume(in: self)
         // It may learn the volume a little later than it is there.
         try? await Task.sleep(for: .milliseconds(200))
@@ -467,7 +470,7 @@ public final class KeyboardView: UIView {
     private func turn(to level: Double, isDone: Bool) {
         guard isActive else { return }
         volume?.set(level, isDone: isDone)
-        guard pierced != nil, let knob else { return }
+        guard litHoles != nil, let knob else { return }
         // The holes show how loud it is, where the words were.
         light.show(level: level, end: knob.frame.minX)
         bar.stepsAside = true
@@ -638,6 +641,9 @@ public final class KeyboardView: UIView {
         housing.contents = Case.picture(made, size: size, around: around, radius: board.metrics.cornerRadius + 9)
     }
 
+    /// Those the light goes through, if it may.
+    private var litHoles: Holes? { theme.style.housing?.lightsHoles == true ? pierced?.holes : nil }
+
     private func showHoles(around plate: Case.Plate, height: Double) {
         guard let made = theme.style.housing, made.showsHoles, !board.showsEmoji else {
             for layer in holes { layer.removeFromSuperlayer() }
@@ -699,9 +705,9 @@ public final class KeyboardView: UIView {
         let outline = outline(of: name, frame, in: area)
         let drawn = outline.frame
         var face = face
-        if artisan != nil, !style.labelsArtisans { (face.content, face.hint, face.corner) = (.none, nil, nil) }
-        var colors = colors(of: key, on: layer, at: area.place(frame))
-        if artisan != nil { colors.legend = Artisan.ink }
+        // Nothing is written on a figure, as on real ones.
+        if artisan != nil { (face.content, face.hint, face.corner) = (.none, nil, nil) }
+        let colors = colors(of: key, on: layer, at: area.place(frame))
         let top = CGSize(width: drawn.width - 2 * shape.side, height: drawn.height - shape.top - shape.bottom)
         var (letterSize, labelSize) = (metrics.letterSize * share * form.printSize, metrics.labelSize * (1 + share) / 2 * (1 + form.printSize) / 2)
         // Room for what the key does besides.
@@ -711,7 +717,7 @@ public final class KeyboardView: UIView {
         if let room { if key.isInput { letterSize *= room.size } else { labelSize *= room.size } }
         return Cap(
             size: CGSize(width: drawn.width, height: drawn.height),
-            print: Print(face, letterSize: letterSize, labelSize: labelSize, top: top, style: style, isBadge: artisan != nil && face.corner == nil, rises: room?.rises ?? 0),
+            print: Print(face, letterSize: letterSize, labelSize: labelSize, top: top, style: style, rises: room?.rises ?? 0),
             isDimmed: face.isDimmed, colors: colors, opacity: Look.opacity(style.material), form: form,
             shape: shape, isDark: theme.isDark, radius: outline.radius, artisan: artisan,
             smiles: key.action == .space && style.housing?.smiles == true && drawn.width > (face.corner == nil && picking?.uses[name] == nil ? 60 : 170))
@@ -741,6 +747,7 @@ public final class KeyboardView: UIView {
     }
 
     @objc private func trim() {
+        guard !rests else { return }
         let start = CACurrentMediaTime()
         var wanted = keys.filter { !$0.layer.isHidden }.compactMap(\.cap)
         for layer in [KeyboardLayer.letters, .numbers] {
@@ -860,6 +867,8 @@ public final class KeyboardView: UIView {
     override public func touchesBegan(_ new: Set<UITouch>, with event: UIEvent?) {
         // Going away takes a moment, and the field must not be touched any more. Between the buttons of the emoji there are no keys.
         guard isActive, !board.showsEmoji else { return }
+        // Whatever iOS said about the app, a keyboard that is touched is seen.
+        if isAway || rests { come() }
         if picking != nil { return new.first.map { pick(at: $0.location(in: self)) } ?? () }
         let start = CACurrentMediaTime()
         for touch in new.sorted(by: { $0.timestamp < $1.timestamp }) {
@@ -1118,6 +1127,14 @@ public final class KeyboardView: UIView {
 
     // MARK: Coming and going
 
+    /// Those that came up and are still there. iOS keeps one keyboard for each app somebody typed in, all in one process.
+    private static let living = NSHashTable<KeyboardView>.weakObjects()
+    public static var alive: Int { living.allObjects.count }
+    /// Its app went away with the keyboard open: nobody sees it.
+    public var isAway = false { didSet { if isAway { restSoon() } } }
+    /// It has given back all its pictures, until it comes again.
+    private(set) var rests = false
+
     /// The keyboard goes away: nothing may move or run until it is back.
     public func leave() {
         board.leave()
@@ -1127,9 +1144,9 @@ public final class KeyboardView: UIView {
         touches = [:]
         // It lights the holes once more.
         knob?.letGo()
-        light.stop()
+        light.stop(forgets: true)
         bar.letGo()
-        haptics?.stop()
+        haptics?.stop(for: self)
         withoutActions {
             choices.layer.isHidden = true
             for key in keys {
@@ -1139,18 +1156,55 @@ public final class KeyboardView: UIView {
             light.layer.opacity = 1
         }
         isActive = false
+        restSoon()
+    }
+
+    /// The next keyboard may come before this one goes. A moment later, so that nobody sees it go blank on its way out.
+    private func restSoon() {
+        Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(500))
+            guard let self, !isSeen, Self.living.allObjects.contains(where: \.isSeen) else { return }
+            rest()
+        }
     }
 
     public func come() {
-        isActive = true
+        (isActive, isAway, rests) = (true, false, false)
+        Self.living.add(self)
+        // Only the one that is seen has pictures. With those of every app, iOS ended the keyboard in the middle of a word.
+        for other in Self.living.allObjects where other !== self && !other.isSeen { other.rest() }
         setNeedsLayout()
         light.keepMoving()
     }
 
+    private var isSeen: Bool { isActive && !isAway }
+
+    private func rest() {
+        guard !rests else { return }
+        rests = true
+        NSObject.cancelPreviousPerformRequests(withTarget: self, selector: #selector(trim), object: nil)
+        withoutActions {
+            for (place, key) in keys.enumerated() {
+                for layer in [key.layer, key.figure, key.print, key.small] { layer.contents = nil }
+                keys[place].cap = nil
+            }
+            for layer in holes { layer.removeFromSuperlayer() }
+            (housing.contents, shadow.contents) = (nil, nil)
+        }
+        (caps, shadows, covers, holes, pierced, cased, kept) = (Caps(), [], [:], [], nil, nil, nil)
+        emoji?.removeFromSuperview()
+        emoji = nil
+        volume?.leave()
+        volume = nil
+        light.rest()
+    }
+
     /// Memory is short: whatever can be drawn again goes.
     public func trimMemory() {
+        guard isSeen else { return rest() }
         caps.keep(Set(keys.filter { !$0.layer.isHidden }.compactMap(\.cap)))
         shadows = []
+        light.trimMemory()
     }
 
     /// How many keys show what they do.
@@ -1167,6 +1221,7 @@ public final class KeyboardView: UIView {
     var lightHasCanvas: Bool { light.hasCanvas }
     var shownHoles: Holes? { pierced?.holes }
     var shownKnob: KnobView? { knob }
+    var shownScrews: [CGRect] { screws.filter { !$0.isHidden }.map(\.frame) }
     var lightWatch: LightWatch {
         get { light.watch }
         set { light.watch = newValue }

@@ -51,6 +51,14 @@ public struct Health: Codable, Hashable, Sendable {
         public init(megabytes: Double, graphics: Double) { (self.megabytes, self.graphics) = (megabytes, graphics) }
     }
 
+    /// The memory of one keyboard each time it came up. iOS keeps it running between fields, so what isn't let go adds up.
+    public struct Openings: Codable, Hashable, Sendable {
+        public var count = 1
+        public var first, last: Memory
+        /// How many keyboards iOS kept at the last: one for each app somebody typed in.
+        public var keyboards = 1
+    }
+
     /// Pictures of the light that were drawn, and those that came late.
     public struct Light: Codable, Hashable, Sendable {
         public var pictures = 0
@@ -81,6 +89,20 @@ public struct Health: Codable, Hashable, Sendable {
     private var memory: [String: Memory]?
     private var light: [String: Light]?
     public private(set) var rereading: Rereading?
+    /// Of the keyboard that runs now, and of the one before it.
+    public private(set) var openings: Openings?
+    public private(set) var openingsBefore: Openings?
+
+    /// - Parameter isNew: iOS has just started this keyboard.
+    public mutating func opened(with now: Memory, isNew: Bool, keyboards: Int = 1) {
+        if isNew || openings == nil {
+            (openingsBefore, openings) = (openings, Openings(first: now, last: now, keyboards: keyboards))
+        } else {
+            openings?.count += 1
+            openings?.last = now
+            openings?.keyboards = keyboards
+        }
+    }
 
     public mutating func typed(_ tally: TypingTally) {
         guard tally.reread > 0 || tally.revisedUndone > 0 else { return }
@@ -142,7 +164,7 @@ public struct Health: Codable, Hashable, Sendable {
 
     public mutating func started(_ start: Start) { starts = (starts + [start]).suffix(Self.capacity) }
 
-    public mutating func warned() { memoryWarnings += 1 }
+    public mutating func warned(_ times: Int = 1) { memoryWarnings += times }
 
     public mutating func mark(_ mark: Mark) {
         marks.removeAll { $0.process == mark.process }

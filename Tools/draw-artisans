@@ -5,7 +5,7 @@
 # The colors are chosen by libimagequant, through Pillow (python3 -m pip install Pillow).
 set -eu
 cd "$(dirname "$0")/.."
-all=(coral coral-fire coral-sunset river river-violet river-blue dusk firefly dragon)
+all=(coral coral-fire coral-sunset river river-violet river-blue dusk firefly dragon burger watermelon waffle pie hotdog sushi donut avocado cake icecream pizza citrus)
 names=() choices=() out=""
 while (( $# )); do
     case $1 in

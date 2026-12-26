@@ -22,6 +22,8 @@ final class KeyboardViewController: UIInputViewController {
     private var wasPrivate = false
     private var saving: Timer?
     private var hasSplits = false
+    /// One for the whole process, as `Learning` is.
+    private static let haptics = KeyHaptics(report: HealthKeeper.haptics)
     /// A keyboard was here before in this process.
     private static var hasBegun = false
     #if DEBUG || MEASURE
@@ -79,20 +81,30 @@ final class KeyboardViewController: UIInputViewController {
             }
         }
         for (name, action) in [
-            (Notification.Name.NSExtensionHostDidEnterBackground, #selector(hostLeft)),
-            (.NSExtensionHostWillEnterForeground, #selector(hostCame)),
+            (Notification.Name.NSExtensionHostDidEnterBackground, #selector(hostLeft(_:))),
+            (.NSExtensionHostWillEnterForeground, #selector(hostCame(_:))),
         ] { NotificationCenter.default.addObserver(self, selector: action, name: name, object: nil) }
     }
 
+    /// One process holds the keyboards of several apps, and each may hear about all of them. The simulator sends nothing (iOS 27.3).
+    private func isOurs(_ note: Notification) -> Bool {
+        guard let context = note.object as? NSExtensionContext else { return true }
+        return context === extensionContext
+    }
+
     /// The app went away with the keyboard still open: iOS may end us now, and nothing is wrong with that.
-    @objc private func hostLeft() {
-        guard isShown else { return }
+    @objc private func hostLeft(_ note: Notification) {
+        guard isShown, isOurs(note) else { return }
+        keyboard.isAway = true
         save(last: true)
         health.left()
     }
 
-    @objc private func hostCame() {
-        guard isShown else { return }
+    @objc private func hostCame(_ note: Notification) {
+        guard isShown, isOurs(note) else { return }
+        keyboard.come()
+        // Another app's keyboard may have been there meanwhile, and this one gave its pictures back.
+        keyboard.layoutIfNeeded()
         startHaptics()
         health.opened(again: true, showsGlobe: keyboard.showsGlobe)
     }
@@ -159,9 +171,8 @@ final class KeyboardViewController: UIInputViewController {
     /// In a keyboard iOS plays haptics only with Full Access.
     private func startHaptics() {
         guard hasFullAccess, keyboard.board.settings.feel != .off else { return keyboard.haptics = nil }
-        let haptics = keyboard.haptics ?? KeyHaptics(report: HealthKeeper.haptics)
-        haptics.start(keyboard.board.settings)
-        keyboard.haptics = haptics
+        Self.haptics.start(keyboard.board.settings, for: keyboard)
+        keyboard.haptics = Self.haptics
     }
 
     /// What was learned since the last time, and the log.

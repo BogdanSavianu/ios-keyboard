@@ -139,7 +139,7 @@ struct CustomizeView: View {
     private var settings: KeyboardModel.Settings {
         var settings = model.settings
         settings.keep(style)
-        (settings.look, settings.lightLook) = (style.id, KeyboardModel.Settings.sameLook)
+        (settings.look, settings.lightLook) = (style.id, nil)
         return settings
     }
 

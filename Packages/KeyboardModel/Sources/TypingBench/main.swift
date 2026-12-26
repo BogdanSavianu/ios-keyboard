@@ -24,6 +24,7 @@ for part in (ProcessInfo.processInfo.environment["TUNE"] ?? "").split(separator:
     case "swapped": Corrector.tuning.slips.swapped = value
     case "digit": KeyMap.digitOdds.first = value
     case "digitInside": KeyMap.digitOdds.inside = value
+    case "leastLetter": KeyMap.leastLetter = value
     case "toolEdge": Board.toolEdge.typing = value
     default:
         precondition(Corrector.tuning.values[name] != nil, name)
@@ -394,6 +395,11 @@ if arguments.first == "try" {
         }
         print("=", typist.field.string)
     }
+    exit(0)
+}
+
+if arguments.first == "digits" {
+    Digits.run()
     exit(0)
 }
 

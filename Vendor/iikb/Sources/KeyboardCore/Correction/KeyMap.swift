@@ -7,6 +7,8 @@ public struct KeyMap: Sendable {
     private struct Entry: Sendable {
         let posterior: Posterior
         let logOdds: Double
+        /// The same beside a digit.
+        var besideDigit: Double { max(logOdds, Math.log(KeyMap.leastLetter)) }
     }
 
     /// `next` is how likely each key is next, by its label.
@@ -28,6 +30,9 @@ public struct KeyMap: Sendable {
     /// Ours: how likely each digit is to come next after a space, and inside a word, in the row above the letters. Counted as sure, as
     /// every key without odds is, the digits took the taps that land high on the top letters, and one word in five came out wrong.
     nonisolated(unsafe) public static var digitOdds = (first: 0.0005, inside: 0.00001)
+    /// Ours: how likely a letter is at least, beside a digit inside a word. After "poziti", which is written "poziți", an "e" was thought to be
+    /// less likely than any digit, and "poziti3" came out though the tap was on the e.
+    nonisolated(unsafe) public static var leastLetter = 0.0001
     private static func isDigit(_ label: String) -> Bool { label.count == 1 && label.first?.isNumber == true }
 
     /// The borders as they rest, wherever nothing is known of the next letter.
@@ -42,6 +47,7 @@ public struct KeyMap: Sendable {
         if abs(x - frame.midX) < frame.width * 0.25, abs(y - frame.midY) < frame.height * 0.25 { return nearest }
         var best = nearest
         var bestScore = -Double.infinity
+        var (digit, letter): (Reach?, Double) = (nil, -.infinity)
         for (r, row) in grid.rows.enumerated() {
             for (k, item) in row.enumerated() {
                 guard let label = item.key.label, grid.reaches(label, x: x, y: y), let entry = keys[label] else {
@@ -49,11 +55,22 @@ public struct KeyMap: Sendable {
                 }
                 let cell = grid.cell(of: item.frame)
                 let (u, v) = TouchModel.offset(x: x, y: y, in: cell)
-                let score = entry.posterior.logPredictive(u, v) - Math.log(cell.width * cell.height) + entry.logOdds
+                let fit = entry.posterior.logPredictive(u, v) - Math.log(cell.width * cell.height)
+                let score = fit + entry.logOdds
+                if Self.isDigit(label) {
+                    if score > digit?.score ?? -.infinity { digit = Reach(row: r, key: k, score: score) }
+                    continue
+                }
+                letter = max(letter, fit + entry.besideDigit)
                 if score > bestScore { (best, bestScore) = ((r, k), score) }
             }
         }
+        if let digit, digit.score > bestScore, digit.score > letter { return (digit.row, digit.key) }
         return best
+    }
+
+    private struct Reach {
+        var row: Int, key: Int, score: Double
     }
 }
 
