@@ -30,6 +30,22 @@ struct HomeView: View {
                 if !model.isShared {
                     Section { Label("These settings can't reach the keyboard.", systemImage: "exclamationmark.triangle") }
                 }
+                Section("Above the letters") {
+                    Toggle("Action keys", isOn: $model.settings.showsTools)
+                    if model.settings.showsTools {
+                        NavigationLink { ToolsView() } label: { LabeledContent("Choose them", value: model.settings.tools.count, format: .number) }
+                    }
+                    Toggle("Number row", isOn: $model.settings.showsNumberRow)
+                    if !model.settings.showsNumberRow {
+                        Toggle("Small numbers on the letters", isOn: $model.settings.showsNumbersOnLetters)
+                    }
+                }
+                Section {
+                    NavigationLink { HotkeysView() } label: { LabeledContent("Hotkeys", value: model.settings.hotkeys.count, format: .number) }
+                    NavigationLink { ClipboardView() } label: {
+                        LabeledContent("Clipboard history") { Text(model.settings.clipboard.isOn ? "On" : "Off") }
+                    }
+                }
                 LightSection(settings: $model.settings)
                 Section("Keys") {
                     Picker("Appearance", selection: $model.settings.appearance) {

@@ -10,7 +10,11 @@ struct KeyboardPreview: UIViewRepresentable {
 
     func makeUIView(context: Context) -> Scaled { Scaled(KeyboardView(document: Nowhere(), settings: settings)) }
 
-    func updateUIView(_ view: Scaled, context: Context) { view.keyboard.board.settings = settings }
+    func updateUIView(_ view: Scaled, context: Context) {
+        view.keyboard.board.settings = settings
+        // More rows make it higher.
+        view.setNeedsLayout()
+    }
 
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: Scaled, context: Context) -> CGSize? {
         guard let width = proposal.width, width.isFinite else { return nil }
@@ -37,7 +41,9 @@ struct KeyboardPreview: UIViewRepresentable {
             let window = window.map { Double($0.bounds.width) } ?? width
             let isShort = traitCollection.verticalSizeClass == .compact
             let real = window > 760 && !isShort ? window * 0.842 : window - 14
-            return CGSize(width: real, height: Metrics(Posture(width: real, isShort: isShort), split: false).keysHeight)
+            let (posture, settings) = (Posture(width: real, isShort: isShort), keyboard.board.settings)
+            let rows = (settings.tools(in: posture).isEmpty ? 0 : 1) + (settings.showsNumberRow ? 1 : 0)
+            return CGSize(width: real, height: Metrics(posture, split: false, shortRows: rows).keysHeight)
         }
 
         func size(within width: Double) -> CGSize {

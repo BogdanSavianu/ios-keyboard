@@ -50,7 +50,7 @@ final class ClipboardKeeper {
         } else {
             copy = .init(clears: choice.clears, Clipboard())
             // What was deleted in the app must not come back from the clipboard, where the last of it still is.
-            if kept != nil {
+            if choice.clears > 0 {
                 copy.value.seen = before
                 save()
             }
