@@ -3,7 +3,6 @@ import SwiftUI
 /// Which icon the app has on the Home Screen.
 struct IconsPanel: View {
     @State private var shown = AppIcon.shown
-    @State private var isWrong = false
     @Environment(\.dynamicTypeSize) private var size
 
     var body: some View {
@@ -27,20 +26,12 @@ struct IconsPanel: View {
                     .accessibilityAddTraits(shown == icon ? .isSelected : [])
                 }
             }
-            if isWrong { Note("The icon couldn't be changed.", isWrong: true) }
         }
     }
 
+    /// Also the one that is down already: if iOS didn't take it, one tries again.
     private func choose(_ icon: AppIcon) {
-        guard icon != shown else { return }
-        // The key goes down at once. iOS then says it too.
-        (shown, isWrong) = (icon, false)
-        Task {
-            // It also reports an error when only its message was interrupted, as by folding the phone.
-            try? await icon.show()
-            // Another one was tapped meanwhile.
-            guard shown == icon else { return }
-            (shown, isWrong) = (AppIcon.shown, AppIcon.shown != icon)
-        }
+        shown = icon
+        Task { await icon.show() }
     }
 }

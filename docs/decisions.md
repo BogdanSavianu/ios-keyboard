@@ -370,7 +370,7 @@ With the last step of the training, on the reporting half, simulated typing with
   (simulator, before anything is seen). All 1500 holes in one path took 42 ms, one at a time they take 8.
 - **The app icons are artisan keys among lit ones**, drawn from the same models (`Tools/draw-icons`), without what is too small at 60 points. The firefly is the
   app's own, six others can be chosen on the page Settings, where all is that isn't about the keyboard. iOS reports an error when only its message was
-  interrupted, so the page asks which icon it has.
+  interrupted, and on the phone it changed the icon and still named the old one, so the page shows what was chosen.
 - **Artisan keys are pictures, everything else is drawn.** They are modeled from nothing in Blender (`Tools/Artisans`, `Tools/draw-artisans`). The photos
   of real ones say what kind of thing it is, a reef in resin or a river in wood; the shapes are our own, and where a photo showed somebody's
   character or sculpture there is another one, the firefly and the dragon. Twelve are food.

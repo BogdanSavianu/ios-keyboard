@@ -35,8 +35,9 @@ for name in [n for n in (first, *others) if n in sys.argv]:
     whole = Image.open(f"build/icons/{name}.png").convert("RGB")
     if whole.width < 1024:
         sys.exit(f"icons: {name} is too small for the app, it is only in build/icons")
-    title = "AppIcon" if name == first else name.capitalize()
-    put(f"{title}.appiconset", name, whole.resize((1024, 1024), Image.LANCZOS), {"platform": "ios", "size": "1024x1024"})
+    # The app's own is there twice, as iOS goes back to one with a name more surely.
+    for title in (name.capitalize(), *(["AppIcon"] if name == first else [])):
+        put(f"{title}.appiconset", name, whole.resize((1024, 1024), Image.LANCZOS), {"platform": "ios", "size": "1024x1024"})
     # The app can't show an icon itself, so it has a small one to show.
     put(f"{name.capitalize()} small.imageset", name, whole.resize((270, 270), Image.LANCZOS), {"scale": "3x"})
 END
