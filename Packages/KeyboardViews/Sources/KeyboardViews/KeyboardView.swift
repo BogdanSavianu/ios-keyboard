@@ -21,6 +21,32 @@ public final class KeyboardView: UIView {
     public var measured: ((Double) -> Void)?
     public var openedEmoji: ((Double) -> Void)?
 
+    /// In the app a tap can choose a key instead of typing with it. Nothing is typed as long as this is there.
+    public var picking: Picking? {
+        didSet {
+            guard picking != oldValue else { return }
+            elements = nil
+            withoutActions { for key in keys { key.layer.opacity = 1 } }
+            setNeedsLayout()
+        }
+    }
+    public var picked: ((_ name: String) -> Void)?
+    private let rings = CALayer()
+    private var pickedAt: Int?
+
+    /// Which keys can be chosen, by the names they have in a look (`Theme.name(of:on:)`). The others are faint.
+    public struct Picking: Equatable {
+        public var offered: Set<String>
+        /// These have a ring around them, and what VoiceOver says about each.
+        public var marked: [String: String]
+        /// This one is being changed.
+        public var chosen: String?
+
+        public init(offered: Set<String>, marked: [String: String] = [:], chosen: String? = nil) {
+            (self.offered, self.marked, self.chosen) = (offered, marked, chosen)
+        }
+    }
+
     private let housing = CALayer()
     private let shadow = CALayer()
     private let keysLayer = CALayer()
@@ -70,7 +96,7 @@ public final class KeyboardView: UIView {
         flash.opacity = 0
         keysLayer.addSublayer(flash)
         flash.zPosition = 1
-        for sublayer in [housing, shadow, keysLayer, light.layer, choices.layer] { layer.addSublayer(sublayer) }
+        for sublayer in [housing, shadow, keysLayer, light.layer, rings, choices.layer] { layer.addSublayer(sublayer) }
         addSubview(bar)
         // The letters a held key offers may reach over the bar.
         choices.layer.zPosition = 2
@@ -198,6 +224,7 @@ public final class KeyboardView: UIView {
             shape: theme.style.form.shape(theme.style.material, metrics), settings: theme.style.light.played(
                 reduceMotion: UIAccessibility.isReduceMotionEnabled, lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled),
             size: CGSize(width: bounds.width, height: top + metrics.keysHeight), top: top, scale: caps.scale)
+        showPicking(items.map(\.key), drawn: drawn, radii: shownCaps.map(\.radius))
         layGlobe(over: items)
         showBar()
         showEmoji()
@@ -209,6 +236,67 @@ public final class KeyboardView: UIView {
             kept = (shown, theme)
             trimLater()
         }
+    }
+
+    // MARK: Choosing a key
+
+    /// Rings around the marked keys, in the gaps where there is room for them, otherwise on the keys' edge.
+    private func showPicking(_ shown: [Key], drawn: [Rect], radii: [Double]) {
+        rings.isHidden = picking == nil
+        guard let picking else {
+            rings.sublayers = nil
+            return
+        }
+        rings.frame = keysLayer.frame
+        let gap = Self.gap(between: drawn)
+        // Two marked neighbors each keep to their half.
+        let (width, out) = (2.4, min(max(gap / 2 - 0.2, 1), 4))
+        var made: [CALayer] = []
+        for (place, key) in shown.enumerated() {
+            let name = Theme.name(of: key, on: board.engine.layer)
+            keys[place].layer.opacity = picking.offered.contains(name) ? 1 : 0.35
+            guard picking.marked[name] != nil || picking.chosen == name else { continue }
+            let frame = CGRect(drawn[place]).insetBy(dx: -out, dy: -out)
+            // A line of the other brightness under the ring: it has to be seen on any color.
+            for (grow, line, color) in [(0.6, width + 1.2, theme.isDark ? UIColor(white: 0, alpha: 0.55) : UIColor(white: 1, alpha: 0.8)), (0, width, tintColor!)] {
+                let ring = CALayer()
+                ring.frame = frame.insetBy(dx: -grow, dy: -grow)
+                ring.cornerRadius = radii[place] + out + grow
+                (ring.borderWidth, ring.borderColor) = (line, color.resolvedColor(with: traitCollection).cgColor)
+                if picking.chosen == name, grow == 0 { ring.backgroundColor = color.withAlphaComponent(0.25).cgColor }
+                made.append(ring)
+            }
+        }
+        rings.sublayers = made
+    }
+
+    /// The narrowest one between two keys of a row.
+    private static func gap(between drawn: [Rect]) -> Double {
+        zip(drawn, drawn.dropFirst()).filter { abs($0.midY - $1.midY) < 1 }.map { $1.x - $0.x - $0.width }.min() ?? 0
+    }
+
+    private func pick(at point: CGPoint) {
+        guard let picking, pickedAt == nil else { return }
+        let at = CGPoint(x: point.x, y: point.y - keysTop)
+        let near = board.grid.rows.joined().enumerated().first {
+            CGRect($1.frame).insetBy(dx: -board.metrics.keyGap / 2, dy: -board.metrics.rowGap / 2).contains(at)
+        }
+        guard let near, picking.offered.contains(Theme.name(of: near.element.key, on: board.engine.layer)) else { return }
+        pickedAt = near.offset
+        light.press(near.offset)
+        sink(near.offset)
+    }
+
+    private func letGoOfPick(at point: CGPoint?) {
+        guard let place = pickedAt else { return }
+        pickedAt = nil
+        rise(place)
+        let items = Array(board.grid.rows.joined())
+        guard let point, items.indices.contains(place) else { return }
+        // A finger may slip a little, but one that went elsewhere changed its mind.
+        let area = CGRect(items[place].frame).insetBy(dx: -board.metrics.keyGap, dy: -board.metrics.rowGap)
+        guard area.contains(CGPoint(x: point.x, y: point.y - keysTop)) else { return }
+        picked?(Theme.name(of: items[place].key, on: board.engine.layer))
     }
 
     // MARK: Suggestions
@@ -550,6 +638,7 @@ public final class KeyboardView: UIView {
     override public func touchesBegan(_ new: Set<UITouch>, with event: UIEvent?) {
         // Going away takes a moment, and the field must not be touched any more. Between the buttons of the emoji there are no keys.
         guard isActive, !board.showsEmoji else { return }
+        if picking != nil { return new.first.map { pick(at: $0.location(in: self)) } ?? () }
         let start = CACurrentMediaTime()
         for touch in new.sorted(by: { $0.timestamp < $1.timestamp }) {
             let at = touch.location(in: self)
@@ -576,6 +665,7 @@ public final class KeyboardView: UIView {
     }
 
     override public func touchesEnded(_ ended: Set<UITouch>, with event: UIEvent?) {
+        if pickedAt != nil { return letGoOfPick(at: ended.first?.location(in: self)) }
         let start = CACurrentMediaTime()
         for touch in ended.sorted(by: { $0.timestamp < $1.timestamp }) {
             guard let known = touches.removeValue(forKey: touch) else { continue }
@@ -591,6 +681,7 @@ public final class KeyboardView: UIView {
     }
 
     override public func touchesCancelled(_ cancelled: Set<UITouch>, with event: UIEvent?) {
+        letGoOfPick(at: nil)
         for touch in cancelled {
             guard let known = touches.removeValue(forKey: touch) else { continue }
             board.fingers.cancel(known.id)
@@ -788,6 +879,11 @@ public final class KeyboardView: UIView {
     func press(_ element: KeyElement) -> Bool {
         let place = element.place
         guard isActive, let (key, frame) = Array(board.grid.rows.joined()).dropFirst(place).first, key == element.key else { return false }
+        if let picking {
+            guard picking.offered.contains(element.name) else { return false }
+            picked?(element.name)
+            return true
+        }
         let now = ProcessInfo.processInfo.systemUptime
         lastTouch += 1
         board.fingers.land(lastTouch, x: frame.midX, y: frame.midY, at: now)

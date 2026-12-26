@@ -7,11 +7,18 @@ import SwiftUI
 /// margins look as they will.
 struct KeyboardPreview: UIViewRepresentable {
     var settings: Settings
+    /// A tap chooses one of these keys, and no key types.
+    var picking: KeyboardView.Picking?
+    var picked: (String) -> Void = { _ in }
 
     func makeUIView(context: Context) -> Scaled { Scaled(KeyboardView(document: Nowhere(), settings: settings)) }
 
     func updateUIView(_ view: Scaled, context: Context) {
         view.keyboard.board.settings = settings
+        view.keyboard.picking = picking
+        view.keyboard.picked = picked
+        // As one picture it is described at once. Keys to choose from are found one by one.
+        view.keyboard.isAccessibilityElement = picking == nil
         // More rows make it higher.
         view.setNeedsLayout()
     }
@@ -29,7 +36,8 @@ struct KeyboardPreview: UIViewRepresentable {
             super.init(frame: .zero)
             keyboard.drawsBoard = true
             keyboard.allowsBar = false
-            keyboard.isAccessibilityElement = true
+            // Under a sheet iOS turns the tint gray, and the rings with it.
+            keyboard.tintAdjustmentMode = .normal
             keyboard.accessibilityLabel = String(localized: "Keyboard preview")
             addSubview(keyboard)
         }

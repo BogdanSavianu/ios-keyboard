@@ -1,7 +1,7 @@
 import KeyboardModel
 import SwiftUI
 
-/// What letters do when they are held.
+/// What letters do when they are held. The keyboard itself is where they are chosen.
 struct HotkeysView: View {
     @Environment(SettingsModel.self) private var model
     @State private var edited: Edited?
@@ -9,34 +9,50 @@ struct HotkeysView: View {
     private struct Edited: Identifiable { var id: String }
 
     var body: some View {
-        let free = Hotkey.keys.filter { model.settings.hotkeys[$0] == nil }
         List {
-            ForEach(used, id: \.self) { key in
-                Button { edited = Edited(id: key) } label: {
-                    HStack(spacing: 14) {
-                        KeyLetter(key: key)
-                        Text(model.settings.hotkeys[key]?.title ?? "").lineLimit(1).foregroundStyle(Color.primary)
-                    }
-                }
-            }
-            .onDelete { places in places.map { used[$0] }.forEach { model.settings.hotkeys[$0] = nil } }
             Section {
-                Menu("New hotkey", systemImage: "plus") {
-                    ForEach(free.sorted(), id: \.self) { key in
-                        Button(key.uppercased()) { edited = Edited(id: key) }
-                    }
+                ForEach(used, id: \.self) { key in
+                    Button { edited = Edited(id: key) } label: { HotkeyRow(key: key, title: model.settings.hotkeys[key]?.title ?? "") }
                 }
-                .disabled(free.isEmpty)
+                .onDelete { places in places.map { used[$0] }.forEach { model.settings.hotkeys[$0] = nil } }
+            } header: {
+                // Not a row: those have their corners cut.
+                KeyboardPreview(
+                    settings: letters,
+                    picking: .init(offered: Set(Hotkey.keys), marked: model.settings.hotkeys.mapValues(\.title), chosen: edited?.id)
+                ) { edited = Edited(id: $0) }
+                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
             } footer: {
-                Text("Hold the key, and its hotkey is the first choice.")
+                Text("Tap a key to choose what holding it does.")
             }
         }
         .navigationTitle("Hotkeys")
         .navigationBarTitleDisplayMode(.inline)
-        .sheet(item: $edited) { HotkeyEditor(key: $0.id) }
+        .sheet(item: $edited) { HotkeyEditor(key: $0.id).presentationDetents([.medium, .large]) }
     }
 
     private var used: [String] { model.settings.hotkeys.keys.sorted() }
+
+    /// The rows above the letters have no hotkeys.
+    private var letters: Settings {
+        var settings = model.settings
+        (settings.showsTools, settings.showsNumberRow, settings.showsNumbersOnLetters) = (false, false, false)
+        return settings
+    }
+}
+
+private struct HotkeyRow: View {
+    var key: String
+    var title: String
+
+    var body: some View {
+        HStack(spacing: 14) {
+            KeyLetter(key: key)
+            Text(title).lineLimit(1).foregroundStyle(Color.primary)
+            Spacer()
+            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary).accessibilityHidden(true)
+        }
+    }
 }
 
 private struct KeyLetter: View {
@@ -75,6 +91,12 @@ private struct HotkeyEditor: View {
                             }
                         }
                         .accessibilityAddTraits(model.settings.hotkeys[key] == .tool(tool) ? .isSelected : [])
+                    }
+                }
+                if model.settings.hotkeys[key] != nil {
+                    Button("Remove hotkey", role: .destructive) {
+                        model.settings.hotkeys[key] = nil
+                        dismiss()
                     }
                 }
             }

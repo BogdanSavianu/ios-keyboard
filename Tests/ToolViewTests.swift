@@ -63,7 +63,63 @@ extension ViewTests {
             window.isHidden = true
         }
 
+        /// In the app a tap chooses a key, in any look, and nothing is typed.
+        @Test(arguments: ["night", "taffy", "typewriter"], [452.0, 801]) func aTapChoosesAKey(_ look: String, _ width: Double) throws {
+            let field = Field()
+            let (window, view) = ViewTests.show(field, width: width) { $0.wear(look) }
+            var picked: [String] = []
+            view.picked = { picked.append($0) }
+            view.picking = .init(offered: Set(Hotkey.keys), marked: ["r": "Calculator"])
+            view.layoutIfNeeded()
+            for name in ["q", "r", "m", "space", "return", "delete", "clipboard tool"] { ViewTests.tap(name, in: view) }
+            #expect(picked == ["q", "r", "m"])
+            // A finger that goes elsewhere, or that scrolls the page, chooses nothing.
+            let finger = Finger()
+            finger.at = ViewTests.middle("a", in: view)
+            view.touchesBegan([finger], with: nil)
+            finger.at = ViewTests.middle("p", in: view)
+            view.touchesEnded([finger], with: nil)
+            finger.at = ViewTests.middle("a", in: view)
+            view.touchesBegan([finger], with: nil)
+            view.touchesCancelled([finger], with: nil)
+            #expect(picked.count == 3 && field.text.isEmpty && view.board.panel == nil)
+            let keys = try #require(view.accessibilityElements as? [NSObject]).compactMap { $0 as? KeyElement }
+            let marked = try #require(keys.first { $0.name == "r" })
+            #expect(marked.accessibilityValue == "Calculator" && marked.accessibilityActivate())
+            #expect(try !#require(keys.first { $0.name == "space" }).accessibilityActivate())
+            #expect(picked == ["q", "r", "m", "r"])
+            // And afterwards it types again.
+            view.picking = nil
+            view.layoutIfNeeded()
+            ViewTests.tap("q", in: view)
+            #expect(field.text == "q" && picked.count == 4)
+            window.isHidden = true
+        }
+
         private nonisolated static let folder = ProcessInfo.processInfo.environment["LOOK_DIR"]
+
+        /// Tools/look <simulator id> <folder> drawPicking
+        @Test(.enabled(if: folder != nil)) func drawPicking() throws {
+            let folder = try #require(Self.folder)
+            for style in Style.made {
+                let (window, view) = ViewTests.show(Field(), width: 452) {
+                    $0.wear(style.id)
+                    ($0.showsTools, $0.suggests, $0.showsNumbersOnLetters) = (false, false, false)
+                }
+                window.overrideUserInterfaceStyle = style.id == "day" ? .light : .dark
+                view.drawsBoard = true
+                view.picking = .init(offered: Set(Hotkey.keys), marked: ["c": "Clipboard", "r": "Calculator", "t": "Text", "l": "Text"], chosen: "k")
+                view.frame.size.height = view.wholeHeight
+                view.layoutIfNeeded()
+                let format = UIGraphicsImageRendererFormat()
+                format.scale = 2
+                let picture = UIGraphicsImageRenderer(bounds: view.bounds, format: format).image { _ in
+                    view.drawHierarchy(in: view.bounds, afterScreenUpdates: true)
+                }
+                try picture.pngData()?.write(to: URL(filePath: "\(folder)/picking-\(style.id).png"))
+                window.isHidden = true
+            }
+        }
 
         /// Tools/look <simulator id> <folder> ToolViewTests/draw
         @Test(.enabled(if: folder != nil)) func draw() async throws {

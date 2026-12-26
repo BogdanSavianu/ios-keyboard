@@ -6,14 +6,15 @@ import UIKit
 final class KeyElement: UIAccessibilityElement {
     let place: Int
     let key: Key
+    let name: String
     private var view: KeyboardView? { accessibilityContainer as? KeyboardView }
 
     init(_ key: Key, place: Int, frame: CGRect, on layer: KeyboardLayer, in view: KeyboardView) {
-        (self.key, self.place) = (key, place)
+        (self.key, self.place, name) = (key, place, Theme.name(of: key, on: layer))
         super.init(accessibilityContainer: view)
         accessibilityFrameInContainerSpace = frame
-        accessibilityTraits = .keyboardKey
-        accessibilityIdentifier = Theme.name(of: key, on: layer)
+        accessibilityTraits = view.picking.map { $0.offered.contains(name) ? .button : [.button, .notEnabled] } ?? .keyboardKey
+        accessibilityIdentifier = name
     }
 
     override var accessibilityLabel: String? {
@@ -23,6 +24,7 @@ final class KeyElement: UIAccessibilityElement {
 
     override var accessibilityValue: String? {
         get {
+            if let picking = view?.picking { return picking.marked[name] }
             guard key.action == .shift, let view else { return nil }
             return switch view.board.engine.shift {
             case .off: nil
@@ -36,7 +38,7 @@ final class KeyElement: UIAccessibilityElement {
     /// Holding a key is hard with VoiceOver: what its hotkey does is among its actions.
     override var accessibilityCustomActions: [UIAccessibilityCustomAction]? {
         get {
-            guard let board = view?.board, let hotkey = board.hotkey(of: key) else { return nil }
+            guard view?.picking == nil, let board = view?.board, let hotkey = board.hotkey(of: key) else { return nil }
             return [
                 UIAccessibilityCustomAction(name: hotkey.title) { [weak board] _ in
                     board?.run(hotkey)
