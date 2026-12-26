@@ -41,9 +41,17 @@ enum Case {
         return picture(size) { context in
             if !keys.isEmpty {
                 let path = UIBezierPath(roundedRect: plate.frame, cornerRadius: plate.radius)
+                let housing = theme.style.housing
+                // A plate lighter than its case lies on it.
+                let isRaised = housing.map { theme.plate.luminance > $0.color.luminance + 0.04 && !isDark } ?? false
+                context.saveGState()
+                if isRaised { context.setShadow(offset: CGSize(width: 0, height: 1), blur: 3, color: UIColor(red: 0.24, green: 0.27, blue: 0.37, alpha: 0.42).cgColor) }
                 theme.plate.ui.setFill()
                 path.fill()
-                if let housing = theme.style.housing {
+                context.restoreGState()
+                if isRaised {
+                    edge(context, path, width: 1, [(1, 1), (1, 0.7), (1, 0.9)])
+                } else if let housing {
                     // Where the case goes down to it.
                     let isDeep = housing.color.luminance < 0.12
                     let well = UIBezierPath(roundedRect: plate.frame.insetBy(dx: -0.9, dy: -0.9), cornerRadius: plate.radius + 0.9)
@@ -90,13 +98,15 @@ enum Case {
             let isDark = color.luminance < 0.12
             func shade(_ amount: Double) -> Tint { color.mixed(with: color.mixed(with: .black, 0.78), amount) }
             func bright(_ amount: Double) -> Tint { color.mixed(with: .white, amount) }
+            // Silver stays silver down to its lower edge.
+            let isLight = color.luminance > 0.5
             switch housing.finish {
             case .layers: layers(context, bounds, plate, radius, shade)
             case .wood:
                 fill(context, outline, [(bright(0.08), 0), (color, 0.5), (shade(0.22), 1)])
                 grain(context, outline, color)
             case .metal:
-                fill(context, outline, [(bright(isDark ? 0.16 : 0.26), 0), (bright(0.04), 0.35), (shade(0.08), 0.8), (shade(0.24), 1)])
+                fill(context, outline, [(bright(isDark ? 0.07 : 0.26), 0), (bright(0.04), 0.35), (shade(isLight ? 0.04 : 0.08), 0.8), (shade(isLight ? 0.1 : 0.24), 1)])
             case .matte: fill(context, outline, [(bright(isDark ? 0.06 : 0.12), 0), (color, 0.4), (shade(0.12), 1)])
             }
             if housing.finish != .layers {
@@ -261,9 +271,9 @@ enum Case {
     // MARK: Drawing
 
     /// Soft things need few dots, and each picture is as wide as the keyboard.
-    private static func picture(_ size: CGSize, _ draw: (CGContext) -> Void) -> CGImage? {
+    static func picture(_ size: CGSize, scale: Double? = nil, _ draw: (CGContext) -> Void) -> CGImage? {
         let format = UIGraphicsImageRendererFormat()
-        format.scale = size.width < 10 ? 3 : 2
+        format.scale = scale ?? (size.width < 10 ? 3 : 2)
         format.opaque = false
         format.preferredRange = .standard
         return UIGraphicsImageRenderer(size: size, format: format).image { draw($0.cgContext) }.cgImage

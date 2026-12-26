@@ -11,11 +11,15 @@ struct ColorWheel: Sendable {
     init(_ stops: [Tint]) {
         let count = 256
         colors = (0..<count).map { place in
-            let at = Double(place) / Double(count) * Double(stops.count)
-            let (first, share) = (Int(at), at - at.rounded(.down))
-            let color = stops[first % stops.count].mixed(with: stops[(first + 1) % stops.count], share)
+            let color = Self.color(at: Double(place) / Double(count), of: stops)
             return SIMD3(Float(color.red), Float(color.green), Float(color.blue))
         }
+    }
+
+    static func color(at phase: Double, of stops: [Tint]) -> Tint {
+        let at = (phase - phase.rounded(.down)) * Double(stops.count)
+        let (first, share) = (Int(at), at - at.rounded(.down))
+        return stops[first % stops.count].mixed(with: stops[(first + 1) % stops.count], share)
     }
 
     subscript(phase: Double) -> SIMD3<Float> {
@@ -50,6 +54,10 @@ public struct Press: Hashable, Sendable {
 public struct LightField: Sendable {
     public let settings: LightSettings
     let keys: [LightKey]
+    /// Where the light is seen that comes through holes beside the keys.
+    let lamps: [LightKey]
+    /// How far each lamp is from each key: `reaches[key * lamps.count + lamp]`.
+    private let reaches: [Float]
     let wheel: ColorWheel
     let size: (width: Double, height: Double)
     /// `distances[a * count + b]`, worked out once per layout.
@@ -58,7 +66,8 @@ public struct LightField: Sendable {
     private let warmed: [[(key: Int, share: Double)]]
     public let count: Int
 
-    public init(_ settings: LightSettings, on grid: KeyGrid) {
+    /// - Parameter lamps: where there is light beside the keys, in points, seen from the first of them.
+    public init(_ settings: LightSettings, on grid: KeyGrid, lamps: [(x: Double, y: Double)] = []) {
         self.settings = settings
         wheel = ColorWheel(settings.palette.stops(custom: settings.color))
         let items = grid.rows.flatMap { $0 }
@@ -69,6 +78,11 @@ public struct LightField: Sendable {
         let unit = (width + height) / 2 + 7
         keys = items.map {
             LightKey(x: $0.frame.midX / unit, y: $0.frame.midY / unit, half: max($0.frame.width - width, 0) / 2 / unit)
+        }
+        let places = lamps.map { LightKey(x: $0.x / unit, y: $0.y / unit, half: 0) }
+        self.lamps = places
+        reaches = keys.flatMap { key in
+            places.map { Float(hypot(max(abs(key.x - $0.x) - key.half, 0), key.y - $0.y)) }
         }
         size = (grid.width / unit, (items.map { $0.frame.y + $0.frame.height }.max() ?? 1) / unit)
         count = keys.count
@@ -93,6 +107,16 @@ public struct LightField: Sendable {
 
     /// How long a press is seen.
     public var pressDuration: Double {
+        // Light flows on behind the holes after the keys are dark.
+        max(keyDuration, lamps.isEmpty || !travels ? 0 : Self.flow / settings.pace)
+    }
+
+    private static let flow = 5.0
+
+    /// Light that stays with its key doesn't run beside the keys either: that is also what those get who asked iOS for less motion.
+    private var travels: Bool { ![.off, .key, .heat].contains(settings.press) }
+
+    private var keyDuration: Double {
         let base: Double =
             switch settings.press {
             case .off: 0.45
@@ -142,7 +166,7 @@ public struct LightField: Sendable {
         let times = presses.map(\.time)
         for press in presses where press.key < count {
             let age = (time - press.time) * settings.pace
-            guard age >= 0, age < pressDuration * settings.pace else { continue }
+            guard age >= 0, age < keyDuration * settings.pace else { continue }
             let shown = max(time - (press.seen ?? press.time), 0) * settings.pace
             // Once another key is pressed, this one's light around it steps aside quickly, so that fast typing stays calm
             // and the newest press is the one seen. The key itself keeps its light.
@@ -207,7 +231,7 @@ public struct LightField: Sendable {
     /// The key under the finger is at full light at once, white, then in color for a moment, then nearly white, so the key that was
     /// pressed stands out from the colors around it. It holds a little, and leaves last.
     private func pressed(_ press: Press, _ age: Double, _ shown: Double) -> Glow {
-        let end = pressDuration * settings.pace
+        let end = keyDuration * settings.pace
         if settings.press == .ring {
             // As in the reference: white in the first picture, then through its colors for four, as the band that starts here, then
             // white, going out softly.
@@ -232,8 +256,8 @@ public struct LightField: Sendable {
         var warmth = [Double](repeating: 0, count: count)
         for press in presses where press.key < count {
             let age = time - press.time
-            guard age >= 0, age < pressDuration else { continue }
-            let left = exp(-age / 2.4) * fade(age, pressDuration)
+            guard age >= 0, age < keyDuration else { continue }
+            let left = exp(-age / 2.4) * fade(age, keyDuration)
             for (key, share) in warmed[press.key] { warmth[key] += left * share }
             // The pressed key still answers at once.
             if age < 0.5 { glow[press.key] = paint(SIMD3(1, 1, 1), 0.7 * exp(-age / 0.12), white: 0) }
@@ -250,30 +274,80 @@ public struct LightField: Sendable {
         }
     }
 
+    // MARK: Beside the keys
+
+    /// The light on every lamp. The ring of each press goes on past the keys and leaves some of its color, and as long as somebody types, and
+    /// a little longer, a slow current goes through all of them.
+    public func beside(_ list: [Press], at time: Double, background moment: Double) -> [Glow] {
+        guard !lamps.isEmpty, settings.strength > 0 else { return [Glow](repeating: .zero, count: lamps.count) }
+        let presses = settings.press == .off ? [] : list.suffix(8).filter { $0.key < count && $0.time <= time }.map {
+            (press: $0, age: (time - min($0.seen ?? $0.time, time)) * settings.pace)
+        }
+        let (travels, end) = (travels, keyDuration * settings.pace)
+        let sleep = presses.reduce(1) { $0 * (1 - smooth(0, 0.35, $1.age) * exp(-$1.age / 1.6) * fade($1.age, Self.flow)) }
+        let now = time * settings.pace
+        return lamps.indices.map { lamp in
+            let place = lamps[lamp]
+            var (color, share, most) = (SIMD3<Float>.zero, Float(0), 0.0)
+            func add(_ phase: Double, _ strength: Double) {
+                guard strength > 0.004 else { return }
+                // The strongest gives the color: all of them mixed would be mud.
+                let part = Float(strength * strength * strength)
+                (color, share, most) = (color + wheel[phase] * part, share + part, max(most, strength))
+            }
+            for (press, age) in presses {
+                let d = Double(reaches[press.key * lamps.count + lamp])
+                guard travels else {
+                    add(press.phase, max(1 - d / 3, 0) * exp(-age / 0.3) * fade(age, min(end, 2)))
+                    continue
+                }
+                // It arrives when it would arrive at a key there, and is seen further out: holes are small.
+                let rise = 0.04 + 0.014 * min(d, 6)
+                let local = age - (0.0175 + 0.0707 * d + 0.004 * d * d)
+                guard local > -rise, d < 13 else { continue }
+                let band = local < 0 ? cos(local / rise * .pi / 2) : max(exp(-local / 0.1), 0.55 * exp(-local / 0.5))
+                let sweep = Self.sweep * min((local + rise) / (rise + 0.2), 1)
+                add(press.phase + sweep + 0.03 * d, band * band * pow(1 - d / 13, 0.85) * fade(age, 3))
+            }
+            if travels, sleep < 1 {
+                let wave = 0.8 * sin(2.2 * place.x - 1.1 * now) + 1.7 * sin(1.15 * place.y - 0.9 * now)
+                let swell = 0.5 + 0.5 * sin(place.x + 1.5 * now + wave)
+                add(0.08 * place.x + 0.05 * place.y - 0.07 * now + 0.12 * swell, (1 - sleep) * (0.1 + 0.9 * swell * swell) * 0.6)
+            }
+            let light = share > 0 ? paint(color / share, most, white: 0) : .zero
+            guard settings.background != .off else { return light }
+            return light + background(at: moment, on: place, number: count + lamp) * (1 - light.w)
+        }
+    }
+
+    /// Full light of the color a level has there, 0 to 1, as when a volume is shown.
+    public func level(_ share: Double) -> Glow { Glow(wheel[LightSettings.phase(ofLevel: share)], 1) }
+
     // MARK: Background
 
     /// The light on every key at `time`, which repeats after `loop`.
     public func background(at time: Double, into glow: inout [Glow]) {
+        for key in 0..<count { glow[key] = background(at: time, on: keys[key], number: key) }
+    }
+
+    private func background(at time: Double, on place: LightKey, number: Int) -> Glow {
         let turn = loop > 0 ? time / loop : 0
-        for key in 0..<count {
-            let place = keys[key]
-            let across = place.x / max(size.width, 0.01)
-            let (color, strength): (SIMD3<Float>, Double) =
-                switch settings.background {
-                case .off: (.zero, 0)
-                case .solid: (wheel[0], 1)
-                case .gradient: (wheel[across * 0.85], 1)
-                case .wave: (wheel[across * 0.8 + place.y * 0.05 - turn], 1)
-                case .swirl: swirl(place, turn)
-                case .breathing: breathing(turn)
-                case .cycle: (wheel[turn], 1)
-                case .stars: stars(key, turn)
-                case .rain: rain(place, turn)
-                case .snake: snake(key, turn)
-                }
-            // Quiet, even at full strength: it is there all the time, and presses have to stand out from it.
-            glow[key] = paint(color, strength * 0.38, white: 0)
-        }
+        let across = place.x / max(size.width, 0.01)
+        let (color, strength): (SIMD3<Float>, Double) =
+            switch settings.background {
+            case .off: (.zero, 0)
+            case .solid: (wheel[0], 1)
+            case .gradient: (wheel[across * 0.85], 1)
+            case .wave: (wheel[across * 0.8 + place.y * 0.05 - turn], 1)
+            case .swirl: swirl(place, turn)
+            case .breathing: breathing(turn)
+            case .cycle: (wheel[turn], 1)
+            case .stars: stars(number, turn)
+            case .rain: rain(place, turn)
+            case .snake: snake(place, turn)
+            }
+        // Quiet, even at full strength: it is there all the time, and presses have to stand out from it.
+        return paint(color, strength * 0.38, white: 0)
     }
 
     private func swirl(_ place: LightKey, _ turn: Double) -> (SIMD3<Float>, Double) {
@@ -318,8 +392,7 @@ public struct LightField: Sendable {
         return best
     }
 
-    private func snake(_ key: Int, _ turn: Double) -> (SIMD3<Float>, Double) {
-        let place = keys[key]
+    private func snake(_ place: LightKey, _ turn: Double) -> (SIMD3<Float>, Double) {
         let row = Int(place.y / max(size.height, 0.01) * 4)
         let across = place.x / max(size.width, 0.01)
         let at = (Double(row) + (row % 2 == 0 ? across : 1 - across)) / 4

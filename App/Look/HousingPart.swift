@@ -19,6 +19,15 @@ struct HousingPart: View {
                 }
             }
         }
+        VStack(spacing: 10) {
+            if style.housing?.finish.takesHoles ?? true { Toggle("Small holes for the light", isOn: $style[holesInDark: scheme == .dark]) }
+            Toggle("Volume knob", isOn: $style.hasKnob)
+            if style.housing != nil {
+                Toggle("Light along the edge", isOn: $style.hasStrip)
+                Toggle("Brass screws", isOn: $style.hasScrews)
+                Toggle("Smile on the space bar", isOn: $style.smiles)
+            }
+        }
         VStack(alignment: .leading, spacing: 14) {
             if style.housing != nil {
                 Picker("Color of", selection: $colorsPlate) {
@@ -30,13 +39,6 @@ struct HousingPart: View {
                 Text("Between the keys").font(.headline)
             }
             Swatches(tint: colorsPlate || style.housing == nil ? $style[plateInDark: scheme == .dark] : $style[caseInDark: scheme == .dark])
-        }
-        if style.housing != nil {
-            VStack(spacing: 10) {
-                Toggle("Light along the edge", isOn: $style.hasStrip)
-                Toggle("Brass screws", isOn: $style.hasScrews)
-                Toggle("Smile on the space bar", isOn: $style.smiles)
-            }
         }
     }
 

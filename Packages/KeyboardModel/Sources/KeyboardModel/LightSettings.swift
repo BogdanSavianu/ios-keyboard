@@ -131,3 +131,11 @@ public struct LightSettings: Codable, Hashable, Sendable {
         return calm
     }
 }
+
+extension LightSettings {
+    /// Where on the wheel of colors a level is, 0 to 1. It never comes back to where it began.
+    static func phase(ofLevel share: Double) -> Double { 0.36 + 0.62 * share }
+
+    /// The same color for what is not light, as the dots around the knob.
+    public func color(ofLevel share: Double) -> Tint { ColorWheel.color(at: Self.phase(ofLevel: share), of: palette.stops(custom: color)) }
+}

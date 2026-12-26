@@ -97,8 +97,11 @@ struct KeyboardPreview: UIViewRepresentable {
 
     static func size(_ settings: Settings, isDark: Bool, hasBar: Bool = false) -> CGSize {
         let metrics = metrics(settings, isDark: isDark)
+        // Without a case, iOS goes on below the plate. Here there is as much of that as beside it.
+        let foot = settings.style(dark: isDark).housing == nil ? max(metrics.sideInset - 4, 0) : 0
         return CGSize(
-            width: Posture.folded.usualWidth, height: KeyboardView.height(settings, isDark: isDark, metrics: metrics, hasBar: hasBar && settings.suggests))
+            width: Posture.folded.usualWidth,
+            height: KeyboardView.height(settings, isDark: isDark, metrics: metrics, hasBar: hasBar && settings.suggests) + foot)
     }
 
     private static func metrics(_ settings: Settings, isDark: Bool) -> Metrics {

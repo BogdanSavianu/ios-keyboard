@@ -49,6 +49,7 @@ final class KeyboardViewController: UIInputViewController {
             keyboard.bottomAnchor.constraint(equalTo: view.bottomAnchor),
         ])
         keyboard.setGlobe(self, #selector(handleInputModeList(from:with:)))
+        keyboard.movesVolume = true
         keyboard.board.emojiHistory = memory.emoji
         keyboard.clicks = { [weak self] in
             if self?.keyboard.board.settings.sound == true { UIDevice.current.playInputClick() }

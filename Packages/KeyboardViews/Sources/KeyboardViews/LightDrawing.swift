@@ -27,13 +27,25 @@ nonisolated struct LitKeys: Sendable {
     var plateRadius: Double
     var shape: Look.Shape
     var isDark: Bool
+    /// What light comes through beside the keys.
+    var holes: Holes?
+}
+
+/// The light beside the keys at one moment.
+nonisolated struct Beside: Sendable {
+    /// Of each point of the net the holes have.
+    var lamps: [Glow] = []
+    /// A volume shown above the keys: up to where, and how much of it is seen yet.
+    var level = SIMD2<Float>.zero
+
+    var isDark: Bool { !lamps.contains { $0.w > 0 } }
 }
 
 /// Draws one picture of the light with Metal. Used from one thread at a time.
 nonisolated final class LightDrawing {
     let device: any MTLDevice
     let queue: any MTLCommandQueue
-    private let gaps, hide, taken, hideFigure, takenFigure: any MTLRenderPipelineState
+    private let holes, gaps, hide, taken, hideFigure, takenFigure: any MTLRenderPipelineState
     private let prints: any MTLTexture
     private var places: [Print: Int] = [:]
 
@@ -71,6 +83,17 @@ nonisolated final class LightDrawing {
         var room: SIMD4<Float>
     }
 
+    private struct HoleBoard {
+        var size: SIMD2<Float>
+        var radius, isDark: Float
+        var step: SIMD2<Float>
+        var count: SIMD2<Int32>
+        var pitch: SIMD2<Float>
+        var hole, isOpenAbove: Float
+        var level: SIMD4<Float>
+        var rims: SIMD2<Float>
+    }
+
     private struct Key {
         var frame, light, shine: SIMD4<Float>
         var down: Float
@@ -101,7 +124,8 @@ nonisolated final class LightDrawing {
         (texture.width, texture.height) = (Int(Self.printSize.width * Self.printScale), Int(Self.printSize.height * Self.printScale))
         texture.arrayLength = Self.printCount
         texture.usage = .shaderRead
-        guard let gaps = pipeline("gapVertex", "gapFragment", from: .one, to: .oneMinusSourceAlpha),
+        guard let holes = pipeline("holeVertex", "holeFragment", from: .one, to: .oneMinusSourceAlpha),
+            let gaps = pipeline("gapVertex", "gapFragment", from: .one, to: .oneMinusSourceAlpha),
             let hide = pipeline("keyVertex", "hideFragment", from: .zero, to: .oneMinusSourceAlpha),
             let taken = pipeline("keyVertex", "keyFragment", from: .one, to: .oneMinusSourceAlpha),
             let hideFigure = pipeline("figureVertex", "hideFigureFragment", from: .zero, to: .oneMinusSourceAlpha),
@@ -109,7 +133,7 @@ nonisolated final class LightDrawing {
             let prints = device.makeTexture(descriptor: texture)
         else { return nil }
         (self.device, self.queue, self.gaps, self.hide, self.taken, self.prints) = (device, queue, gaps, hide, taken, prints)
-        (self.hideFigure, self.takenFigure) = (hideFigure, takenFigure)
+        (self.hideFigure, self.takenFigure, self.holes) = (hideFigure, takenFigure, holes)
     }
 
     /// Fetches the shapes of these prints, so that a press never waits for one.
@@ -119,7 +143,7 @@ nonisolated final class LightDrawing {
     }
 
     /// - Parameter down: how far down each key is held, 1 being all the way.
-    func draw(_ keys: LitKeys, glow: [Glow], down: [Int: Float], into texture: any MTLTexture, with buffer: any MTLCommandBuffer) {
+    func draw(_ keys: LitKeys, glow: [Glow], beside: Beside = Beside(), down: [Int: Float], into texture: any MTLTexture, with buffer: any MTLCommandBuffer) {
         let pass = MTLRenderPassDescriptor()
         pass.colorAttachments[0].texture = texture
         pass.colorAttachments[0].loadAction = .clear
@@ -127,7 +151,8 @@ nonisolated final class LightDrawing {
         pass.colorAttachments[0].storeAction = .store
         guard let encoder = buffer.makeRenderCommandEncoder(descriptor: pass) else { return }
         defer { encoder.endEncoding() }
-        guard glow.contains(where: { $0.w > 0 }), keys.size.width > 0 else { return }
+        let isLit = glow.contains { $0.w > 0 }
+        guard isLit || !beside.isDark, keys.size.width > 0 else { return }
         let smallest = keys.keys.map(\.frame.height).min() ?? 50
         var board = Board(
             size: SIMD2(Float(keys.size.width), Float(keys.size.height)), scale: Float(Double(texture.width) / keys.size.width), cut: Float(keys.shape.cut),
@@ -138,6 +163,8 @@ nonisolated final class LightDrawing {
             even: keys.field.settings.press == .ring ? 1 : 0, plateRadius: Float(keys.plateRadius),
             plate: SIMD4(Float(keys.plate.midX), Float(keys.plate.midY), Float(keys.plate.width / 2), Float(keys.plate.height / 2)),
             room: SIMD4(Float(Artisan.room.beside), Float(Artisan.room.above), Float(Artisan.room.below), Float(LightPlayer.travel)))
+        if let holes = keys.holes, !beside.isDark { draw(holes, beside, &board, with: encoder) }
+        guard isLit else { return }
         let items = zip(keys.keys, glow).enumerated().map { place, item in
             let (key, light) = item
             return Key(
@@ -173,6 +200,24 @@ nonisolated final class LightDrawing {
         }
     }
 
+    private func draw(_ holes: Holes, _ beside: Beside, _ board: inout Board, with encoder: any MTLRenderCommandEncoder) {
+        let net = holes.net
+        guard beside.lamps.count == net.columns * net.rows,
+            let lamps = device.makeBuffer(bytes: beside.lamps, length: MemoryLayout<Glow>.stride * beside.lamps.count)
+        else { return }
+        var made = HoleBoard(
+            size: SIMD2(Float(holes.size.width), Float(holes.size.height)), radius: Float(holes.radius), isDark: holes.isDark ? 1 : 0,
+            step: SIMD2(Float(net.step.width), Float(net.step.height)), count: SIMD2(Int32(net.columns), Int32(net.rows)),
+            pitch: SIMD2(Float(Holes.pitch.width), Float(Holes.pitch.height)), hole: Float(Holes.radius), isOpenAbove: holes.isOpenAbove ? 1 : 0,
+            level: SIMD4(beside.level.x, beside.level.y, 0, Float(Holes.first)), rims: SIMD2(Float(Holes.edge), Float(Holes.rim)))
+        encoder.setRenderPipelineState(self.holes)
+        encoder.setVertexBytes(&board, length: MemoryLayout<Board>.stride, index: 0)
+        encoder.setFragmentBytes(&board, length: MemoryLayout<Board>.stride, index: 0)
+        encoder.setFragmentBytes(&made, length: MemoryLayout<HoleBoard>.stride, index: 1)
+        encoder.setFragmentBuffer(lamps, offset: 0, index: 2)
+        encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
+    }
+
     /// Fetches the shapes of these artisan keys: in red how bright each point is, in green how much it hides. They stay, or every
     /// change between letters and numbers would fetch them again.
     private func prepareFigures(_ keys: LitKeys) {
@@ -204,12 +249,12 @@ nonisolated final class LightDrawing {
     }
 
     /// The light as an image, for tests.
-    func picture(_ keys: LitKeys, glow: [Glow], width: Int, height: Int) -> CGImage? {
+    func picture(_ keys: LitKeys, glow: [Glow], beside: Beside = Beside(), width: Int, height: Int) -> CGImage? {
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: Self.format, width: width, height: height, mipmapped: false)
         descriptor.usage = [.renderTarget, .shaderRead]
         descriptor.storageMode = .shared
         guard let texture = device.makeTexture(descriptor: descriptor), let buffer = queue.makeCommandBuffer() else { return nil }
-        draw(keys, glow: glow, down: [:], into: texture, with: buffer)
+        draw(keys, glow: glow, beside: beside, down: [:], into: texture, with: buffer)
         buffer.commit()
         buffer.waitUntilCompleted()
         var bytes = [UInt8](repeating: 0, count: width * height * 4)

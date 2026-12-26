@@ -64,6 +64,9 @@ phone, change its mark and add the date.
   own view (a stored `target`) made iOS talk to freed objects, and the next opening crashed in `viewWillAppear` [ours, simulator].
 - **iOS keeps the input view of every controller it has shown**, on 27.3 through its own cached traits, with all that is in it: 3 MB each time
   the keyboard came up, 27 to 60 MB after twelve. So the controller takes everything out of its input view in `deinit` [ours, simulator].
+- **Volume**: `AVAudioSession.outputVolume` can only be read, and there is no call to set it [Apple]. What apps do is move the `UISlider` inside an
+  `MPVolumeView`, which Apple does not support. Whether it works from a keyboard, and without Full Access: [check on the phone]. The simulator's has no
+  slider. MediaPlayer is opened only once the knob is there, so others don't pay for it (`SystemVolume`) [ours].
 - What a process shows for the first time is slow: ten SF Symbols took 125 ms, the first page of emoji 66 ms. Ask for them once off the main
   thread when typing pauses [ours, simulator].
 - Read the proxy never after `viewWillDisappear`: it is torn down while the controller lives on, and reading it crashes [iikb].

@@ -148,11 +148,13 @@ import UIKit
 
     /// Eight letters a second with fingers overlapping, more than anybody types for long, each effect on its own.
     @Test(arguments: [
-        (452.0, PressEffect.ripple, BackgroundEffect.off, true), (801, .ripple, .wave, true), (669, .heat, .rain, false),
+        (452.0, PressEffect.ripple, BackgroundEffect.off, true, false), (801, .ripple, .wave, true, false), (669, .heat, .rain, false, false),
+        (452, .ring, .off, true, true), (801, .ring, .wave, false, true),
     ])
-    func fastTypingStaysSmooth(width: Double, press: PressEffect, background: BackgroundEffect, words: Bool) async throws {
+    func fastTypingStaysSmooth(width: Double, press: PressEffect, background: BackgroundEffect, words: Bool, isBoard: Bool) async throws {
         let field = Field()
         let (window, view) = Self.show(field, width: width, words: words) {
+            if isBoard { $0.keep(BoardTests.board()) }
             ($0.style.light.press, $0.style.light.background) = (press, background)
         }
         // As on the phone, where it was built: it reads each sentence again after every word.
@@ -191,7 +193,7 @@ import UIKit
         times.sort()
         let share = times[Int(Double(times.count) * 0.95)]
         print(
-            "MEASURED \(Int(width)) pt \(press.rawValue) over \(background.rawValue)\(words ? " with words" : ""): touch half under "
+            "MEASURED \(Int(width)) pt \(press.rawValue) over \(background.rawValue)\(words ? " with words" : "")\(isBoard ? " on a board with holes" : ""): touch half under "
                 + String(format: "%.2f ms, 95 %% under %.2f ms, most %.2f ms; ", times[times.count / 2], share, times.last!)
                 + "\(frames.late) of \(frames.count) frames late, longest \(String(format: "%.0f", frames.longest)) ms")
         #expect(share < 4)

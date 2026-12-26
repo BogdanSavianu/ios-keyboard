@@ -107,6 +107,39 @@ extension ViewTests {
             }
         }
 
+        /// Night and Day on a board of metal, with holes and a knob: Tools/look <simulator id> <folder> drawBoards.
+        @Test(.enabled(if: folder != nil)) func drawBoards() throws {
+            let folder = try #require(Self.folder)
+            func draw(_ look: String, _ name: String, width: Double = 452, _ change: (inout Style) -> Void = { _ in }, _ take: (KeyboardView) -> [UIImage?]) throws {
+                var settings = Settings()
+                settings.capitalizes = false
+                settings.wear(look)
+                settings.style.light.press = .ring
+                settings.style[holesInDark: look == "night"] = true
+                settings.style.hasKnob = true
+                change(&settings.style)
+                let view = KeyboardView(document: Nowhere(), settings: settings)
+                view.overrideUserInterfaceStyle = look == "day" ? .light : .dark
+                view.updateTraitsIfNeeded()
+                view.samples = [Suggestion("flo", .literal), Suggestion("flows", .correction), Suggestion("flower", .candidate)]
+                view.frame = CGRect(x: 0, y: 0, width: width, height: 200)
+                view.layoutIfNeeded()
+                view.fitItsKeys()
+                for (place, picture) in take(view).enumerated() {
+                    try #require(picture?.pngData()).write(to: URL(filePath: "\(folder)/board-\(look)-\(name)-\(place).png"))
+                }
+            }
+            for look in ["night", "day"] {
+                try draw(look, "holes") { view in
+                    [view.picture()] + [0.1, 0.3, 0.6, 1.2].map { view.picture(pressed: ["h", "e"], apart: 0.2, age: $0, phase: 0.55) } + [view.picture(level: 0.7)]
+                }
+                try draw(look, "plain", { $0.housing?.hasHoles = false }) { [$0.picture(), $0.picture(pressed: ["g"], age: 0.13)] }
+                try draw(look, "knob", { $0.housing = nil }) { [$0.picture()] }
+                for margin in [0, 2.0] { try draw(look, "margin\(Int(margin))", { $0.spacing.margin = margin }) { [$0.picture(pressed: ["g"], age: 0.3)] } }
+                for (name, width) in [("open", 669.0), ("turned", 801)] { try draw(look, name, width: width) { [$0.picture(pressed: ["g"], age: 0.3)] } }
+            }
+        }
+
         /// Artisan keys in every look: Tools/look <simulator id> <folder> drawArtisans.
         @Test(.enabled(if: folder != nil)) func drawArtisans() throws {
             let folder = try #require(Self.folder)
@@ -401,8 +434,9 @@ extension ViewTests {
         /// about 2 MB of it: iOS ends a keyboard that takes too much.
         @Test(arguments: [452.0, 669]) func noLookTakesMuchMemory(_ width: Double) async throws {
             var report: [String] = []
-            for style in Style.made {
+            for (style, name) in Style.made.map({ ($0, $0.id) }) + [(BoardTests.board(), "night on a board")] {
                 let (window, view) = ViewTests.show(Field(), width: width) {
+                    $0.keep(style)
                     $0.wear(style.id)
                     $0.style.artisans = Self.everywhere
                 }
@@ -412,8 +446,8 @@ extension ViewTests {
                 }
                 try await Task.sleep(for: .seconds(0.6))
                 let each = Double(view.pictureBytes) / 1_048_576
-                report.append("\(style.id) \(String(format: "%.1f", each)) MB")
-                #expect(each > 1 && each < 18, "\(style.id)")
+                report.append("\(name) \(String(format: "%.1f", each)) MB")
+                #expect(each > 1 && each < 18, "\(name)")
                 window.isHidden = true
             }
             print("MEASURED \(Int(width)) pt pictures: " + report.joined(separator: ", "))
@@ -424,7 +458,9 @@ extension ViewTests {
             var report: [String] = []
             var decorated = Style.made[2].copy(named: "\(Style.made[2].name) with \(Self.everywhere.count) artisans")
             decorated.artisans = Self.everywhere
-            let looks = Style.made + [decorated]
+            var board = BoardTests.board().copy(named: "Night on a board")
+            board.id = "board"
+            let looks = Style.made + [decorated, board]
             for (style, next) in zip(looks, looks.dropFirst() + looks.prefix(1)) {
                 var settings = Settings()
                 for look in [style, next] { settings.keep(look) }

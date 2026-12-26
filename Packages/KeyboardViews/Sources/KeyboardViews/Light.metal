@@ -69,6 +69,75 @@ static float4 lively(float4 light, constant Board &board) {
 /// Breaks up the steps dark colors would show.
 static float grain(float2 pixel) { return (fract(52.9829189 * fract(dot(pixel, float2(0.06711056, 0.00583715)))) - 0.5) / 255; }
 
+// 0. The light in the holes of the case, under all others, and a breath of it on the metal around them. Which holes there are is the same
+// in Holes.swift.
+
+struct Holes {
+    // The case, how round it is, and whether it is dark.
+    float2 size;
+    float radius;
+    float isDark;
+    // The net of lamps: how far apart they are, and how many.
+    float2 step;
+    int2 count;
+    // From hole to hole and from row to row, how large they are, and whether there are any above the keys.
+    float2 pitch;
+    float hole;
+    float isOpenAbove;
+    // A volume is shown above the keys: up to where, and how much of it is seen yet. Last, the first row.
+    float4 level;
+    // The metal left at the case's edge, and around the plate.
+    float2 rims;
+};
+
+vertex Point holeVertex(uint vertexID [[vertex_id]], constant Board &board [[buffer(0)]]) {
+    float2 unit = float2(vertexID & 1, vertexID >> 1);
+    return {float4(unit.x * 2 - 1, 1 - unit.y * 2, 0, 1), unit * board.size, 0};
+}
+
+static float4 lampLight(float2 at, constant Holes &holes, constant float4 *lamps) {
+    float2 place = clamp(at / holes.step, float2(0), float2(holes.count) - 1.001);
+    int2 cell = int2(place);
+    float2 share = place - float2(cell);
+    constant float4 *first = lamps + cell.y * holes.count.x + cell.x;
+    return mix(mix(first[0], first[1], share.x), mix(first[holes.count.x], first[holes.count.x + 1], share.x), share.y);
+}
+
+fragment float4 holeFragment(Point in [[stage_in]], constant Board &board [[buffer(0)]], constant Holes &holes [[buffer(1)]],
+                             constant float4 *lamps [[buffer(2)]]) {
+    float2 half_ = holes.size / 2;
+    if (away(in.at, half_, half_, holes.radius) > 0 || away(in.at, board.plate.xy, board.plate.zw, board.plateRadius) < 0) discard_fragment();
+    // The nearest hole is in the row above or the one below.
+    float2 middle = 0;
+    float near = 100;
+    int above = int(floor((in.at.y - holes.level.w) / holes.pitch.y));
+    for (int row = above; row <= above + 1; row++) {
+        float from = half_.x + (row & 1) * holes.pitch.x / 2;
+        float2 one = float2(from + round((in.at.x - from) / holes.pitch.x) * holes.pitch.x, holes.level.w + row * holes.pitch.y);
+        float d = distance(one, in.at);
+        if (d < near) { near = d; middle = one; }
+    }
+    float top = board.plate.y - board.plate.w;
+    float isThere = away(middle, half_, half_, holes.radius) < -holes.rims.x
+        && away(middle, board.plate.xy, board.plate.zw, board.plateRadius) > holes.rims.y && (holes.isOpenAbove > 0 || middle.y > top);
+    float4 light = lampLight(middle, holes, lamps);
+    // A volume ends at one hole, not at one lamp, and its colors stay above the keys.
+    float inside = middle.y < top ? step(middle.x, holes.level.x) : smoothstep(top + holes.step.y, top + 2 * holes.step.y, middle.y);
+    float on = mix(1.0, inside, holes.level.y);
+    light *= on;
+    // Weak light would be mud in dark holes, and hardly there in bright ones.
+    light *= mix(1.7, smoothstep(0.0, 0.5, light.a) / max(light.a, 0.0001), holes.isDark);
+    light /= max(light.a, 1.0);
+    light.rgb *= mix(1.0, 1.25, holes.isDark);
+    float cover = saturate(0.5 - (near - holes.hole) * board.scale) * isThere;
+    // What comes out lies on the metal.
+    float4 around = lampLight(in.at, holes, lamps) * 0.11 * on * (holes.isOpenAbove > 0 || in.at.y > top ? 1 : 0);
+    around.a *= mix(1.0, 0.4, holes.isDark);
+    float4 taken = mix(around, light, cover);
+    taken.rgb = max(taken.rgb + grain(in.position.xy) * min(taken.a * 20, 1.0), 0);
+    return taken;
+}
+
 // 1. The light in the gaps. Lights add up.
 
 /// How round the light's corners are at the plate's edge, in points.

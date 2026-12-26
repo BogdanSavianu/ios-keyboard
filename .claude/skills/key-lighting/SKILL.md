@@ -71,6 +71,10 @@ Things that go wrong:
 - White light in a gap looks like fog. The pressed key turns white, its glow in the gaps keeps the color.
 - The light ends at the plate behind the keys (`Case.plate`). Without that it bled into the suggestions above; `noLightAboveThePlate`
   checks it. It may end there at once, without fading, but its corners are round (`rounding` in the shader).
+- **Light in the holes of a case is drawn apart from the keys' light**, by `holeFragment`: one color for each hole, taken between the lamps of a coarse net
+  (`Holes.lamps`, about 260, worked out like keys by `LightField.beside`). Where the holes are is decided once, in `Holes.isHole`, for the picture of the
+  dark holes, and the shader follows the same net and edges. Change both together, and look at the plate's round corners, where they came apart first.
+- What flows in the holes lasts longer than the light on the keys (five seconds, `pressDuration`), so the display link runs longer after the last key too.
 - A colored letter on a colored key can fall under the contrast limit. `printLift` moves it toward white (or black).
 - SwiftUI steps its animations on the main thread. The keys and their light are UIKit and Core Animation; the app's settings can be
   SwiftUI.

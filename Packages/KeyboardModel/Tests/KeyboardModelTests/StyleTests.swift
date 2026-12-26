@@ -227,6 +227,46 @@ import Testing
         }
     }
 
+    /// Night and Day stay as they are, and get a board, holes and a knob one by one.
+    @Test(arguments: [Style.night, .day]) func nightAndDayGetABoardWithHoles(_ made: Style) throws {
+        func again(_ style: Style) throws -> Style { try JSONDecoder().decode(Style.self, from: JSONEncoder().encode(style)) }
+        let inDark = made.isNight
+        #expect(!made.hasKnob && made.housing == nil && !made[holesInDark: inDark])
+        var style = made
+        style[holesInDark: inDark] = true
+        let housing = try #require(style.housing)
+        #expect(housing.finish == .metal && housing.showsHoles && style.isDark == made.isDark)
+        let plate = try #require(style.plate)
+        // Day keeps its white plate, and it is whiter than the silver around it. At night it is the darkest.
+        #expect(inDark ? plate.luminance < housing.color.luminance : plate.luminance > housing.color.luminance + 0.15)
+        style.hasKnob = true
+        #expect(try again(style) == style)
+        // Without holes the board stays. Wood has none, and the choice is not forgotten.
+        style[holesInDark: inDark] = false
+        #expect(style.housing != nil && style.hasKnob)
+        style[holesInDark: inDark] = true
+        style.setCase(.wood, inDark: inDark)
+        #expect(!style[holesInDark: inDark] && style.housing?.hasHoles == true)
+        style.setCase(nil, inDark: inDark)
+        style.hasKnob = false
+        #expect(style == made, "without all of it it is what it was")
+        style.hasKnob = true
+        #expect(style.isOriginal(.colors) && !style.isOriginal(.housing))
+        style.reset(.housing)
+        #expect(style == made)
+    }
+
+    /// A color somebody chose between the keys is theirs, with a case and without.
+    @Test(arguments: [Style.night, .day]) func aChosenPlateOutlivesItsCase(_ made: Style) {
+        var style = made
+        style.plate = Tint(0x1B2A6B)
+        style.setCase(nil, inDark: made.isNight)
+        #expect(style.plate == Tint(0x1B2A6B))
+        style[holesInDark: made.isNight] = true
+        style.setCase(nil, inDark: made.isNight)
+        #expect(style.plate == Tint(0x1B2A6B))
+    }
+
     /// Changing one key saved all of them, the space bar that was dark blue among them.
     @Test func taffysOldSpaceBarIsPastelToo() throws {
         func space(_ hex: UInt32) throws -> KeyColors? {

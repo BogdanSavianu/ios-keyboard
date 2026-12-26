@@ -177,4 +177,55 @@ struct LightTests {
             #expect(times[1000] < 0.5 && sum.w.isFinite)
         }
     }
+
+    /// The holes in a case are lit by the same ring that runs over the keys, later the further away they are, and further out than keys are.
+    @Test func theRingGoesOnBesideTheKeys() {
+        let field = LightField(Self.field { $0.press = .ring }.settings, on: Self.grid, lamps: [(200, -20), (320, -20), (440, -20)])
+        let press = [Press(key: Self.place("t"), time: 0, phase: 0)]
+        func peak(_ lamp: Int) -> (time: Double, strength: Float) {
+            var most = (time: 0.0, strength: Float(0))
+            for time in stride(from: 0.0, to: 1.2, by: 1.0 / 120) {
+                let strength = field.beside(press, at: time, background: 0)[lamp].w
+                if strength > most.strength { most = (time, strength) }
+            }
+            return most
+        }
+        let peaks = (0..<3).map(peak)
+        #expect(peaks[0].time < peaks[1].time && peaks[1].time < peaks[2].time && peaks[2].time < 0.8)
+        #expect(peaks[0].strength > peaks[1].strength && peaks[2].strength > 0.3)
+        #expect(field.beside(press, at: 0, background: 0)[2].w < 0.01, "not before it gets there")
+    }
+
+    /// Somebody asked the phone for less motion, or for no light.
+    @Test func nothingTravelsBesideTheKeysEither() {
+        let near = [(x: 200.0, y: -10.0), (x: 440.0, y: 200.0)]
+        let press = [Press(key: Self.place("t"), time: 0, phase: 0)]
+        let calm = LightField(Self.field { $0.press = .ring }.settings.calm, on: Self.grid, lamps: near)
+        for time in stride(from: 0.0, to: 6, by: 0.05) { #expect(calm.beside(press, at: time, background: 0)[1].w == 0) }
+        #expect(calm.beside(press, at: 0.01, background: 0)[0].w > 0.1)
+        // Then nothing is drawn any more: for those who have such light the seconds of the current would be empty pictures.
+        #expect(calm.pressDuration == LightField(calm.settings, on: Self.grid).pressDuration)
+        #expect(calm.beside(press, at: calm.pressDuration, background: 0).allSatisfy { $0.w < 0.001 })
+        let off = LightField(Self.field { $0.press = .off }.settings, on: Self.grid, lamps: near)
+        #expect(off.beside(press, at: 0.2, background: 0).allSatisfy { $0 == .zero })
+        #expect(Self.field { $0.press = .ring }.beside(press, at: 0.2, background: 0).isEmpty)
+    }
+
+    @Test func theLightBesideTheKeysIsWorkedOutQuickly() {
+        let lamps = (0..<260).map { number -> (x: Double, y: Double) in
+            let column = Double(number % 40), row = Double(number / 40)
+            return (x: column * 20, y: row * 40 - 40)
+        }
+        let field = LightField(Self.field { $0.press = .ring }.settings, on: Self.grid, lamps: lamps)
+        let presses = (0..<8).map { Press(key: $0 * 3, time: Double($0) * 0.12, phase: Double($0) * 0.6) }
+        var times: [Double] = []
+        for step in 0..<300 {
+            let start = ContinuousClock.now
+            #expect(field.beside(presses, at: 0.9 + Double(step) / 120, background: 0).count == 260)
+            times.append(Double((ContinuousClock.now - start).components.attoseconds) / 1e15)
+        }
+        times.sort()
+        print("MEASURED one moment of light beside the keys, on the Mac: half under \(String(format: "%.3f", times[150])) ms, 95 % under \(String(format: "%.3f", times[285])) ms")
+        #expect(times[150] < 1)
+    }
 }

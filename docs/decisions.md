@@ -332,8 +332,18 @@ With the last step of the training, on the reporting half, simulated typing with
 - **The light keeps off the letters.** Each key takes only as much of a color as leaves its letter readable: 4.25 to 1, or 2.5 to 1 where it is
   printed in white on a color, as real keys are. `everyKeyStaysReadableInEveryLight` tries every look, palette and key.
 - **The smile on the space bar is there beside one's own word.** It is cut in dark, or filled with white on a dark key, where nobody saw it.
+- **Night and Day can lie on a board of their own**, metal with the suggestions on it, as Taffy's are. Off at first, in Customize › Case. Day keeps the
+  white plate behind its keys, raised above a silver board.
+- **Small holes in the board let the light through**, also optional, for the matte and metal cases. The ring goes on through them beside and above the
+  keys, and leaves some color that flows on for five seconds. No hole is cut in two by an edge, and there are none under a word or the knob, where they would
+  be behind letters (`Holes`, `Case.cover`). Each hole is lit as a whole, by one color, so they stay round.
+- **A volume knob beside the suggestions**, for any look, off at first. It turns with a drag, and a tap mutes. While it turns, the holes above the keys
+  show how loud it is. Whether iOS lets it change the volume from a keyboard is not known yet: the only way is to move the slider inside Apple's own
+  `MPVolumeView`, which the simulator does not have. It has to be tried on the phone, and also whether iOS still shows its own sign when the volume
+  buttons are pressed. The knob doesn't follow those, it catches up when touched. Apple's view takes 50 ms to make, so it is made when typing pauses.
 - **Circus shows another look each time the keyboard opens**, another than the last one, as long as iOS keeps the
-  extension running. Night opens in 7 ms, the looks with a case in 17 to 30 ms (simulator, before anything is seen).
+  extension running. Night opens in 9 ms, the looks with a case in 17 to 32 ms, one with holes and a knob in 27
+  (simulator, before anything is seen). All 1500 holes in one path took 42 ms, one at a time they take 8.
 - **Artisan keys are pictures, everything else is drawn.** They are modeled from nothing in Blender (`Tools/Artisans`, `Tools/draw-artisans`). The photos
   of real ones say what kind of thing it is, a reef in resin or a river in wood; the shapes are our own, and where a photo showed somebody's
   character or sculpture there is another one, the firefly and the dragon.

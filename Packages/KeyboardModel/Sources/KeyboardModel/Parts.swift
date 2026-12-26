@@ -63,7 +63,7 @@ extension Style {
     public mutating func reset(_ part: Part) {
         let original = original
         switch part {
-        case .housing: (housing, plate, isNight) = (original.housing, original.plate, original.isNight)
+        case .housing: (housing, hasKnob, plate, isNight) = (original.housing, original.hasKnob, original.plate, original.isNight)
         case .keys:
             (form, material, spacing) = (original.form, original.material, original.spacing)
             (lettering, alwaysCapitals) = (original.lettering, original.alwaysCapitals)
@@ -94,6 +94,8 @@ extension Style {
         guard let finish else {
             self = seen(inDark: inDark)
             housing = nil
+            // Ours only lay in a case that is gone.
+            if original.housing == nil, plate == casePlate { plate = original.plate }
             return
         }
         if housing != nil { return housing!.finish = finish }
@@ -102,8 +104,24 @@ extension Style {
             housing!.finish = finish
         } else {
             let color = self[caseInDark: inDark]
-            if plate == nil { plate = Theme(self).plate }
+            if plate == nil { plate = casePlate }
             housing = Housing(color, finish)
+        }
+    }
+
+    /// What the keys of a look without a case stand on once it gets one: a white plate has to be whiter than the silver around it.
+    private var casePlate: Tint {
+        var bare = self
+        bare.plate = nil
+        return isDark ? Theme(bare).plate : Tint(0xF1F2F5)
+    }
+
+    /// Small holes in the case. A look without one gets it with them.
+    public subscript(holesInDark inDark: Bool) -> Bool {
+        get { housing?.showsHoles ?? false }
+        set {
+            if newValue, housing == nil { setCase(.metal, inDark: inDark) }
+            housing?.hasHoles = newValue
         }
     }
 
@@ -111,7 +129,7 @@ extension Style {
     /// seen then.
     public subscript(caseInDark inDark: Bool) -> Tint {
         get {
-            seen(inDark: inDark).housing?.color ?? original.seen(inDark: inDark).housing?.color ?? (isDark ? Tint(0x55555C) : Tint(0xF6F6F4))
+            seen(inDark: inDark).housing?.color ?? original.seen(inDark: inDark).housing?.color ?? (isDark ? Tint(0x1F1F24) : Tint(0xD2D5DD))
         }
         set {
             self = seen(inDark: inDark)

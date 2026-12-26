@@ -18,6 +18,8 @@ public struct Style: Codable, Hashable, Sendable, Identifiable {
     public var spacing = Spacing()
     /// Without one, the keys lie on what iOS draws.
     public var housing: Housing?
+    /// A knob beside the suggestions, for the volume.
+    public var hasKnob = false
     /// What is seen between the keys.
     public var plate: Tint?
     /// Without a plate of its own: whether it is for the dark.
@@ -38,7 +40,7 @@ public struct Style: Codable, Hashable, Sendable, Identifiable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, origin, form, material, lettering, alwaysCapitals, spacing, housing, plate, isNight, letters, sides, paint, keys, artisans
+        case id, name, origin, form, material, lettering, alwaysCapitals, spacing, housing, hasKnob, plate, isNight, letters, sides, paint, keys, artisans
         case labelsArtisans, light, isDifference
     }
 
@@ -59,6 +61,7 @@ public struct Style: Codable, Hashable, Sendable, Identifiable {
         try write(.alwaysCapitals, \.alwaysCapitals)
         try write(.spacing, \.spacing)
         try write(.housing, \.housing)
+        try write(.hasKnob, \.hasKnob)
         try write(.plate, \.plate)
         try write(.isNight, \.isNight)
         try write(.letters, \.letters)
@@ -91,6 +94,7 @@ public struct Style: Codable, Hashable, Sendable, Identifiable {
         alwaysCapitals = read(.alwaysCapitals, standard.alwaysCapitals)
         spacing = read(.spacing, standard.spacing)
         housing = part(.housing, standard.housing)
+        hasKnob = read(.hasKnob, standard.hasKnob)
         plate = part(.plate, standard.plate)
         // Chosen before a case could be another one in the dark: it is what was chosen there too.
         if isDifference, values.contains(.plate), !values.contains(.housing) { housing?.inDark = nil }
@@ -237,6 +241,9 @@ public struct Housing: Codable, Hashable, Sendable {
             case .layers: "Layers"
             }
         }
+
+        /// Waves and wood are no place for rows of small holes.
+        public var takesHoles: Bool { self == .matte || self == .metal }
     }
 
     public var color: Tint
@@ -244,6 +251,8 @@ public struct Housing: Codable, Hashable, Sendable {
     /// Light along its lower edge, from left to right.
     public var strip: [Tint] = []
     public var hasScrews = false
+    /// Small ones around the keys and the words, which let the light through.
+    public var hasHoles = false
     /// It is happy to see you.
     public var smiles = false
     /// What it is instead while the phone is dark, where a white one would shine.
@@ -261,9 +270,13 @@ public struct Housing: Codable, Hashable, Sendable {
         finish = (try? values.decode(Finish.self, forKey: .finish)) ?? .matte
         strip = (try? values.decode([Tint].self, forKey: .strip)) ?? []
         hasScrews = (try? values.decode(Bool.self, forKey: .hasScrews)) ?? false
+        hasHoles = (try? values.decode(Bool.self, forKey: .hasHoles)) ?? false
         smiles = (try? values.decode(Bool.self, forKey: .smiles)) ?? false
         inDark = try? values.decodeIfPresent(Dark.self, forKey: .inDark)
     }
+
+    /// Whether they are there: a choice stays while another finish is tried.
+    public var showsHoles: Bool { hasHoles && finish.takesHoles }
 
     /// What can be read on it: its own color, very dark or very light.
     public var ink: Tint {

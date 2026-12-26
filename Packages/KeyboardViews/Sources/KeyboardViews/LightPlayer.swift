@@ -33,6 +33,7 @@ final class LightPlayer {
         var theme: Theme
         var caps: [Cap]
         var plate: Case.Plate
+        var holes: Holes?
         var size: CGSize
         var scale: Double
     }
@@ -60,11 +61,11 @@ final class LightPlayer {
     /// - Parameter plate: what the keys stand on, seen from the first of them.
     /// - Parameter top: where the keys begin.
     func use(
-        _ grid: KeyGrid, _ shown: Shown, caps: [Cap], figures: [CGImage?], frames: [Rect], plate: Case.Plate, theme: Theme, shape: Look.Shape,
-        settings: LightSettings, size: CGSize, top: Double, scale: Double
+        _ grid: KeyGrid, _ shown: Shown, caps: [Cap], figures: [CGImage?], frames: [Rect], plate: Case.Plate, holes: Holes? = nil, theme: Theme,
+        shape: Look.Shape, settings: LightSettings, size: CGSize, top: Double, scale: Double
     ) {
         let scale = Self.scale(of: size, on: scale)
-        let made = Made(shown: shown, settings: settings, theme: theme, caps: caps, plate: plate, size: size, scale: scale)
+        let made = Made(shown: shown, settings: settings, theme: theme, caps: caps, plate: plate, holes: holes, size: size, scale: scale)
         guard made != self.made else { return }
         let (sameKeys, sameLight) = (made.shown == self.made?.shown, settings == self.made?.settings)
         self.made = made
@@ -88,9 +89,9 @@ final class LightPlayer {
         }
         loop.use(
             LitKeys(
-                keys: keys, field: LightField(settings, on: grid), size: size, plate: plate.frame.offsetBy(dx: 0, dy: top),
+                keys: keys, field: LightField(settings, on: grid, lamps: holes?.lamps.map { ($0.x, $0.y - top) } ?? []), size: size, plate: plate.frame.offsetBy(dx: 0, dy: top),
                 plateRadius: plate.radius, shape: shape,
-                isDark: theme.isDark), sameKeys: sameKeys)
+                isDark: theme.isDark, holes: holes), sameKeys: sameKeys)
         // A light just chosen is to be seen.
         if !sameLight { keepMoving() }
     }
@@ -159,6 +160,13 @@ final class LightPlayer {
 
     func rise(_ key: Int, at now: Double = CACurrentMediaTime()) { loop.rise(key, at: now) }
 
+    /// The holes above the keys show a volume for a moment, 0 to 1, from the left edge to `end`.
+    func show(level: Double, end: Double) {
+        guard made?.holes?.isOpenAbove == true else { return }
+        open()
+        loop.show(level: level, end: end)
+    }
+
     /// - Parameter forgets: nobody sees it any more, so what it is drawn on goes too.
     func stop(forgets: Bool = false) {
         loop.stop()
@@ -179,11 +187,12 @@ final class LightPlayer {
     }
 
     /// The light alone at one moment, for tests.
-    func picture(_ presses: [Press], at time: Double) -> CGImage? {
+    func picture(_ presses: [Press], at time: Double, level: (share: Double, end: Double)? = nil) -> CGImage? {
         guard let keys = loop.keys, let drawing = LightDrawing() else { return nil }
         drawing.prepare(keys)
         let glow = keys.field.light(presses, at: time, background: time)
-        return drawing.picture(keys, glow: glow, width: Int(dots.width), height: Int(dots.height))
+        let beside = keys.beside(presses, at: time, background: time, level: level.map { ($0.share * $0.end, 1, $0.end) })
+        return drawing.picture(keys, glow: glow, beside: beside, width: Int(dots.width), height: Int(dots.height))
     }
 }
 
@@ -240,6 +249,8 @@ private nonisolated final class LightLoop: NSObject, CAMetalDisplayLinkDelegate,
         /// The last picture had no light in it, and none is wanted.
         var isDark = true
         var canvas: Canvas?
+        /// The volume the holes show, up to where, and until when.
+        var level = (share: 0.0, end: 0.0, until: 0.0)
         var watch = LightWatch()
     }
 
@@ -258,6 +269,8 @@ private nonisolated final class LightLoop: NSObject, CAMetalDisplayLinkDelegate,
     private var clock = 0.0
     private var pace = 0.0
     private var last = 0.0
+    /// The volume follows the knob and comes and goes softly.
+    private var level = (at: 0.0, shown: 0.0)
 
     // MARK: From the main thread
 
@@ -303,6 +316,11 @@ private nonisolated final class LightLoop: NSObject, CAMetalDisplayLinkDelegate,
 
     func rise(_ key: Int, at now: Double) {
         state.withLock { if $0.held[key] != nil { $0.held[key] = now } }
+        wake()
+    }
+
+    func show(level share: Double, end: Double) {
+        state.withLock { ($0.level, $0.isDark, $0.isStopped, $0.isNew) = ((share, end, CACurrentMediaTime() + 0.9), false, false, true) }
         wake()
     }
 
@@ -403,17 +421,20 @@ private nonisolated final class LightLoop: NSObject, CAMetalDisplayLinkDelegate,
         let moves = moveOn(field, to: time, until: now.movesUntil)
         let isPlaying = now.presses.contains { time - $0.time < field.pressDuration }
         let glow = field.light(isPlaying ? now.presses : [], at: time, background: clock)
+        let isLevel = moveLevel(now.level, to: time)
+        let beside = keys.beside(
+            isPlaying ? now.presses : [], at: time, background: clock, level: isLevel ? (level.at * now.level.end, level.shown, now.level.end) : nil)
         // The rings are fast. What glows on after them is slow.
-        let rate = now.presses.last.map { time - $0.time < 1 } ?? false ? Self.fast : Self.slow
+        let rate = isLevel || now.presses.last.map { time - $0.time < 1 } ?? false ? Self.fast : Self.slow
         if link.preferredFrameRateRange != rate { link.preferredFrameRateRange = rate }
         guard let buffer = drawing.queue.makeCommandBuffer() else { return }
-        drawing.draw(keys, glow: glow, down: now.held.mapValues { Self.down($0, at: time) }, into: update.drawable.texture, with: buffer)
+        drawing.draw(keys, glow: glow, beside: beside, down: now.held.mapValues { Self.down($0, at: time) }, into: update.drawable.texture, with: buffer)
         buffer.present(update.drawable)
         buffer.commit()
         state.withLock { $0.watch.drew(CACurrentMediaTime() - start) }
         // This picture stays on the screen.
-        if !isPlaying, !moves, now.held.values.allSatisfy({ $0 == nil }) {
-            let isDark = !glow.contains { $0.w > 0 }
+        if !isPlaying, !moves, !isLevel, now.held.values.allSatisfy({ $0 == nil }) {
+            let isDark = !glow.contains { $0.w > 0 } && beside.isDark
             let rests = state.withLock {
                 guard !$0.isNew, $0.presses.count == now.presses.count, $0.presses.last == now.presses.last else { return false }
                 link.isPaused = true
@@ -422,6 +443,16 @@ private nonisolated final class LightLoop: NSObject, CAMetalDisplayLinkDelegate,
             }
             if rests { wentDark() }
         }
+    }
+
+    /// - Returns: whether any of it is seen.
+    private func moveLevel(_ wanted: (share: Double, end: Double, until: Double), to time: Double) -> Bool {
+        let (step, isWanted) = (last > 0 ? min(max(time - last, 0), 0.05) : 0, time < wanted.until)
+        guard isWanted || level.shown > 0 else { return false }
+        level.at = level.shown == 0 ? wanted.share : level.at + (wanted.share - level.at) * min(step * 20, 1)
+        level.shown += ((isWanted ? 1 : 0) - level.shown) * min(step * (isWanted ? 18 : 7), 1)
+        if !isWanted, level.shown < 0.01 { level.shown = 0 }
+        return isWanted || level.shown > 0
     }
 
     /// Moves the background on, and lets it come to rest and start again softly.
@@ -438,6 +469,23 @@ private nonisolated final class LightLoop: NSObject, CAMetalDisplayLinkDelegate,
         guard let risen else { return 1 }
         let share = min(max((time - risen) / LightPlayer.rising, 0), 1)
         return Float((1 - share) * (1 - share))
+    }
+}
+
+extension LitKeys {
+    /// - Parameter level: up to where a volume is shown above the keys, how much of it is seen yet, and where its full length ends.
+    nonisolated func beside(_ presses: [Press], at time: Double, background: Double, level: (at: Double, shown: Double, end: Double)?) -> Beside {
+        guard let holes else { return Beside() }
+        let net = holes.net
+        var beside = Beside(lamps: [Glow](repeating: .zero, count: net.columns * net.rows))
+        for (lamp, light) in zip(holes.lamps, field.beside(presses, at: time, background: background)) { beside.lamps[lamp.place] = light }
+        guard let level, level.shown > 0, level.end > 0 else { return beside }
+        beside.level = SIMD2(Float(level.at), Float(level.shown))
+        for lamp in holes.lamps where lamp.y < holes.plate.minY + net.step.height && lamp.x < level.end + net.step.width {
+            let own = beside.lamps[lamp.place]
+            beside.lamps[lamp.place] = own + (field.level(min(lamp.x / level.end, 1)) - own) * Float(level.shown)
+        }
+        return beside
     }
 }
 
