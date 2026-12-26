@@ -5,6 +5,15 @@ public enum Look {
     /// How far the flat top of a key is inside its outline, in points. What is around it are the key's sides, seen from above.
     public struct Shape: Hashable, Sendable {
         public var side, top, bottom: Double
+        /// How much less round the flat top is than the outline.
+        public var cut: Double
+
+        init(side: Double, top: Double, bottom: Double, cut: Double? = nil) {
+            (self.side, self.top, self.bottom, self.cut) = (side, top, bottom, cut ?? side * 0.8)
+        }
+
+        /// How round the flat top is, in an outline this round.
+        public func radius(in outline: Double) -> Double { max(outline - cut, 2) }
     }
 
     /// The share of the light each part takes, 0 to 1: the gaps around a key, its sides, its flat top, and the print on it.
@@ -37,6 +46,31 @@ public enum Look {
             if material != .clear { (shine.cap, shine.print) = (0.02, 0.7) }
         }
         if isColored { (shine.cap, shine.print) = (min(shine.cap, 0.2), 0) }
+        return shine
+    }
+
+    /// The same for one key of a look, with less of the light on its print, and then on its top, where it could not be read any more:
+    /// blue light on blue keys, or red on coral ones.
+    public static func shine(
+        _ material: Settings.Material, _ colors: KeyColors, on theme: Theme, isColored: Bool, light: LightSettings
+    ) -> Shine {
+        let full = shine(material, isDark: theme.isDark, isColored: isColored, isRing: light.press == .ring)
+        // White is the key that was pressed.
+        let lights = light.palette.stops(custom: light.color) + [.white]
+        let needed = min(colors.cap.contrast(with: colors.legend) * 0.85, 4.5)
+        func isReadable(_ shine: Shine) -> Bool {
+            lights.allSatisfy { light in
+                [0.5, 1].allSatisfy {
+                    let seen = seen(colors, on: theme.plate, opacity: opacity(material), shine: shine, light: light, amount: $0, isDark: theme.isDark)
+                    return seen.cap.contrast(with: seen.legend) >= needed
+                }
+            }
+        }
+        var shine = full
+        for (print, cap) in [(1, 1), (0.75, 1), (0.5, 1), (0.25, 1), (0, 1), (0, 0.5), (0, 0.2)] {
+            (shine.print, shine.cap) = (full.print * print, full.cap * cap)
+            if isReadable(shine) { break }
+        }
         return shine
     }
 

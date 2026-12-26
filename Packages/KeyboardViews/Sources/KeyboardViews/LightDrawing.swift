@@ -43,7 +43,8 @@ nonisolated final class LightDrawing {
     private struct Board {
         var size: SIMD2<Float>
         var scale: Float
-        var unused: Float = 0
+        /// How much less round a key's top is than its outline.
+        var cut: Float
         var inset: SIMD4<Float>
         var printSize: SIMD2<Float>
         var isDark, reach, even, plateRadius: Float
@@ -104,7 +105,7 @@ nonisolated final class LightDrawing {
         guard glow.contains(where: { $0.w > 0 }), keys.size.width > 0 else { return }
         let smallest = keys.keys.map(\.frame.height).min() ?? 50
         var board = Board(
-            size: SIMD2(Float(keys.size.width), Float(keys.size.height)), scale: Float(Double(texture.width) / keys.size.width),
+            size: SIMD2(Float(keys.size.width), Float(keys.size.height)), scale: Float(Double(texture.width) / keys.size.width), cut: Float(keys.shape.cut),
             inset: SIMD4(Float(keys.shape.side), Float(keys.shape.top), Float(keys.shape.bottom), Float(Look.printLift)),
             printSize: SIMD2(Float(Self.printSize.width), Float(Self.printSize.height)), isDark: keys.isDark ? 1 : 0,
             // Ring: a wide soft haze on the plate, as in the reference, so the band reads as light moving under the keys.

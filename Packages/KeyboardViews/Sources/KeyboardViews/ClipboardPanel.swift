@@ -62,7 +62,7 @@ final class ClipboardPanel: UIView, UICollectionViewDataSource, UICollectionView
         list.frame = bounds
         nothing.frame = bounds.insetBy(dx: 24, dy: 0)
         nothing.font = .systemFont(ofSize: 16)
-        nothing.textColor = theme.letters.legend.ui.withAlphaComponent(0.6)
+        nothing.textColor = Theme.ink(on: theme.plate, usual: theme.letters.legend).ui.withAlphaComponent(0.7)
         var found: [ClipboardHistory.Item] = []
         switch clips {
         case .isOff: nothing.text = String(localized: "Clipboard history is off. You can switch it on in the Firefly app.")

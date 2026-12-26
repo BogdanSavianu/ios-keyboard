@@ -34,7 +34,8 @@ final class ChoicesView {
         let whole = frames.dropFirst().reduce(frames[0]) { $0.union($1) }.insetBy(dx: -4, dy: -4)
         layer.frame = whole.offsetBy(dx: 0, dy: top)
         layer.cornerRadius = metrics.cornerRadius + 3
-        layer.backgroundColor = theme.letters.cap.mixed(with: .white, 0.1).cg
+        let ground = theme.letters.cap.mixed(with: .white, 0.1)
+        layer.backgroundColor = ground.cg
         layer.shadowPath = UIBezierPath(roundedRect: layer.bounds, cornerRadius: layer.cornerRadius).cgPath
         while texts.count < choices.options.count {
             let text = CATextLayer()
@@ -49,7 +50,7 @@ final class ChoicesView {
             guard !text.isHidden else { continue }
             let frame = frames[place].offsetBy(dx: -whole.minX, dy: -whole.minY)
             let isPicked = place == choices.selected
-            let ink = isPicked ? accent.legend : theme.sides.legend
+            let ink = isPicked ? accent.legend : Theme.ink(on: ground, usual: theme.sides.legend)
             switch choices.options[place] {
             case .letter(let letter): write(letter, letter.count > 1 ? metrics.labelSize : metrics.letterSize, ink, in: frame, on: text, scale)
             case .phrase(let phrase): write(phrase, metrics.labelSize - 1, ink, in: frame.insetBy(dx: 8, dy: 0), on: text, scale)

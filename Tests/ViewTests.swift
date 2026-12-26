@@ -59,7 +59,7 @@ import UIKit
         view.frame = CGRect(x: 0, y: 0, width: width, height: 280)
         window.rootViewController!.view.addSubview(view)
         view.layoutIfNeeded()
-        view.frame.size.height = view.barHeight + view.board.metrics.keysHeight
+        view.frame.size.height = view.wholeHeight
         view.layoutIfNeeded()
         view.board.sync(InputTraits(autocapitalization: .none))
         if words { view.board.use(lists.corrector()) }
@@ -68,7 +68,7 @@ import UIKit
 
     static func middle(_ name: String, in view: KeyboardView) -> CGPoint {
         let frame = view.board.grid.rows.joined().first { Theme.name(of: $0.key) == name }!.frame
-        return CGPoint(x: frame.midX, y: view.barHeight + frame.midY)
+        return CGPoint(x: frame.midX, y: view.keysTop + frame.midY)
     }
 
     static func tap(_ name: String, in view: KeyboardView) {
@@ -93,7 +93,7 @@ import UIKit
     }
 
     @Test(arguments: PressEffect.allCases.filter { $0 != .off }) func theLightComesWithTheTouch(_ effect: PressEffect) {
-        let (_, view) = Self.show(Field(), width: 452) { $0.light.press = effect }
+        let (_, view) = Self.show(Field(), width: 452) { $0.style.light.press = effect }
         let finger = Finger()
         finger.at = Self.middle("g", in: view)
         view.touchesBegan([finger], with: nil)
@@ -106,7 +106,7 @@ import UIKit
     /// What the light is drawn on takes 12 MB on a phone: it is there only while something glows.
     @Test func theLightTakesMemoryOnlyWhileItShines() async throws {
         // Without its window the view is on no screen, and nothing is drawn.
-        let (window, view) = Self.show(Field(), width: 452) { ($0.light.press, $0.light.background) = (.ring, .off) }
+        let (window, view) = Self.show(Field(), width: 452) { ($0.style.light.press, $0.style.light.background) = (.ring, .off) }
         defer { window.isHidden = true }
         view.come()
         #expect(!view.lightHasCanvas)
@@ -123,7 +123,7 @@ import UIKit
         #expect(!view.lightHasCanvas)
 
         // A background shines without a key, also at rest.
-        let (_, other) = Self.show(Field(), width: 452) { ($0.light.press, $0.light.background) = (.ring, .wave) }
+        let (_, other) = Self.show(Field(), width: 452) { ($0.style.light.press, $0.style.light.background) = (.ring, .wave) }
         other.come()
         #expect(other.lightHasCanvas)
     }
@@ -153,7 +153,7 @@ import UIKit
     func fastTypingStaysSmooth(width: Double, press: PressEffect, background: BackgroundEffect, words: Bool) async throws {
         let field = Field()
         let (window, view) = Self.show(field, width: width, words: words) {
-            ($0.light.press, $0.light.background) = (press, background)
+            ($0.style.light.press, $0.style.light.background) = (press, background)
         }
         // As on the phone, where it was built: it reads each sentence again after every word.
         let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../build/model/sentence.model")
@@ -281,7 +281,7 @@ import UIKit
             #expect(view.hitTest(CGPoint(x: slot.frame.midX, y: view.barHeight / 2), with: nil) === view.bar)
             #expect(view.hitTest(CGPoint(x: slot.frame.midX, y: view.barHeight - edge), with: nil) === view)
         }
-        view.bar.show([], theme: .standard(dark: true, accents: false), metrics: view.board.metrics)
+        view.bar.show([], theme: Theme(.night), metrics: view.board.metrics)
         #expect(view.hitTest(CGPoint(x: view.bounds.midX, y: view.barHeight / 2), with: nil) === view)
         window.isHidden = true
     }
@@ -397,11 +397,11 @@ import UIKit
         let field = Field()
         let (window, view) = Self.show(field, width: 452)
         defer { window.isHidden = true }
-        let height = view.barHeight + view.board.metrics.keysHeight
+        let height = view.wholeHeight
         view.board.showsEmoji = true
         view.board.searchEmoji(true)
         view.layoutIfNeeded()
-        #expect(view.barHeight + view.board.metrics.keysHeight == height)
+        #expect(view.wholeHeight == height)
         var times: [Double] = []
         let bar = try #require(view.subviews.compactMap { $0 as? EmojiSearchBar }.first)
         var drawn: [Double] = []

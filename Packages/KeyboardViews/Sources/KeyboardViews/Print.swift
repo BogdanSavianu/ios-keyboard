@@ -13,6 +13,7 @@ nonisolated struct Print: Hashable, Sendable {
     var corner: String?
     /// The number that a top letter also has, in its upper right corner.
     var small: Small?
+    var lettering = Lettering.rounded
 
     struct Small: Hashable, Sendable {
         var text: String
@@ -30,20 +31,23 @@ nonisolated struct Print: Hashable, Sendable {
     }
 
     /// - Parameter top: the size of the key's flat top.
-    init(_ face: KeyFace, letterSize: Double, labelSize: Double, top: CGSize) {
-        (content, corner) = (face.content, face.corner)
+    init(_ face: KeyFace, letterSize: Double, labelSize: Double, top: CGSize, style: Style) {
+        (content, corner, lettering) = (face.content, face.corner, style.lettering)
+        if style.isCapital, case .letter(let letter) = content { content = .letter(letter.uppercased()) }
         (self.letterSize, self.labelSize, self.width) = (letterSize, labelSize, top.width)
         small = face.hint.map {
             // Clear of the widest capital.
             let size = max(labelSize * 0.56, 9)
-            return Small(text: $0, size: size, at: CGPoint(x: top.width / 2 - size * 0.45, y: size * 0.62 - top.height / 2))
+            // A round top has no corner: there it is over the letter.
+            let isRound = style.form == .circle
+            return Small(text: $0, size: size, at: CGPoint(x: isRound ? 0 : top.width / 2 - size * 0.45, y: size * (isRound ? 0.72 : 0.62) - top.height / 2))
         }
     }
 
     func image(_ color: UIColor) -> UIImage? {
         if let corner {
             // Never wider than the light's room for it.
-            return Self.text(corner, size: labelSize * 0.56, color: color, width: min(width - 16, 60), weight: .bold, apart: 1.4)
+            return text(corner, size: labelSize * 0.56, color: color, width: min(width - 16, 60), weight: .bold, apart: 1.4)
         }
         switch content {
         case .none: return nil
@@ -53,14 +57,14 @@ nonisolated struct Print: Hashable, Sendable {
             let traits = UITraitCollection(userInterfaceStyle: .light)
             return UIImage(systemName: name, compatibleWith: traits)?
                 .applyingSymbolConfiguration(size.applying(UIImage.SymbolConfiguration(paletteColors: [color])))
-        case .letter(let text): return Self.text(text, size: letterSize, color: color, width: width - 4)
-        case .text(let text): return Self.text(text, size: labelSize, color: color, width: width - 6)
-        case .smallText(let text): return Self.text(text, size: labelSize - 1, color: color, width: width - 6)
+        case .letter(let letter): return text(letter, size: letterSize, color: color, width: width - 4)
+        case .text(let label): return text(label, size: labelSize, color: color, width: width - 6)
+        case .smallText(let label): return text(label, size: labelSize - 1, color: color, width: width - 6)
         }
     }
 
     func smallImage(_ color: UIColor) -> UIImage? {
-        small.map { Self.text($0.text, size: $0.size, color: color, width: width, weight: .semibold) }
+        small.map { text($0.text, size: $0.size, color: color, width: width, weight: .semibold) }
     }
 
     /// Drawn in the middle of `room`, in the current context.
@@ -75,7 +79,7 @@ nonisolated struct Print: Hashable, Sendable {
 
     /// How much lower a letter is that has a number above it.
     private static let lower = 2.5
-    /// How strong the small number is beside the letter.
+    /// How strong the number is beside the letter.
     static let smallAlpha = 0.55
 
     /// Where its middle is, seen from the middle of a key's flat top of this size.
@@ -85,19 +89,27 @@ nonisolated struct Print: Hashable, Sendable {
         return CGPoint(x: (top.width - size.width) / 2 - 7, y: (top.height - size.height) / 2 - 3)
     }
 
-    static func font(_ size: Double, weight: UIFont.Weight = .medium) -> UIFont {
+    static func font(_ size: Double, weight: UIFont.Weight = .medium, _ lettering: Lettering = .rounded) -> UIFont {
         let font = UIFont.systemFont(ofSize: size, weight: weight)
-        return font.fontDescriptor.withDesign(.rounded).map { UIFont(descriptor: $0, size: size) } ?? font
+        let design: UIFontDescriptor.SystemDesign =
+            switch lettering {
+            case .rounded: .rounded
+            case .plain: .default
+            case .typewriter: .serif
+            }
+        // It comes with iOS, as the others do.
+        if lettering == .typewriter, let typed = UIFont(name: weight == .medium ? "AmericanTypewriter" : "AmericanTypewriter-Semibold", size: size) { return typed }
+        return font.fontDescriptor.withDesign(design).map { UIFont(descriptor: $0, size: size) } ?? font
     }
 
-    private static func text(
+    private func text(
         _ text: String, size: Double, color: UIColor, width: Double, weight: UIFont.Weight = .medium, apart: Double = 0
     ) -> UIImage {
         let string = text as NSString
-        var font = font(size, weight: weight)
+        var font = Self.font(size, weight: weight, lettering)
         var bounds = string.size(withAttributes: [.font: font, .kern: apart])
         if bounds.width > width {
-            font = Self.font(max(size * width / bounds.width, min(size, 9) * (apart > 0 ? 0.6 : 1)), weight: weight)
+            font = Self.font(max(size * width / bounds.width, min(size, 9) * (apart > 0 ? 0.6 : 1)), weight: weight, lettering)
             bounds = string.size(withAttributes: [.font: font, .kern: apart])
         }
         let format = UIGraphicsImageRendererFormat.preferred()

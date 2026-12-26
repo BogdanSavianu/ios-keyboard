@@ -1,0 +1,67 @@
+/// The looks that come with the keyboard. Three are built after real ones: their colors and shapes, none of their names or marks.
+extension Style {
+    public static let made = [night, day, taffy, gelato, confetti, typewriter]
+
+    /// Without a case the keys lie on what iOS draws behind a keyboard. These two are what the keyboard had before there were others.
+    public static let night = Style("night", "Night", letters: (0x222128, 0xE2E1E6), sides: (0x222128, 0xE2E1E6)) {
+        $0.material = .clearEdges
+    }
+
+    public static let day = Style("day", "Day", letters: (0xFFFFFF, 0x1D1F22), sides: (0xF1F2F5, 0x1D1F22)) {
+        ($0.material, $0.isNight) = (.clearEdges, false)
+    }
+
+    /// Peach, coral, plum and deep blue in steps, in a case cut from many layers.
+    static let taffy = Style("taffy", "Taffy", letters: (0xF2B277, 0x16324A), sides: (0xF2B277, 0x16324A), .round, .sunset) {
+        let (peach, coral, plum, blue) = (Tint(0xF2B277), Tint(0xDE5C76), Tint(0xB94D93), Tint(0x12405F))
+        $0.paint = Paint([peach, peach, peach, peach, coral, coral, plum, blue, blue, blue, blue], slant: 0.1, isSmooth: false)
+        var housing = Housing(Tint(0xEC6C83), .layers)
+        (housing.hasScrews, housing.smiles) = (true, true)
+        ($0.housing, $0.plate, $0.isCapital) = (housing, Tint(0x35131F), true)
+        $0.color("space", 0x12405F, 0xFFFFFF)
+    }
+
+    /// A pastel rainbow over a white case, pink in the lower left and blue in the upper right.
+    static let gelato = Style("gelato", "Gelato", letters: (0xF6E27F, 0x34303B), sides: (0xF6E27F, 0x34303B), .sculpted, .spectrum) {
+        $0.paint = Paint([0xF492C0, 0xF78F92, 0xFBB077, 0xF8DF7C, 0xC4E68F, 0x97E0C4, 0x86CDEB].map { Tint($0) }, slant: -0.35)
+        ($0.housing, $0.plate, $0.isCapital) = (Housing(Tint(0xF6F6F8)), Tint(0xDFDCE4), true)
+        $0.lettering = .plain
+    }
+
+    /// Warm white keys in a lilac case, with a light along its edge, and every key that isn't a letter in a color of its own.
+    static let confetti = Style("confetti", "Confetti", letters: (0xEFECE6, 0x464353), sides: (0xEFECE6, 0x464353), .round, .spectrum) {
+        var housing = Housing(Tint(0x9B8AB8), .metal)
+        housing.strip = [0xFF4D5E, 0xFF9A4D, 0xE9F07A, 0x6FE0B0, 0x62B8FF, 0xB07BFF, 0xFF6FCB].map { Tint($0) }
+        ($0.housing, $0.plate, $0.isCapital) = (housing, Tint(0x4C4163), true)
+        $0.lettering = .plain
+        $0.color("shift", 0xF6D55C, 0x4A3B08)
+        $0.color("layer", 0xF7A15E, 0x4A2508)
+        $0.color("symbols", 0xF7A15E, 0x4A2508)
+        $0.color("globe", 0xA98ADF, 0x24133F)
+        $0.color("emoji", 0x7DCBEE, 0x0D3347)
+        $0.color("return", 0xA3EBC1, 0x0E3D26)
+        $0.color("delete", 0xE5606C, 0xFFFFFF)
+    }
+
+    static let typewriter = Style("typewriter", "Typewriter", letters: (0x1B1B1C, 0xF3EAD6), sides: (0x1B1B1C, 0xF3EAD6), .circle, .ember) {
+        ($0.housing, $0.plate, $0.isCapital) = (Housing(Tint(0x6B4427), .wood), Tint(0x1A0F09), true)
+        $0.lettering = .typewriter
+        $0.color("return", 0x8E2A22, 0xF7E9D2)
+    }
+
+    private init(
+        _ id: String, _ name: String, letters: (UInt32, UInt32), sides: (UInt32, UInt32), _ form: KeyForm = .flat, _ palette: Palette? = nil,
+        _ more: (inout Style) -> Void
+    ) {
+        self.init(
+            id: id, name: name, letters: KeyColors(cap: Tint(letters.0), legend: Tint(letters.1)),
+            sides: KeyColors(cap: Tint(sides.0), legend: Tint(sides.1)))
+        self.form = form
+        if let palette { (light.press, light.palette) = (.ring, palette) }
+        more(&self)
+    }
+
+    private mutating func color(_ key: String, _ cap: UInt32, _ legend: UInt32) {
+        keys[key] = KeyColors(cap: Tint(cap), legend: Tint(legend))
+    }
+}

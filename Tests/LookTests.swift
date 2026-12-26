@@ -22,24 +22,24 @@ extension ViewTests {
 
         @Test(.enabled(if: folder != nil)) func draw() throws {
             let folder = try #require(Self.folder)
-            func light(_ settings: inout Settings) { settings.appearance = .light }
-            func dark(_ settings: inout Settings) { settings.appearance = .dark }
+            func light(_ settings: inout Settings) { settings.wear("day") }
+            func dark(_ settings: inout Settings) { settings.wear("night") }
             let moments = [0.008, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.4]
             let looks = [
                 Look(name: "dark", moments: moments, change: dark), Look(name: "light", moments: moments, change: light),
-                Look(name: "ring-dark", moments: moments) { dark(&$0); $0.light.press = .ring; $0.spaceText = "Hello" },
-                Look(name: "ring-dark-cool", moments: moments) { dark(&$0); $0.light.press = .ring; $0.light.palette = .cool },
-                Look(name: "ring-light-cool", moments: moments) { light(&$0); $0.light.press = .ring; $0.light.palette = .cool },
-                Look(name: "ring-light", moments: moments) { light(&$0); $0.light.press = .ring; $0.spaceText = "Hello" },
+                Look(name: "ring-dark", moments: moments) { dark(&$0); $0.style.light.press = .ring; $0.spaceText = "Hello" },
+                Look(name: "ring-dark-cool", moments: moments) { dark(&$0); $0.style.light.press = .ring; $0.style.light.palette = .cool },
+                Look(name: "ring-light-cool", moments: moments) { light(&$0); $0.style.light.press = .ring; $0.style.light.palette = .cool },
+                Look(name: "ring-light", moments: moments) { light(&$0); $0.style.light.press = .ring; $0.spaceText = "Hello" },
                 Look(name: "ring-light-accents", moments: moments) {
-                    light(&$0); $0.light.press = .ring; $0.accentKeys = true; $0.spaceText = "mechanical"
+                    light(&$0); $0.style.light.press = .ring; $0.accents(); $0.spaceText = "mechanical"
                 },
                 Look(name: "open", width: 669, change: dark), Look(name: "turned", width: 801, change: dark),
                 Look(name: "turned-light", width: 801, change: light),
-                Look(name: "dark-solid") { dark(&$0); $0.material = .solid }, Look(name: "light-solid") { light(&$0); $0.material = .solid },
-                Look(name: "dark-clear") { dark(&$0); $0.material = .clear }, Look(name: "light-clear") { light(&$0); $0.material = .clear },
-                Look(name: "dark-accents") { dark(&$0); $0.accentKeys = true }, Look(name: "light-accents") { light(&$0); $0.accentKeys = true },
-                Look(name: "dark-wave") { dark(&$0); $0.light.background = .wave }, Look(name: "light-wave") { light(&$0); $0.light.background = .wave },
+                Look(name: "dark-solid") { dark(&$0); $0.style.material = .solid }, Look(name: "light-solid") { light(&$0); $0.style.material = .solid },
+                Look(name: "dark-clear") { dark(&$0); $0.style.material = .clear }, Look(name: "light-clear") { light(&$0); $0.style.material = .clear },
+                Look(name: "dark-accents") { dark(&$0); $0.accents() }, Look(name: "light-accents") { light(&$0); $0.accents() },
+                Look(name: "dark-wave") { dark(&$0); $0.style.light.background = .wave }, Look(name: "light-wave") { light(&$0); $0.style.light.background = .wave },
             ]
             for look in looks {
                 var settings = Settings()
@@ -70,25 +70,77 @@ extension ViewTests {
             }
         }
 
+        /// Every look, at rest and with a key pressed: Tools/look <simulator id> <folder> drawStyles.
+        @Test(.enabled(if: folder != nil)) func drawStyles() throws {
+            let folder = try #require(Self.folder)
+            let wanted = ProcessInfo.processInfo.environment["LOOK_STYLES"]?.split(separator: ",").map(String.init)
+            for style in Style.made where wanted?.contains(style.id) ?? true {
+                for (name, width) in [("folded", 452.0), ("open", 669), ("turned", 801)] {
+                    var settings = Settings()
+                    settings.capitalizes = false
+                    settings.wear(style.id)
+                    let view = KeyboardView(document: Nowhere(), settings: settings)
+                    view.overrideUserInterfaceStyle = style.id == "day" ? .light : .dark
+                    view.frame = CGRect(x: 0, y: 0, width: width, height: 200)
+                    view.layoutIfNeeded()
+                    view.fitItsKeys()
+                    var pictures = [view.picture(scale: 2)]
+                    if name == "folded" { pictures += [view.picture(pressed: ["g"], age: 0.13, scale: 2)] }
+                    for (place, picture) in pictures.enumerated() {
+                        try #require(picture?.pngData()).write(to: URL(filePath: "\(folder)/style-\(style.id)-\(name)-\(place).png"))
+                    }
+                }
+            }
+        }
+
+        /// How long a look takes to be drawn when the keyboard opens, and when another one takes its place: every key anew.
+        @Test func anotherLookOpensAtOnce() {
+            var report: [String] = []
+            for (style, next) in zip(Style.made, Style.made.dropFirst() + Style.made.prefix(1)) {
+                var settings = Settings()
+                settings.wear(style.id)
+                var times: [Double] = []
+                for _ in 0..<3 {
+                    let view = KeyboardView(document: Nowhere(), settings: settings)
+                    view.frame = CGRect(x: 0, y: 0, width: 452, height: 330)
+                    var start = CACurrentMediaTime()
+                    view.layoutIfNeeded()
+                    times.append(CACurrentMediaTime() - start)
+                    var other = settings
+                    other.wear(next.id)
+                    start = CACurrentMediaTime()
+                    view.board.settings = other
+                    view.setNeedsLayout()
+                    view.layoutIfNeeded()
+                    times.append(CACurrentMediaTime() - start)
+                }
+                let (first, change) = (min(times[0], times[2], times[4]), min(times[1], times[3], times[5]))
+                report.append("\(style.id): opens in \(Int(first * 1000)) ms, then \(next.id) in \(Int(change * 1000)) ms")
+                #expect(first < 0.15 && change < 0.15, "\(style.id)")
+            }
+            print("LOOKS " + report.joined(separator: "\nLOOKS "))
+        }
+
         /// The emoji, and the keys looking for one: Tools/look.
         @Test(.enabled(if: folder != nil)) func drawEmoji() throws {
             let folder = try #require(Self.folder)
-            for (name, width, height, appearance) in [
-                ("folded-dark", 452.0, 271.0, Settings.Appearance.dark), ("folded-light", 452, 271, .light), ("open-dark", 669, 285, .dark),
-                ("turned-light", 801, 251, .light),
+            for (name, width, height, look) in [
+                ("folded-dark", 452.0, 271.0, "night"), ("folded-light", 452, 271, "day"), ("open-dark", 669, 285, "night"),
+                ("turned-light", 801, 251, "day"), ("folded-taffy", 452, 285, "taffy"),
             ] {
                 var settings = Settings()
-                (settings.capitalizes, settings.appearance) = (false, appearance)
+                settings.capitalizes = false
+                settings.wear(look)
                 let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first!
                 let window = UIWindow(windowScene: scene)
-                window.overrideUserInterfaceStyle = appearance == .dark ? .dark : .light
+                window.overrideUserInterfaceStyle = look == "day" ? .light : .dark
                 window.rootViewController = UIViewController()
                 window.isHidden = false
                 let view = KeyboardView(document: Nowhere(), settings: settings)
                 view.frame = CGRect(x: 0, y: 0, width: width, height: height)
                 // About what iOS draws behind a keyboard.
                 let ground = UIView(frame: view.frame)
-                ground.backgroundColor = appearance == .dark ? UIColor(white: 0.13, alpha: 1) : UIColor(red: 0.85, green: 0.86, blue: 0.88, alpha: 1)
+                ground.backgroundColor = look != "day" ? UIColor(white: 0.13, alpha: 1) : UIColor(red: 0.85, green: 0.86, blue: 0.88, alpha: 1)
                 ground.addSubview(view)
                 window.rootViewController!.view.addSubview(ground)
                 view.offersStickers = true
@@ -117,12 +169,14 @@ extension ViewTests {
             let environment = ProcessInfo.processInfo.environment
             let (folder, rate) = (try #require(environment["FILM_DIR"]), Double(environment["FILM_RATE"] ?? "") ?? 60)
             var settings = Settings()
-            (settings.capitalizes, settings.appearance, settings.light.press) = (false, .dark, .ring)
-            settings.light.palette = environment["FILM_COLORS"].flatMap(Palette.init) ?? .spectrum
+            settings.capitalizes = false
+            settings.wear(environment["FILM_LOOK"] ?? "night")
+            settings.style.light.press = .ring
+            settings.style.light.palette = environment["FILM_COLORS"].flatMap(Palette.init) ?? .spectrum
             let view = KeyboardView(document: Nowhere(), settings: settings)
             view.frame = CGRect(x: 0, y: 0, width: 452, height: 200)
             view.layoutIfNeeded()
-            view.frame.size.height = view.barHeight + view.board.metrics.keysHeight
+            view.frame.size.height = view.wholeHeight
             for step in 0..<Int(rate * 0.95) {
                 let data = try #require(view.picture(pressed: ["i"], age: Double(step) / rate, phase: 0.62, scale: 2)?.pngData())
                 try data.write(to: URL(filePath: "\(folder)/\(String(format: "%03d", step)).png"))
@@ -132,14 +186,16 @@ extension ViewTests {
         /// The contrast test in the model works with numbers; this looks at the drawn letter and the key around it, in the brightest
         /// moment of a press.
         @Test(arguments: Settings.Material.allCases) func aLitLetterIsReadable(_ material: Settings.Material) throws {
-            for appearance in [Settings.Appearance.dark, .light] {
+            for appearance in ["night", "day"] {
                 var settings = Settings()
-                (settings.capitalizes, settings.appearance, settings.material, settings.light.strength) = (false, appearance, material, 1)
+                settings.capitalizes = false
+                settings.wear(appearance)
+                (settings.style.material, settings.style.light.strength) = (material, 1)
                 // Ripple on the key pressed, and the ring on the key beside it, in four parts of the wheel.
                 let moments = [(PressEffect.ripple, "h", 0.0, 0.0)] + [0, 0.25, 0.5, 0.75].map { (PressEffect.ring, "g", 0.085, $0) }
                 for (palette, moment) in Palette.allCases.flatMap({ palette in moments.map { (palette, $0) } }) {
                     let (press, pressed, age, phase) = moment
-                    (settings.light.palette, settings.light.press) = (palette, press)
+                    (settings.style.light.palette, settings.style.light.press) = (palette, press)
                     let view = KeyboardView(document: Nowhere(), settings: settings)
                     view.allowsBar = false
                     view.frame = CGRect(x: 0, y: 0, width: 452, height: 224)
@@ -148,7 +204,7 @@ extension ViewTests {
                     // The top of the key: its middle has the letter, its corners do not.
                     let print = Self.luminances(picture, CGRect(x: key.midX - 7, y: key.midY - 12, width: 14, height: 20), scale: 2)
                     let cap = Self.luminances(picture, CGRect(x: key.x + 6, y: key.y + 6, width: 5, height: 8), scale: 2)
-                    let isDark = appearance == .dark
+                    let isDark = appearance == "night"
                     let letter = isDark ? print[print.count * 97 / 100] : print[print.count * 3 / 100]
                     let around = cap[cap.count / 2]
                     let contrast = (max(letter, around) + 0.05) / (min(letter, around) + 0.05)
@@ -159,9 +215,11 @@ extension ViewTests {
 
         /// The suggestions are above the plate the keys stand on, and no light falls on them.
         @Test(arguments: PressEffect.allCases.filter { $0 != .off }) func noLightAboveThePlate(_ press: PressEffect) throws {
-            for appearance in [Settings.Appearance.dark, .light] {
+            for appearance in ["night", "day"] {
                 var settings = Settings()
-                (settings.capitalizes, settings.appearance, settings.light.press, settings.light.strength) = (false, appearance, press, 1)
+                settings.capitalizes = false
+                settings.wear(appearance)
+                (settings.style.light.press, settings.style.light.strength) = (press, 1)
                 let view = KeyboardView(document: Nowhere(), settings: settings)
                 view.frame = CGRect(x: 0, y: 0, width: 452, height: 280)
                 view.layoutIfNeeded()
@@ -180,7 +238,9 @@ extension ViewTests {
         /// A key gets smaller while it is held, and what is under its edge shows: shadow, not a light line.
         @Test(arguments: Settings.Material.allCases) func aHeldSpaceBarHasNoRim(_ material: Settings.Material) throws {
             var settings = Settings()
-            (settings.appearance, settings.material, settings.light.press, settings.accentKeys) = (.light, material, .off, true)
+            settings.wear("day")
+            settings.accents()
+            (settings.style.material, settings.style.light.press) = (material, .off)
             let view = KeyboardView(document: Nowhere(), settings: settings)
             view.allowsBar = false
             view.frame = CGRect(x: 0, y: 0, width: 452, height: 224)
@@ -228,7 +288,26 @@ extension ViewTests {
 extension KeyboardView {
     /// As high as its keys are, which nobody asks for in a test.
     fileprivate func fitItsKeys() {
-        frame.size.height = barHeight + board.metrics.keysHeight
+        frame.size.height = wholeHeight
         layoutIfNeeded()
+    }
+}
+
+extension Settings {
+    /// This look in the dark and in the light.
+    mutating func wear(_ id: String) { (look, lightLook) = (id, nil) }
+
+    /// The look that is worn, to change it.
+    var style: Style {
+        get { style(dark: true) }
+        set { keep(newValue) }
+    }
+
+    /// Space, return and 123 in colors of their own.
+    mutating func accents() {
+        style.keys = [
+            "space": KeyColors(cap: Tint(0xF3BB5C), legend: Tint(0x3A2A08)), "return": KeyColors(cap: Tint(0xE85C4A), legend: .white),
+            "layer": KeyColors(cap: Tint(0x17907A), legend: .white),
+        ]
     }
 }

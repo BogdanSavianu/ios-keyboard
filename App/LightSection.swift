@@ -3,35 +3,35 @@ import KeyboardViews
 import SwiftUI
 
 struct LightSection: View {
-    @Binding var settings: Settings
+    @Binding var light: LightSettings
 
     var body: some View {
         Section("Light") {
-            Picker("When you press", selection: $settings.light.press) {
+            Picker("When you press", selection: $light.press) {
                 ForEach(PressEffect.allCases, id: \.self) { Text($0.title) }
             }
-            Picker("Background", selection: $settings.light.background) {
+            Picker("Background", selection: $light.background) {
                 ForEach(BackgroundEffect.allCases, id: \.self) { Text($0.title) }
             }
-            if !settings.light.isOff || settings.light.strength == 0 {
-                Picker("Colors", selection: $settings.light.palette) {
+            if !light.isOff || light.strength == 0 {
+                Picker("Colors", selection: $light.palette) {
                     ForEach(Palette.allCases, id: \.self) { Text($0.title) }
                 }
-                if settings.light.palette == .custom {
+                if light.palette == .custom {
                     ColorPicker("My color", selection: color, supportsOpacity: false)
                 }
-                LabeledSlider(title: "Strength", value: $settings.light.strength)
-                LabeledSlider(title: "Speed", value: $settings.light.speed)
+                LabeledSlider(title: "Strength", value: $light.strength)
+                LabeledSlider(title: "Speed", value: $light.speed)
             }
         }
     }
 
     private var color: Binding<Color> {
         Binding {
-            let color = settings.light.color
+            let color = light.color
             return Color(red: color.red, green: color.green, blue: color.blue)
         } set: {
-            settings.light.color = UIColor($0).tint
+            light.color = UIColor($0).tint
         }
     }
 }

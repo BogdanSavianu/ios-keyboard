@@ -9,16 +9,19 @@ struct Cap: Hashable {
     var isDimmed: Bool
     var colors: KeyColors
     var opacity: Double
-    /// What see-through keys lie on, when it isn't what iOS draws there.
-    var ground: Tint?
+    var form: KeyForm
     var shape: Look.Shape
     var isDark: Bool
     var radius: Double
+    /// Pressed into the cap, as on the space bar of a keyboard that is happy to see you.
+    var smiles = false
 
     /// The key without its print: the same for most letters.
     fileprivate var blank: Cap {
         var blank = self
-        (blank.print, blank.isDimmed, blank.colors.legend) = (.none, false, colors.cap)
+        (blank.print, blank.isDimmed) = (.none, false)
+        // The ring around a round key is of the print's color.
+        if form != .circle { blank.colors.legend = colors.cap }
         return blank
     }
 
@@ -122,7 +125,8 @@ struct Caps {
                 !isWhite
                 ? [(colors.cap.mixed(with: .black, deep * 0.45), 0), (colors.cap.mixed(with: .black, deep * 0.64), foot), (colors.cap.mixed(with: .black, deep), 1)]
                 : [(colors.cap.mixed(with: Self.shade, 0.16), 0), (colors.cap.mixed(with: Self.shade, 0.26), foot), (colors.cap.mixed(with: Self.shade, 0.62), 1)]
-            let top = UIBezierPath(roundedRect: face, cornerRadius: max(cap.radius - shape.side * 0.8, 2))
+            let top = UIBezierPath(roundedRect: face, cornerRadius: shape.radius(in: cap.radius))
+            if cap.form != .flat { return drawReal(cap, in: context) }
             if isWhite, cap.opacity == 1 {
                 // White keys: a light base with a sharp darker edge and a lip at the foot, and a flat, nearly white top.
                 let outline = UIBezierPath(roundedRect: bounds, cornerRadius: cap.radius)
@@ -158,7 +162,7 @@ struct Caps {
                     : [(colors.cap.mixed(with: .white, 0.4), 0), (colors.cap.mixed(with: Self.shade, 0.06), 1)], alpha: cap.opacity)
             // The room's light on the upper edge.
             context.saveGState()
-            let edge = UIBezierPath(roundedRect: face.insetBy(dx: 0.3, dy: 0.3), cornerRadius: max(cap.radius - shape.side * 0.8, 2))
+            let edge = UIBezierPath(roundedRect: face.insetBy(dx: 0.3, dy: 0.3), cornerRadius: shape.radius(in: cap.radius))
             context.addPath(edge.cgPath)
             context.setLineWidth(0.6)
             context.replacePathWithStrokedPath()
@@ -169,10 +173,6 @@ struct Caps {
                     gradient, start: CGPoint(x: 0, y: face.minY), end: CGPoint(x: 0, y: face.minY + cap.radius), options: [])
             }
             context.restoreGState()
-            if let ground = cap.ground {
-                ground.ui.setFill()
-                UIBezierPath(roundedRect: bounds, cornerRadius: cap.radius).fill(with: .destinationOver, alpha: 1)
-            }
         }.cgImage
     }
 
@@ -191,48 +191,144 @@ struct Caps {
         context.restoreGState()
     }
 
-    /// The plate the keys stand on, a little larger than they reach. The light ends where it does.
-    static func plate(under frames: [CGRect], in size: CGSize) -> CGRect? {
-        guard let first = frames.first else { return nil }
-        return frames.reduce(first) { $0.union($1) }.inset(by: UIEdgeInsets(top: -6, left: -4, bottom: -6, right: -4))
-            .intersection(CGRect(origin: .zero, size: size))
+    // MARK: Keys as real ones are
+
+    /// A cap with four sides around a hollow top, seen from above and a little from the front, with the light from above.
+    private func drawReal(_ cap: Cap, in context: CGContext) {
+        let bounds = CGRect(origin: .zero, size: cap.size)
+        let (color, face, shape) = (cap.colors.cap, cap.face, cap.shape)
+        let outline = UIBezierPath(roundedRect: bounds, cornerRadius: cap.radius)
+        let top = UIBezierPath(roundedRect: face, cornerRadius: shape.radius(in: cap.radius))
+        // Dark plastic shows its shape by what shines on it, light plastic by what is in the shade. A shade of a color keeps its hue.
+        let isDark = color.luminance < 0.12
+        func shade(_ amount: Double) -> Tint { color.mixed(with: color.mixed(with: .black, 0.78), amount) }
+        func bright(_ amount: Double) -> Tint { color.mixed(with: .white, amount) }
+        if cap.form == .circle {
+            // A glass top in a metal ring of the print's color.
+            let metal = cap.colors.legend
+            fill(context, outline, [(metal, 0), (metal.mixed(with: .black, 0.3), 0.45), (metal.mixed(with: .black, 0.62), 1)], alpha: 1)
+            let inner = UIBezierPath(roundedRect: face.insetBy(dx: -0.8, dy: -0.8), cornerRadius: face.height / 2 + 0.8)
+            fill(context, inner, [(metal.mixed(with: .black, 0.75), 0), (metal.mixed(with: .black, 0.35), 1)], alpha: 1)
+            fill(context, top, [(bright(isDark ? 0.16 : 0.3), 0), (color, 0.55), (shade(0.25), 1)], alpha: 1)
+            // What the window leaves on the glass.
+            context.saveGState()
+            top.addClip()
+            let gleam = CGRect(x: face.minX + face.height * 0.14, y: face.minY + 1.2, width: face.width - face.height * 0.28, height: face.height * 0.4)
+            gradient(context, [(1, isDark ? 0.2 : 0.55), (1, 0)], in: UIBezierPath(roundedRect: gleam, cornerRadius: gleam.height / 2))
+            context.restoreGState()
+            return
+        }
+        // The sides. Each is one plane, lit by where it looks; the corners between them are round.
+        context.saveGState()
+        outline.addClip()
+        context.setFillColor(shade(0.3).cg)
+        context.fill(bounds)
+        let (l, r, t, b) = (face.minX, face.maxX, face.minY, face.maxY)
+        func plane(_ points: [CGPoint], _ from: Tint, _ to: Tint, _ start: CGPoint, _ end: CGPoint) {
+            context.saveGState()
+            context.beginPath()
+            context.addLines(between: points)
+            context.closePath()
+            context.clip()
+            if let made = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB), colors: [from.cg, to.cg] as CFArray, locations: nil) {
+                context.drawLinearGradient(made, start: start, end: end, options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
+            }
+            context.restoreGState()
+        }
+        let (w, h) = (bounds.width, bounds.height)
+        let low = cap.form == .low
+        plane([.zero, CGPoint(x: w, y: 0), CGPoint(x: r, y: t), CGPoint(x: l, y: t)], bright(isDark ? 0.1 : 0.16), bright(isDark ? 0.16 : 0.3), .zero, CGPoint(x: 0, y: t))
+        plane([.zero, CGPoint(x: l, y: t), CGPoint(x: l, y: b), CGPoint(x: 0, y: h)], shade(low ? 0.14 : 0.2), shade(low ? 0.3 : 0.36), .zero, CGPoint(x: 0, y: h))
+        plane([CGPoint(x: w, y: 0), CGPoint(x: r, y: t), CGPoint(x: r, y: b), CGPoint(x: w, y: h)], shade(low ? 0.16 : 0.27), shade(low ? 0.34 : 0.46), .zero, CGPoint(x: 0, y: h))
+        plane([CGPoint(x: 0, y: h), CGPoint(x: l, y: b), CGPoint(x: r, y: b), CGPoint(x: w, y: h)], shade(low ? 0.24 : 0.3), shade(low ? 0.44 : 0.58), CGPoint(x: 0, y: b), CGPoint(x: 0, y: h))
+        // The front catches some light where it bends.
+        if !low { gradient(context, [(1, isDark ? 0.07 : 0.16), (1, 0)], in: UIBezierPath(rect: CGRect(x: l, y: b, width: r - l, height: (h - b) * 0.55))) }
+        context.restoreGState()
+
+        // The top, hollow for the finger: a trough, or a bowl.
+        context.saveGState()
+        context.setShadow(offset: CGSize(width: 0, height: 0.5), blur: 1.2, color: UIColor(white: 0, alpha: isDark ? 0.5 : 0.22).cgColor)
+        context.setFillColor(color.cg)
+        top.fill()
+        context.restoreGState()
+        context.saveGState()
+        top.addClip()
+        switch cap.form {
+        case .round:
+            let middle = CGPoint(x: face.midX, y: face.midY + face.height * 0.1)
+            let colors = [shade(isDark ? 0.2 : 0.1), color, bright(isDark ? 0.13 : 0.34)].map(\.cg)
+            // As wide as the key is, so that the space bar has the bowl of a long key.
+            context.translateBy(x: middle.x, y: middle.y)
+            context.scaleBy(x: face.width / face.height, y: 1)
+            if let made = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB), colors: colors as CFArray, locations: [0, 0.55, 1]) {
+                context.drawRadialGradient(
+                    made, startCenter: .zero, startRadius: 0, endCenter: .zero, endRadius: face.height * 0.74, options: .drawsAfterEndLocation)
+            }
+        case .low:
+            linear(context, [(bright(isDark ? 0.07 : 0.2), 0), (color, 0.5), (shade(isDark ? 0.14 : 0.05), 1)], from: CGPoint(x: 0, y: t), to: CGPoint(x: 0, y: b))
+        default:
+            let edge = min(face.width * 0.3, 11) / face.width
+            linear(
+                context, [(bright(isDark ? 0.14 : 0.34), 0), (shade(isDark ? 0.1 : 0.05), edge), (shade(isDark ? 0.14 : 0.07), 0.5), (color, 1 - edge), (bright(isDark ? 0.08 : 0.22), 1)],
+                from: CGPoint(x: l, y: 0), to: CGPoint(x: r, y: 0))
+            gradient(context, [(1, isDark ? 0.05 : 0.14), (1, 0)], in: UIBezierPath(rect: CGRect(x: l, y: t, width: face.width, height: face.height * 0.45)))
+        }
+        context.restoreGState()
+
+        // The room's light on the edge of the top, strongest at the upper one.
+        context.saveGState()
+        context.addPath(UIBezierPath(roundedRect: face.insetBy(dx: 0.35, dy: 0.35), cornerRadius: shape.radius(in: cap.radius)).cgPath)
+        context.setLineWidth(0.7)
+        context.replacePathWithStrokedPath()
+        context.clip()
+        gradient(context, [(1, isDark ? 0.3 : 0.75), (1, isDark ? 0.06 : 0.2)], in: UIBezierPath(rect: face))
+        context.restoreGState()
+        // And the end of the skirt, in the dark between the keys.
+        context.saveGState()
+        context.addPath(UIBezierPath(roundedRect: bounds.insetBy(dx: 0.3, dy: 0.3), cornerRadius: cap.radius).cgPath)
+        context.setLineWidth(0.6)
+        context.setStrokeColor(UIColor(white: 0, alpha: 0.22).cgColor)
+        context.strokePath()
+        context.restoreGState()
+        if cap.smiles { smile(context, at: CGPoint(x: face.midX, y: face.midY - 1), size: 30, on: color) }
     }
 
-    /// How much rounder the plate is than the keys, in points.
-    static let plateCorner = 6.0
+    /// Two eyes and a mouth, cut into the plastic: dark, with light on the lower rim.
+    private func smile(_ context: CGContext, at middle: CGPoint, size: Double, on color: Tint) {
+        let mouth = UIBezierPath()
+        mouth.move(to: CGPoint(x: middle.x - size / 2, y: middle.y + 1))
+        mouth.addQuadCurve(to: CGPoint(x: middle.x + size / 2, y: middle.y + 3), controlPoint: CGPoint(x: middle.x - 1, y: middle.y + size * 0.36))
+        (mouth.lineWidth, mouth.lineCapStyle) = (2.2, .round)
+        let eyes = UIBezierPath()
+        for (x, y) in [(-0.36, -5.5), (0.38, -4.0)] {
+            let eye = CGPoint(x: middle.x + size * x, y: middle.y + y)
+            eyes.append(UIBezierPath(ovalIn: CGRect(x: eye.x - 1.4, y: eye.y - 1.4, width: 2.8, height: 2.8)))
+        }
+        for (offset, tint, alpha) in [(0.8, color.mixed(with: .white, 0.5), 0.55), (0, color.mixed(with: .black, 0.62), 1)] {
+            context.saveGState()
+            context.translateBy(x: 0, y: offset)
+            tint.ui.withAlphaComponent(alpha).set()
+            mouth.stroke()
+            eyes.fill()
+            context.restoreGState()
+        }
+    }
 
-    /// The soft shadow all keys throw on what is under them. It has no edge of its own, so the keyboard has none either. It goes on
-    /// a little under each key, or a key held down, which is smaller, would have a light rim.
-    static func shadow(of frames: [CGRect], on plate: CGRect, size: CGSize, metrics: Metrics, isDark: Bool) -> CGImage? {
-        let format = UIGraphicsImageRendererFormat()
-        // Soft things need few dots.
-        format.scale = 2
-        format.opaque = false
-        format.preferredRange = .standard
-        return UIGraphicsImageRenderer(size: size, format: format).image { context in
-            let context = context.cgContext
-            // Light keys have an edge of their own, and need only a breath of shadow.
-            if !frames.isEmpty {
-                // Lighter than the board under white keys, nearly black under dark ones, where the light in the gaps shows best.
-                (isDark ? UIColor(red: 0x09 / 255, green: 0x08 / 255, blue: 0x0B / 255, alpha: 1)
-                    : UIColor(red: 0xE7 / 255, green: 0xE9 / 255, blue: 0xED / 255, alpha: 1)).setFill()
-                UIBezierPath(roundedRect: plate, cornerRadius: metrics.cornerRadius + plateCorner).fill()
-            }
-            let color = isDark ? UIColor(white: 0, alpha: 0.6) : UIColor(red: 0.36, green: 0.39, blue: 0.47, alpha: 0.12)
-            // Nothing under the keys themselves: see-through ones would turn darker.
-            let around = UIBezierPath(rect: CGRect(origin: .zero, size: size))
-            let shapes = UIBezierPath()
-            for frame in frames {
-                let radius = metrics.cornerRadius(of: frame.height)
-                around.append(UIBezierPath(roundedRect: frame.insetBy(dx: LightPlayer.sinking, dy: LightPlayer.sinking), cornerRadius: radius))
-                // The keys themselves are drawn out of sight, so that only their shadow is here.
-                shapes.append(UIBezierPath(roundedRect: frame.offsetBy(dx: size.width + 50, dy: 0), cornerRadius: radius))
-            }
-            around.usesEvenOddFillRule = true
-            around.addClip()
-            context.setShadow(offset: CGSize(width: -(size.width + 50), height: isDark ? 1.4 : 0.6), blur: isDark ? 3.6 : 1.2, color: color.cgColor)
-            color.withAlphaComponent(1).setFill()
-            shapes.fill()
-        }.cgImage
+    private func linear(_ context: CGContext, _ stops: [(tint: Tint, place: Double)], from: CGPoint, to: CGPoint) {
+        guard let made = CGGradient(
+            colorsSpace: CGColorSpace(name: CGColorSpace.sRGB), colors: stops.map(\.tint.cg) as CFArray, locations: stops.map { CGFloat($0.place) })
+        else { return }
+        context.drawLinearGradient(made, start: from, end: to, options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
+    }
+
+    /// White, or black, that fades from the top of a shape to its foot.
+    private func gradient(_ context: CGContext, _ stops: [(white: Double, alpha: Double)], in path: UIBezierPath) {
+        context.saveGState()
+        path.addClip()
+        let colors = stops.map { UIColor(white: $0.white, alpha: $0.alpha).cgColor }
+        if let made = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB), colors: colors as CFArray, locations: nil) {
+            context.drawLinearGradient(made, start: CGPoint(x: 0, y: path.bounds.minY), end: CGPoint(x: 0, y: path.bounds.maxY), options: [])
+        }
+        context.restoreGState()
     }
 }

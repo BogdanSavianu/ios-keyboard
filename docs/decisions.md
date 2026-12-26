@@ -306,3 +306,14 @@ With the last step of the training, on the reporting half, simulated typing with
   text, and is kept. What is copied while a private field is open is never read. A day later all is gone but what was pinned; switched off, all is.
 - **A pasted word is not corrected** by the space after it, nor does pasting correct the word before it.
 
+## Looks
+
+- **A look is a whole keyboard**: the case, the shape of the keys, what is printed on them, their colors, and the light. Night and Day are what was
+  there before, and lie on what iOS draws. Taffy, Gelato and Confetti are built after photos of real keyboards: the colors and shapes, with names of
+  our own. Typewriter is ours.
+- **The touch areas are the same in every look.** Round keys and keys that nearly touch are only drawn so.
+- **A case makes the keyboard higher** by a fifth to a third of a key, because it needs an edge under the last row.
+- **The light keeps off the letters.** Each key takes only as much of a color as leaves its letter readable: 4.25 to 1, or 2.5 to 1 where it is
+  printed in white on a color, as real keys are. `everyKeyStaysReadableInEveryLight` tries every look, palette and key.
+- **Circus shows another look each time the keyboard opens**, never the same twice in a row. Night opens in 7 ms, the looks with a case in 17 to
+  30 ms (simulator, before anything is seen).

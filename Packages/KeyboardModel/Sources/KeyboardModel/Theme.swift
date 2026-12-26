@@ -46,33 +46,64 @@ public struct KeyColors: Codable, Hashable, Sendable {
     }
 }
 
-/// The colors of a whole keyboard. Any key can have its own, by name (`Theme.name(of:on:)`).
-public struct Theme: Codable, Hashable, Sendable {
-    public var board: Tint
-    public var letters: KeyColors
+/// A look, ready to be drawn.
+public struct Theme: Hashable, Sendable {
+    public private(set) var style: Style
+    /// What the keyboard lies on: iOS's gray, or its case.
+    public private(set) var board: Tint
+    public var letters: KeyColors { style.letters }
     /// Shift, delete, the globe and the other keys around the letters.
-    public var sides: KeyColors
-    public var keys: [String: KeyColors]
+    public var sides: KeyColors { style.sides }
+    public var keys: [String: KeyColors] { style.keys }
     /// Light falls on a dark keyboard and through a light one.
-    public var isDark: Bool
+    public var isDark: Bool { style.isDark }
 
-    public init(board: Tint, letters: KeyColors, sides: KeyColors, keys: [String: KeyColors] = [:], isDark: Bool) {
-        self.board = board
-        self.letters = letters
-        self.sides = sides
-        self.keys = keys
-        self.isDark = isDark
+    /// - Parameter panelIsDark: whether iOS's gray is the dark one. A look without a case brings its own.
+    public init(_ style: Style, panelIsDark: Bool? = nil) {
+        self.style = style.material == .clear ? style.clear : style
+        // As measured.
+        board = style.housing?.color ?? ((panelIsDark ?? style.isDark) ? Tint(0x1D1D1D) : Tint(0xD9DADE))
     }
 
-    public func colors(of key: Key, on layer: KeyboardLayer) -> KeyColors {
+    /// Words above the keys lie on the board, not on keys: the same look in colors that can be read there.
+    public var reading: Theme {
+        let ink = style.housing?.ink ?? (board.luminance < 0.18 ? Tint(0xE2E1E6) : Tint(0x1D1F22))
+        let isDark = ink.luminance > board.luminance
+        let colors = KeyColors(cap: style.housing == nil && !isDark ? .white : board.mixed(with: .white, isDark ? 0.12 : 0.6), legend: ink)
+        var plain = Style(id: style.id, name: style.name, letters: colors, sides: colors)
+        (plain.isNight, plain.material) = (isDark, .solid)
+        var theme = Theme(plain)
+        theme.board = board
+        return theme
+    }
+
+    /// What is seen between the keys: lighter than iOS's gray under white keys, nearly black under dark ones, where the light shows best.
+    public var plate: Tint { style.plate ?? (isDark ? Tint(0x09080B) : Tint(0xE7E9ED)) }
+
+    /// - Parameters x, y: the middle of the key among the letters, 0 to 1 from the upper left.
+    public func colors(of key: Key, on layer: KeyboardLayer, x: Double = 0.5, y: Double = 0.5) -> KeyColors {
         if let own = keys[Self.name(of: key, on: layer)] { return own }
-        return switch key.action {
-        case .character, .space: letters
-        default: sides
-        }
+        let usual =
+            switch key.action {
+            case .character, .space: letters
+            default: sides
+            }
+        guard let paint = style.paint else { return usual }
+        let cap = paint.color(atX: x, y)
+        return KeyColors(cap: cap, legend: Self.ink(on: cap, usual: usual.legend))
     }
 
-    public func isColored(_ key: Key, on layer: KeyboardLayer) -> Bool { keys[Self.name(of: key, on: layer)] != nil }
+    /// What can be read on a color: what is usual, or white, or nearly black.
+    public static func ink(on cap: Tint, usual: Tint) -> Tint {
+        if usual.contrast(with: cap) >= 4.5 { return usual }
+        // Large and heavy letters need no more, and white on a color is what real ones have.
+        return Tint.white.contrast(with: cap) >= 3 ? .white : cap.mixed(with: .black, 0.84)
+    }
+
+    /// The light doesn't tint what is printed on such a key: with a color of its own, or light among dark ones, it could not be read.
+    public func isColored(_ key: Key, on layer: KeyboardLayer, _ colors: KeyColors) -> Bool {
+        keys[Self.name(of: key, on: layer)] != nil || isDark != (colors.cap.luminance < 0.18)
+    }
 
     public static func name(of key: Key, on layer: KeyboardLayer = .letters) -> String {
         switch key.action {
@@ -92,29 +123,11 @@ public struct Theme: Codable, Hashable, Sendable {
         }
     }
 
-    /// Amber space, coral return, and a teal key in the corner.
-    private static let accents = [
-        "space": KeyColors(cap: Tint(0xF3BB5C), legend: Tint(0x3A2A08)),
-        "return": KeyColors(cap: Tint(0xE85C4A), legend: .white),
-        "layer": KeyColors(cap: Tint(0x17907A), legend: .white),
-    ]
+}
 
-    /// The board is not ours: it is what iOS puts behind a keyboard, as measured, and the keys lie right on it.
-    public static func standard(dark: Bool, accents: Bool, material: Settings.Material = .clearEdges) -> Theme {
-        var theme =
-            dark
-            ? Theme(
-                board: Tint(0x1D1D1D), letters: KeyColors(cap: Tint(0x222128), legend: Tint(0xE2E1E6)),
-                sides: KeyColors(cap: Tint(0x222128), legend: Tint(0xE2E1E6)), isDark: true)
-            : Theme(
-                board: Tint(0xD9DADE), letters: KeyColors(cap: .white, legend: Tint(0x1D1F22)),
-                sides: KeyColors(cap: Tint(0xF1F2F5), legend: Tint(0x1D1F22)), isDark: false)
-        if accents { theme.keys = Self.accents }
-        return material == .clear ? theme.clear : theme
-    }
-
+extension Style {
     /// The colors for see-through keys: with light behind them, the print has to stand out more.
-    private var clear: Theme {
+    fileprivate var clear: Style {
         var clear = self
         let print = isDark ? Tint(0xF7F7F9) : Tint(0x1F2225)
         clear.letters.legend = print

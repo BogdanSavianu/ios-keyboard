@@ -92,9 +92,12 @@ struct LayoutTests {
     @Test func settingsFromAnotherVersionKeepWhatTheyCan() throws {
         let saved = #"{"light":{"press":"laser","strength":0.4,"background":"wave"},"sound":false,"split":"sideways"}"#
         let settings = try Foundation.JSONDecoder().decode(Settings.self, from: Foundation.Data(saved.utf8))
-        #expect(settings.light.press == .ripple)
-        #expect(settings.light.background == .wave)
-        #expect(settings.light.strength == 0.4)
+        for isDark in [false, true] {
+            let light = settings.style(dark: isDark).light
+            #expect(light.press == .ripple)
+            #expect(light.background == .wave)
+            #expect(light.strength == 0.4)
+        }
         #expect(!settings.sound)
         #expect(settings.split == .turned)
     }
@@ -104,6 +107,6 @@ struct LayoutTests {
         (#"{"material":"solid"}"#, Settings.Material.clearEdges), (#"{"material":"clear"}"#, .clear), ("{}", .clearEdges),
         (#"{"material":"solid","accentKeys":false}"#, .solid),
     ]) func theMaterialChosenStays(_ saved: String, _ material: Settings.Material) throws {
-        #expect(try Foundation.JSONDecoder().decode(Settings.self, from: Foundation.Data(saved.utf8)).material == material)
+        #expect(try Foundation.JSONDecoder().decode(Settings.self, from: Foundation.Data(saved.utf8)).style(dark: true).material == material)
     }
 }

@@ -13,6 +13,7 @@ struct HomeView: View {
     @FocusState private var isTrying: Bool
     @Environment(\.scenePhase) private var phase
     @Environment(\.openURL) private var openURL
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         @Bindable var model = model
@@ -46,15 +47,22 @@ struct HomeView: View {
                         LabeledContent("Clipboard history") { Text(model.settings.clipboard.isOn ? "On" : "Off") }
                     }
                 }
-                LightSection(settings: $model.settings)
+                Section {
+                    Toggle("Circus", isOn: $model.settings.isCircus)
+                    Picker("Look", selection: $model.settings.look) {
+                        ForEach(model.settings.gallery) { Text($0.name).tag($0.id) }
+                    }
+                    Picker("In light mode", selection: $model.settings.lightLook) {
+                        Text("The same").tag(String?.none)
+                        ForEach(model.settings.gallery) { Text($0.name).tag(String?.some($0.id)) }
+                    }
+                } header: {
+                    Text("Look")
+                } footer: {
+                    Text("Circus shows another look each time the keyboard opens.")
+                }
+                LightSection(light: light)
                 Section("Keys") {
-                    Picker("Appearance", selection: $model.settings.appearance) {
-                        ForEach(Settings.Appearance.allCases, id: \.self) { Text($0.title) }
-                    }
-                    Picker("Material", selection: $model.settings.material) {
-                        ForEach(Settings.Material.allCases, id: \.self) { Text($0.title) }
-                    }
-                    Toggle("Colored space, return and 123", isOn: $model.settings.accentKeys)
                     LabeledContent("Space bar text") {
                         TextField("None", text: $model.settings.spaceText)
                             .multilineTextAlignment(.trailing)
@@ -129,6 +137,18 @@ struct HomeView: View {
             .onChange(of: phase, initial: true) { hasFullAccess = Kept.health.written != nil }
         }
     }
+
+    private var light: Binding<LightSettings> {
+        Binding {
+            model.settings.style(dark: isDark).light
+        } set: {
+            var style = model.settings.style(dark: isDark)
+            style.light = $0
+            model.settings.keep(style)
+        }
+    }
+
+    private var isDark: Bool { scheme == .dark }
 
     private var preview: some View {
         KeyboardPreview(settings: model.settings)

@@ -2,18 +2,6 @@ import Foundation
 
 /// Everything the app lets you choose. The app writes it, the keyboard reads it.
 public struct Settings: Codable, Hashable, Sendable {
-    public enum Appearance: String, Codable, CaseIterable, Sendable {
-        case automatic, light, dark
-
-        public var title: String {
-            switch self {
-            case .automatic: "Automatic"
-            case .light: "Light"
-            case .dark: "Dark"
-            }
-        }
-    }
-
     /// When the open phone shows the keys in two halves.
     public enum Split: String, Codable, CaseIterable, Sendable {
         case never, turned, open
@@ -55,11 +43,13 @@ public struct Settings: Codable, Hashable, Sendable {
         }
     }
 
-    public var light = LightSettings()
-    public var material = Material.clearEdges
-    public var appearance = Appearance.automatic
-    /// Space, return and one more key in their own colors.
-    public var accentKeys = false
+    /// The look, by its id, and the one in light mode where that is another.
+    public var look = Style.night.id
+    public var lightLook: String? = Style.day.id
+    /// One's own looks, and those of ours that were changed, in place of the original.
+    public var styles: [Style] = []
+    /// Another look each time the keyboard opens.
+    public var isCircus = false
     /// A word of one's own, small on the space bar.
     public var spaceText = ""
     public static let spaceTextLength = 10
@@ -102,12 +92,15 @@ public struct Settings: Codable, Hashable, Sendable {
             (try? values.decodeIfPresent(T.self, forKey: key)) ?? fallback
         }
         let standard = Settings()
-        light = read(.light, standard.light)
-        material = read(.material, standard.material)
-        // Settings from before the keys were drawn anew have no `accentKeys`. Solid was what everybody had: they get the new look.
-        if !values.contains(.accentKeys), material == .solid { material = standard.material }
-        appearance = read(.appearance, standard.appearance)
-        accentKeys = read(.accentKeys, standard.accentKeys)
+        if values.contains(.look) {
+            look = read(.look, standard.look)
+            // Nothing written means that it is the same in light mode.
+            lightLook = read(.lightLook, nil)
+            styles = read(.styles, [] as [Maybe<Style>]).compactMap(\.value)
+        } else {
+            try takeOver(from: decoder)
+        }
+        isCircus = read(.isCircus, standard.isCircus)
         spaceText = String(read(.spaceText, standard.spaceText).prefix(Self.spaceTextLength))
         spacing = read(.spacing, standard.spacing)
         split = read(.split, standard.split)
@@ -130,6 +123,73 @@ public struct Settings: Codable, Hashable, Sendable {
         showsNumbersOnLetters = read(.showsNumbersOnLetters, standard.showsNumbersOnLetters)
         hotkeys = read(.hotkeys, [:] as [String: Maybe<Hotkey>]).compactMapValues(\.value)
         clipboard = read(.clipboard, standard.clipboard)
+    }
+
+    /// Before there were looks, there was one keyboard, dark or light, with these choices. They stay on what are now Night and Day.
+    private mutating func takeOver(from decoder: any Decoder) throws {
+        enum Old: String, CodingKey { case light, material, appearance, accentKeys }
+        let values = try decoder.container(keyedBy: Old.self)
+        let light = try? values.decodeIfPresent(LightSettings.self, forKey: .light)
+        var material = try? values.decodeIfPresent(Material.self, forKey: .material)
+        // From before the keys were drawn anew there is no `accentKeys`. Solid was what everybody had: they get the new look.
+        if !values.contains(.accentKeys), material == .solid { material = nil }
+        let hasAccents = (try? values.decodeIfPresent(Bool.self, forKey: .accentKeys)) ?? false
+        for var style in [Style.night, .day] {
+            let original = style
+            if let light { style.light = light }
+            if let material { style.material = material }
+            if hasAccents {
+                // Amber space, coral return, and a teal key in the corner.
+                style.keys = [
+                    "space": KeyColors(cap: Tint(0xF3BB5C), legend: Tint(0x3A2A08)), "return": KeyColors(cap: Tint(0xE85C4A), legend: .white),
+                    "layer": KeyColors(cap: Tint(0x17907A), legend: .white),
+                ]
+            }
+            if style != original { styles.append(style) }
+        }
+        switch try? values.decodeIfPresent(String.self, forKey: .appearance) {
+        case "light": (look, lightLook) = (Style.day.id, nil)
+        case "dark": (look, lightLook) = (Style.night.id, nil)
+        default: break
+        }
+    }
+
+    // MARK: Looks
+
+    /// All there are: ours, as they were changed, and after them one's own.
+    public var gallery: [Style] {
+        Style.made.map { made in styles.first { $0.id == made.id } ?? made } + styles.filter { style in !Style.made.contains { $0.id == style.id } }
+    }
+
+    public func style(_ id: String) -> Style? { styles.first { $0.id == id } ?? Style.made.first { $0.id == id } }
+
+    /// - Parameter dark: whether the phone, or the app, is dark.
+    public func style(dark: Bool) -> Style {
+        (dark ? nil : lightLook.flatMap { style($0) }) ?? style(look) ?? (dark ? .night : .day)
+    }
+
+    /// A look for one opening of the keyboard, any but the last one.
+    public func surprise(after last: String?) -> String? {
+        isCircus ? gallery.map(\.id).filter { $0 != last }.randomElement() : nil
+    }
+
+    /// Keeps a changed look, or a new one. One that is as we made it needs no keeping.
+    public mutating func keep(_ style: Style) {
+        let place = styles.firstIndex { $0.id == style.id }
+        if Style.made.contains(style) {
+            if let place { styles.remove(at: place) }
+        } else if let place {
+            styles[place] = style
+        } else {
+            styles.append(style)
+        }
+    }
+
+    /// Deletes one's own look, or takes back the changes to one of ours.
+    public mutating func remove(_ id: String) {
+        styles.removeAll { $0.id == id }
+        if style(look) == nil { look = Style.night.id }
+        if let lightLook, style(lightLook) == nil { self.lightLook = nil }
     }
 
     static func tools(from names: [String]) -> [KeyTool] {

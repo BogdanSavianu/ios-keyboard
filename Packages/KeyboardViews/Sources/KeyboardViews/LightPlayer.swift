@@ -29,10 +29,15 @@ final class LightPlayer {
         var shown: Shown
         var settings: LightSettings
         var theme: Theme
-        var prints: [Print]
-        var plate: CGRect
+        var caps: [Cap]
+        var plate: Case.Plate
         var size: CGSize
         var scale: Double
+    }
+
+    private struct Lit: Hashable {
+        var colors: KeyColors
+        var isColored: Bool
     }
 
     /// How long after the last light its pictures are let go of, in seconds.
@@ -49,14 +54,15 @@ final class LightPlayer {
 
     isolated deinit { loop.finish() }
 
+    /// - Parameters caps, frames: how the keys are drawn, and where.
     /// - Parameter plate: what the keys stand on, seen from the first of them.
     /// - Parameter top: where the keys begin.
     func use(
-        _ grid: KeyGrid, _ shown: Shown, prints: [Print], plate: CGRect, theme: Theme, material: Settings.Material, metrics: Metrics,
+        _ grid: KeyGrid, _ shown: Shown, caps: [Cap], frames: [Rect], plate: Case.Plate, theme: Theme, shape: Look.Shape,
         settings: LightSettings, size: CGSize, top: Double, scale: Double
     ) {
         let scale = Self.scale(of: size, on: scale)
-        let made = Made(shown: shown, settings: settings, theme: theme, prints: prints, plate: plate, size: size, scale: scale)
+        let made = Made(shown: shown, settings: settings, theme: theme, caps: caps, plate: plate, size: size, scale: scale)
         guard made != self.made else { return }
         let (sameKeys, sameLight) = (made.shown == self.made?.shown, settings == self.made?.settings)
         self.made = made
@@ -64,24 +70,23 @@ final class LightPlayer {
         dots = CGSize(width: (size.width * scale).rounded(), height: (size.height * scale).rounded())
         fit()
         let items = grid.rows.flatMap { $0 }
-        let shape = Look.shape(material, metrics)
-        let keys = zip(items, prints).map { item, print in
+        var shines: [Lit: Look.Shine] = [:]
+        let keys = zip(zip(items, caps), frames).map { item, frame in
+            let (item, cap) = item
+            let lit = Lit(colors: cap.colors, isColored: theme.isColored(item.key, on: shown.request.layer, cap.colors))
+            let shine = shines[lit] ?? Look.shine(theme.style.material, cap.colors, on: theme, isColored: lit.isColored, light: settings)
+            shines[lit] = shine
             var key = LitKeys.Key(
-                frame: Rect(x: item.frame.x, y: item.frame.y + top, width: item.frame.width, height: item.frame.height),
-                shine: Look.shine(
-                    material, isDark: theme.isDark, isColored: theme.isColored(item.key, on: shown.request.layer),
-                    isRing: settings.press == .ring),
-                print: print, radius: metrics.cornerRadius(of: item.frame.height))
+                frame: Rect(x: frame.x, y: frame.y + top, width: frame.width, height: frame.height), shine: shine, print: cap.print, radius: cap.radius)
             // Somebody's own word is there for the light, on a colored key too.
-            if print.corner != nil { key.shine.print = 1 }
-            key.place = print.place(
-                on: CGSize(width: item.frame.width - 2 * shape.side, height: item.frame.height - shape.top - shape.bottom))
+            if cap.print.corner != nil { key.shine.print = 1 }
+            key.place = cap.print.place(on: CGSize(width: frame.width - 2 * shape.side, height: frame.height - shape.top - shape.bottom))
             return key
         }
         loop.use(
             LitKeys(
-                keys: keys, field: LightField(settings, on: grid), size: size, plate: plate.offsetBy(dx: 0, dy: top),
-                plateRadius: metrics.cornerRadius + Caps.plateCorner, shape: shape,
+                keys: keys, field: LightField(settings, on: grid), size: size, plate: plate.frame.offsetBy(dx: 0, dy: top),
+                plateRadius: plate.radius, shape: shape,
                 isDark: theme.isDark), sameKeys: sameKeys)
         // A light just chosen is to be seen.
         if !sameLight { keepMoving() }

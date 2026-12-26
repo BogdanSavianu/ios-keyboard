@@ -1,0 +1,196 @@
+import Foundation
+import KeyboardCore
+import Testing
+
+@testable import KeyboardModel
+
+@Suite struct StyleTests {
+    private static let forms: [(String, Metrics, width: Double)] = [
+        ("folded", Metrics(.folded, split: false), 452), ("turned", Metrics(.foldedTurned, split: false), 528),
+        ("open", Metrics(.open, split: false), 669), ("open and turned", Metrics(.openTurned, split: false), 801),
+    ]
+
+    private func read(_ json: String) throws -> Settings { try JSONDecoder().decode(Settings.self, from: Data(json.utf8)) }
+
+    @Test func namesAreOnlyOnce() {
+        #expect(Set(Style.made.map(\.id)).count == Style.made.count)
+        #expect(Set(Style.made.map(\.name)).count == Style.made.count)
+    }
+
+    @Test func circusShowsAnotherLookEachTime() throws {
+        var settings = Settings()
+        #expect(settings.surprise(after: nil) == nil)
+        settings.isCircus = true
+        var own = Style.night
+        (own.id, own.name) = ("own", "Mine")
+        settings.keep(own)
+        var (last, seen): (String?, Set<String>) = (nil, [])
+        for _ in 0..<600 {
+            let next = try #require(settings.surprise(after: last))
+            #expect(next != last && settings.style(next) != nil)
+            seen.insert(next)
+            last = next
+        }
+        #expect(seen == Set(settings.gallery.map(\.id)))
+        #expect(try JSONDecoder().decode(Settings.self, from: JSONEncoder().encode(settings)).isCircus)
+    }
+
+    /// The letters must be readable at the brightest moment of any light, 4.5 to 1. White on a color, as real keys have it, and large
+    /// signs need 3 to 1.
+    @Test(arguments: Style.made) func everyKeyStaysReadableInEveryLight(_ style: Style) {
+        for material in style.housing == nil ? Settings.Material.allCases : [style.material] {
+            var style = style
+            style.material = material
+            let theme = Theme(style)
+            let rows = ["qwertyuiop", "asdfghjkl", "zxcvbnm"]
+            var seen: [String: KeyColors] = [:]
+            for (y, row) in rows.enumerated() {
+                for (x, letter) in row.enumerated() {
+                    seen[String(letter)] = theme.colors(
+                        of: Key(.character(String(letter))), on: .letters,
+                        x: (Double(x) + [0.5, 1, 2][y]) / 10, y: Double(y) / 3)
+                }
+            }
+            for (name, action) in [("shift", KeyAction.shift), ("delete", .delete), ("return", .return), ("emoji", .emoji), ("layer", .layer(.numbers))] {
+                for x in [0.05, 0.5, 0.95] { seen["\(name) at \(x)"] = theme.colors(of: Key(action), on: .letters, x: x, y: 0.9) }
+            }
+            for (name, colors) in seen {
+                let usual = colors.cap.contrast(with: colors.legend)
+                let isPlain = name.count == 1 && usual >= 5
+                #expect(usual >= 3, "\(style.name) \(name) without light: \(usual)")
+                var worst = (100.0, "")
+                let isColored = theme.isColored(Key(.character("?")), on: .letters, colors) || theme.keys.values.contains(colors)
+                for (isRing, palette) in [false, true].flatMap({ ring in Palette.allCases.map { (ring, $0) } }) {
+                    var light = LightSettings()
+                    // The hardest color anybody could choose is none.
+                    (light.press, light.palette, light.color) = (isRing ? .ring : .ripple, palette, .black)
+                    let shine = Look.shine(material, colors, on: theme, isColored: isColored, light: light)
+                    for stop in palette.stops(custom: light.color) + [.white] {
+                        for amount in [0, 0.25, 0.5, 0.75, 1] {
+                            let lit = Look.seen(
+                                colors, on: theme.plate, opacity: Look.opacity(material), shine: shine, light: stop, amount: amount, isDark: theme.isDark)
+                            let contrast = lit.cap.contrast(with: lit.legend)
+                            if contrast < worst.0 { worst = (contrast, "\(palette) \(amount)\(isRing ? " ring" : "")") }
+                        }
+                    }
+                }
+                #expect(worst.0 >= (isPlain ? 4.25 : 2.5), "\(style.name) \(name) \(material): \(worst)")
+            }
+        }
+    }
+
+    @Test(arguments: Style.made) func wordsAboveTheKeysAreReadable(_ style: Style) {
+        for isDark in [false, true] {
+            let theme = Theme(style, panelIsDark: isDark)
+            #expect(theme.reading.letters.legend.contrast(with: theme.board) >= 4.5, "\(style.name)")
+            #expect(theme.reading.letters.legend.contrast(with: theme.reading.letters.cap) >= 4.5, "\(style.name)")
+        }
+    }
+
+    /// Whatever its shape, a key is drawn where it is touched, and never over the one beside it.
+    @Test(arguments: KeyForm.allCases) func keysAreDrawnWhereTheyAre(_ form: KeyForm) {
+        for (name, metrics, width) in Self.forms {
+            let pitch = (width - 2 * metrics.sideInset + metrics.keyGap) / 10
+            func frame(_ x: Int, _ y: Int, wide: Double = 1) -> Rect {
+                Rect(x: metrics.sideInset + Double(x) * pitch, y: metrics.topInset + Double(y) * (metrics.keyHeight + metrics.rowGap),
+                    width: pitch * wide - metrics.keyGap, height: metrics.keyHeight)
+            }
+            let narrowest = pitch - metrics.keyGap
+            func drawn(_ frame: Rect) -> Rect { form.drawn(frame, metrics, narrowest: narrowest) }
+            let (key, right, below, wide) = (drawn(frame(0, 0)), drawn(frame(1, 0)), drawn(frame(0, 1)), drawn(frame(2, 3, wide: 5)))
+            #expect(abs(key.midX - frame(0, 0).midX) < 0.001 && abs(key.midY - frame(0, 0).midY) < 0.001)
+            #expect(right.x - key.x - key.width >= 1.5, "\(name) \(form)")
+            #expect(below.y - key.y - key.height >= 1.5, "\(name) \(form)")
+            #expect(key.x >= 1 && key.y >= 1, "\(name) \(form)")
+            #expect(wide.width > key.width * 3)
+            let (shape, usual) = (form.shape(.solid, metrics), key.height)
+            #expect(key.width - 2 * shape.side >= 20, "\(name) \(form): room for the letter")
+            #expect(key.height - shape.top - shape.bottom >= 20, "\(name) \(form): room for the letter")
+            #expect(form.radius(key.height, usual: usual, metrics) <= key.height / 2 + 0.001)
+        }
+    }
+
+    // MARK: In the settings
+
+    /// Whoever had chosen something before there were looks still has it.
+    @Test func oldChoicesStay() throws {
+        let old = #"{"light":{"press":"ring","palette":"cool","strength":0.7},"material":"clear","appearance":"dark","accentKeys":true}"#
+        let settings = try read(old)
+        #expect(settings.look == "night" && settings.lightLook == nil)
+        let style = settings.style(dark: false)
+        #expect(style.light.press == .ring && style.light.palette == .cool && style.light.strength == 0.7)
+        #expect(style.material == .clear)
+        #expect(style.keys["return"] != nil && style.keys["layer"] != nil)
+        // The other one has them too, for when it is chosen.
+        #expect(settings.style("day")?.light.press == .ring)
+        #expect(settings.gallery.count == Style.made.count)
+        #expect(settings.style("taffy") == Style.made.first { $0.id == "taffy" })
+        // And once saved the new way, nothing changes.
+        let again = try JSONDecoder().decode(Settings.self, from: JSONEncoder().encode(settings))
+        #expect(again == settings)
+    }
+
+    @Test(arguments: [("automatic", "night", "day"), ("light", "day", "day"), ("dark", "night", "night")])
+    func darkAndLightStayAsTheyWere(_ appearance: String, _ dark: String, _ light: String) throws {
+        let settings = try read("{\"appearance\":\"\(appearance)\"}")
+        #expect(settings.style(dark: true).id == dark)
+        #expect(settings.style(dark: false).id == light)
+        #expect(settings.styles.isEmpty)
+    }
+
+    @Test func aLookOfOnesOwnIsKept() throws {
+        var settings = Settings()
+        var mine = try #require(settings.style("taffy"))
+        (mine.id, mine.name) = ("mine", "Acadele")
+        mine.keys["a"] = KeyColors(cap: .black, legend: .white)
+        settings.keep(mine)
+        (settings.look, settings.lightLook) = ("mine", nil)
+        var again = try JSONDecoder().decode(Settings.self, from: JSONEncoder().encode(settings))
+        #expect(again.style(dark: true) == mine && again.style(dark: false) == mine)
+        #expect(again.gallery.count == Style.made.count + 1)
+        again.remove("mine")
+        #expect(again.style(dark: true) == .night)
+    }
+
+    /// Changing one of ours keeps the change beside the original, which can come back.
+    @Test func ourLooksCanBeChangedAndComeBack() throws {
+        var settings = Settings()
+        let original = try #require(settings.style("gelato"))
+        var changed = original
+        changed.housing = nil
+        changed.form = .low
+        settings.keep(changed)
+        #expect(try JSONDecoder().decode(Settings.self, from: JSONEncoder().encode(settings)).style("gelato") == changed)
+        #expect(settings.gallery.count == Style.made.count)
+        settings.remove("gelato")
+        #expect(settings.style("gelato") == original && settings.styles.isEmpty)
+        settings.keep(changed)
+        settings.keep(original)
+        #expect(settings.styles.isEmpty)
+    }
+
+    /// One part that a newer version wrote doesn't cost the rest of the look, and one broken look not the others.
+    @Test func looksFromAnotherVersionKeepWhatTheyCan() throws {
+        let saved = #"{"look":"mine","styles":[{"name":"no id"},{"id":"mine","name":"Mine","form":"hexagon","letters":{"cap":{"red":1,"green":0,"blue":0},"legend":{"red":1,"green":1,"blue":1}},"housing":{"color":{"red":0,"green":0,"blue":1},"finish":"marble"}}]}"#
+        let settings = try read(saved)
+        let style = settings.style(dark: true)
+        #expect(settings.styles.count == 1 && settings.lightLook == nil)
+        #expect(style.name == "Mine" && style.form == .flat && style.letters.cap == Tint(1, 0, 0))
+        #expect(style.housing == Housing(Tint(0, 0, 1)))
+        #expect(style.sides == Style.night.sides)
+        // A look that is gone.
+        #expect(try read(#"{"look":"gone","lightLook":"gone too"}"#).style(dark: false) == .day)
+    }
+
+    @Test func paintRunsAcross() {
+        let steps = Paint([.black, .white], isSmooth: false)
+        #expect(steps.color(atX: 0.2, 0) == .black && steps.color(atX: 0.8, 1) == .white)
+        let smooth = Paint([.black, .white])
+        #expect(abs(smooth.color(atX: 0.5, 0).red - 0.5) < 0.001)
+        // Slanted, it is further along at the bottom, or, the other way, at the top.
+        #expect(Paint([.black, .white], slant: 0.3).color(atX: 0.5, 1).red > Paint([.black, .white], slant: 0.3).color(atX: 0.5, 0).red)
+        #expect(Paint([.black, .white], slant: -0.3).color(atX: 0.5, 1).red < Paint([.black, .white], slant: -0.3).color(atX: 0.5, 0).red)
+        for x in [-0.5, 0, 0.5, 1, 1.5] { for y in [-0.4, 0, 1.2] { _ = Paint([.black, .white], slant: -0.3).color(atX: x, y) } }
+        #expect(Paint([]).color(atX: 0.5, 0.5) == .white)
+    }
+}

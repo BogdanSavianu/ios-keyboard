@@ -23,7 +23,7 @@ final class EmojiPanel: UIView, UICollectionViewDataSource, UICollectionViewDele
     private let letters = UIButton(type: .system)
     private let back = UIButton(type: .system)
     private var tones: TonesView?
-    private var theme = Theme.standard(dark: true, accents: false)
+    private var theme = Theme(.night)
     private var metrics = Metrics(.folded, split: false)
     private var deleting: Timer?
 

@@ -43,7 +43,8 @@ struct KeyboardPreview: UIViewRepresentable {
             let real = window > 760 && !isShort ? window * 0.842 : window - 14
             let (posture, settings) = (Posture(width: real, isShort: isShort), keyboard.board.settings)
             let rows = (settings.tools(in: posture).isEmpty ? 0 : 1) + (settings.showsNumberRow ? 1 : 0)
-            return CGSize(width: real, height: Metrics(posture, split: false, shortRows: rows).keysHeight)
+            let metrics = Metrics(posture, split: false, shortRows: rows)
+            return CGSize(width: real, height: KeyboardView.height(settings, isDark: traitCollection.userInterfaceStyle == .dark, metrics: metrics))
         }
 
         func size(within width: Double) -> CGSize {

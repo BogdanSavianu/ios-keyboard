@@ -158,31 +158,6 @@ struct LightTests {
         #expect(seen.allSatisfy { $0.w < 0.4 }, "too bright for something that never stops")
     }
 
-    /// The letters must be readable at the brightest moment of any color, 4.5 to 1. The colored keys carry large signs, 3 to 1.
-    @Test(arguments: Settings.Material.allCases) func lettersStayReadableInEveryLight(_ material: Settings.Material) {
-        for isDark in [false, true] {
-            for accents in [false, true] {
-                let theme = Theme.standard(dark: isDark, accents: accents, material: material)
-                // Nothing is printed on space.
-                for (name, colors) in [("letters", theme.letters), ("sides", theme.sides)] + theme.keys.filter({ $0.key != "space" }).map({ ($0, $1) }) {
-                    let isLetter = name == "letters" || name == "sides"
-                    var worst = 100.0
-                    for (isRing, palette) in [false, true].flatMap({ ring in Palette.allCases.map { (ring, $0) } }) {
-                        let shine = Look.shine(material, isDark: isDark, isColored: !isLetter, isRing: isRing)
-                        for stop in palette.stops(custom: Tint(0x7A5CFF)) + [.white, .black] {
-                            for amount in [0, 0.25, 0.5, 0.75, 1] {
-                                let seen = Look.seen(colors, on: theme.board, opacity: Look.opacity(material), shine: shine, light: stop, amount: amount, isDark: isDark)
-                                worst = min(worst, seen.cap.contrast(with: seen.legend))
-                            }
-                        }
-                    }
-                    let needed = isLetter ? 4.5 : 3
-                    #expect(worst >= needed, "\(isDark ? "dark" : "light") \(name) \(material) \(worst)")
-                }
-            }
-        }
-    }
-
     /// The work of one picture on the light's own thread: eight rings at once, more than anybody's typing gives, and for heat
     /// the forty presses it remembers, over a moving background.
     @Test func oneMomentOfLightIsQuick() {

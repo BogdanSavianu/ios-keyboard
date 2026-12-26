@@ -1,0 +1,206 @@
+import Foundation
+import KeyboardCore
+
+/// How a keyboard looks: its case, the shape of its keys, their colors, what is printed on them, and its light. The app calls it a look.
+/// It never says where a key is: keys don't move.
+public struct Style: Codable, Hashable, Sendable, Identifiable {
+    public var id: String
+    public var name: String
+    public var form = KeyForm.flat
+    public var material = Settings.Material.solid
+    public var lettering = Lettering.rounded
+    /// Capitals on the keys whatever shift does, as on real ones.
+    public var isCapital = false
+    /// Without one, the keys lie on what iOS draws.
+    public var housing: Housing?
+    /// What is seen between the keys.
+    public var plate: Tint?
+    /// Without a plate of its own: whether it is for the dark.
+    public var isNight = true
+    public var letters: KeyColors
+    public var sides: KeyColors
+    public var paint: Paint?
+    /// Single keys, by name (`Theme.name(of:on:)`).
+    public var keys: [String: KeyColors] = [:]
+    public var light = LightSettings()
+
+    public init(id: String, name: String, letters: KeyColors, sides: KeyColors) {
+        (self.id, self.name, self.letters, self.sides) = (id, name, letters, sides)
+    }
+
+    /// Each part falls back alone, as in `Settings`.
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        id = try values.decode(String.self, forKey: .id)
+        let standard = Style.made.first { [id] in $0.id == id } ?? .night
+        func read<T: Decodable>(_ key: CodingKeys, _ fallback: T) -> T {
+            (try? values.decodeIfPresent(T.self, forKey: key)) ?? fallback
+        }
+        name = read(.name, standard.name)
+        form = read(.form, standard.form)
+        material = read(.material, standard.material)
+        lettering = read(.lettering, standard.lettering)
+        isCapital = read(.isCapital, standard.isCapital)
+        // Nothing written means there is none.
+        housing = try? values.decodeIfPresent(Housing.self, forKey: .housing)
+        plate = try? values.decodeIfPresent(Tint.self, forKey: .plate)
+        isNight = read(.isNight, standard.isNight)
+        letters = read(.letters, standard.letters)
+        sides = read(.sides, standard.sides)
+        paint = try? values.decodeIfPresent(Paint.self, forKey: .paint)
+        keys = read(.keys, standard.keys)
+        light = read(.light, standard.light)
+    }
+
+    /// Whether light falls on it, or has to shine through it.
+    public var isDark: Bool { plate.map { $0.luminance < 0.18 } ?? isNight }
+}
+
+/// The shape of a key's cap.
+public enum KeyForm: String, Codable, CaseIterable, Sendable {
+    case flat, sculpted, round, low, circle
+
+    public var title: String {
+        switch self {
+        case .flat: "Flat"
+        case .sculpted: "Sculpted"
+        case .round: "Round"
+        case .low: "Low"
+        case .circle: "Circles"
+        }
+    }
+
+    /// How much of the gaps around it a key fills. Real keys nearly touch at the foot. The touch areas don't change.
+    var fill: Double {
+        switch self {
+        case .flat, .circle: 0
+        case .low: 0.25
+        case .sculpted, .round: 0.55
+        }
+    }
+
+    /// What is drawn for a key with this frame.
+    /// - Parameter narrowest: the width of a letter's key.
+    public func drawn(_ frame: Rect, _ metrics: Metrics, narrowest: Double) -> Rect {
+        if self == .circle {
+            // A letter is round, a longer key a pill of the same height.
+            let size = min(narrowest, frame.height)
+            let width = frame.width < size * 1.35 ? size : frame.width
+            return Rect(x: frame.midX - width / 2, y: frame.midY - size / 2, width: width, height: size)
+        }
+        guard fill > 0 else { return frame }
+        // Rows are further apart than keys: they get closer until the gaps are alike.
+        let across = metrics.keyGap * fill
+        let along = min(max(metrics.rowGap - (metrics.keyGap - across), 0), metrics.rowGap * 0.75)
+        return Rect(x: frame.x - across / 2, y: frame.y - along / 2, width: frame.width + across, height: frame.height + along)
+    }
+
+    /// - Parameters height: of what is drawn; usual: of what is drawn for a letter.
+    public func radius(_ height: Double, usual: Double, _ metrics: Metrics) -> Double {
+        let share = min(height / usual, 1)
+        return switch self {
+        case .flat: metrics.cornerRadius * share
+        case .sculpted: 6 * share
+        case .round: 8 * share
+        case .low: 10.5 * share
+        case .circle: height / 2
+        }
+    }
+
+    /// How far the flat top is inside the outline.
+    public func shape(_ material: Settings.Material, _ metrics: Metrics) -> Look.Shape {
+        let size = metrics.keyHeight / 51
+        return switch self {
+        case .flat: Look.shape(material, metrics)
+        case .sculpted: Look.Shape(side: 5.4 * size, top: 2.6 * size, bottom: 10.5 * size, cut: 1)
+        case .round: Look.Shape(side: 5.6 * size, top: 3.2 * size, bottom: 10.5 * size, cut: 0.5)
+        case .low: Look.Shape(side: 1.3 * size, top: 0.9 * size, bottom: 3.4 * size)
+        case .circle: Look.Shape(side: 3 * size, top: 3 * size, bottom: 3 * size, cut: 3 * size)
+        }
+    }
+
+    /// How large letters are printed, beside those on flat keys, which have the most room.
+    public var printSize: Double {
+        switch self {
+        case .flat, .low: 1
+        case .sculpted, .round: 0.84
+        case .circle: 0.8
+        }
+    }
+}
+
+/// The type the keys are printed in.
+public enum Lettering: String, Codable, CaseIterable, Sendable {
+    case rounded, plain, typewriter
+
+    public var title: String {
+        switch self {
+        case .rounded: "Rounded"
+        case .plain: "Plain"
+        case .typewriter: "Typewriter"
+        }
+    }
+}
+
+/// What the keys stand in.
+public struct Housing: Codable, Hashable, Sendable {
+    public enum Finish: String, Codable, CaseIterable, Sendable {
+        case matte, metal, wood, layers
+
+        public var title: String {
+            switch self {
+            case .matte: "Matte"
+            case .metal: "Metal"
+            case .wood: "Wood"
+            case .layers: "Layers"
+            }
+        }
+    }
+
+    public var color: Tint
+    public var finish = Finish.matte
+    /// Light along its lower edge, from left to right.
+    public var strip: [Tint] = []
+    public var hasScrews = false
+    /// It is happy to see you.
+    public var smiles = false
+
+    public init(_ color: Tint, _ finish: Finish = .matte) { (self.color, self.finish) = (color, finish) }
+
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        color = try values.decode(Tint.self, forKey: .color)
+        finish = (try? values.decode(Finish.self, forKey: .finish)) ?? .matte
+        strip = (try? values.decode([Tint].self, forKey: .strip)) ?? []
+        hasScrews = (try? values.decode(Bool.self, forKey: .hasScrews)) ?? false
+        smiles = (try? values.decode(Bool.self, forKey: .smiles)) ?? false
+    }
+
+    /// What can be read on it: its own color, very dark or very light.
+    public var ink: Tint {
+        let (dark, light) = (color.mixed(with: .black, 0.82), color.mixed(with: .white, 0.9))
+        return dark.contrast(with: color) >= light.contrast(with: color) ? dark : light
+    }
+}
+
+/// Colors given by where a key is, not by which one it is.
+public struct Paint: Codable, Hashable, Sendable {
+    public var colors: [Tint]
+    /// How far the colors move over from the top row to the bottom one, in widths of the keyboard.
+    public var slant: Double
+    /// Whether they run into each other. Otherwise each key has one of them.
+    public var isSmooth: Bool
+
+    public init(_ colors: [Tint], slant: Double = 0, isSmooth: Bool = true) {
+        (self.colors, self.slant, self.isSmooth) = (colors, slant, isSmooth)
+    }
+
+    /// - Parameters x, y: the middle of a key among the letters, 0 to 1 from the upper left.
+    public func color(atX x: Double, _ y: Double) -> Tint {
+        guard let first = colors.first, colors.count > 1 else { return colors.first ?? .white }
+        let place = min(max((x + slant * y - min(slant, 0)) / (1 + abs(slant)), 0), 0.9999)
+        guard isSmooth else { return colors[Int(place * Double(colors.count))] }
+        let at = place * Double(colors.count - 1)
+        return at < 0 ? first : colors[Int(at)].mixed(with: colors[Int(at) + 1], at - at.rounded(.down))
+    }
+}

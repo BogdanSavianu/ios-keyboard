@@ -69,7 +69,7 @@ Things that go wrong:
 - Light that only makes darker colors brighter turns muddy (yellow becomes olive) on black. `lively` in the shader lifts weak light in dark mode.
 - iOS cuts off all that is outside our view. A glow that reaches the edge ends in a straight line: the shader fades it out before.
 - White light in a gap looks like fog. The pressed key turns white, its glow in the gaps keeps the color.
-- The light ends at the plate behind the keys (`Caps.plate`). Without that it bled into the suggestions above; `noLightAboveThePlate`
+- The light ends at the plate behind the keys (`Case.plate`). Without that it bled into the suggestions above; `noLightAboveThePlate`
   checks it. It may end there at once, without fading, but its corners are round (`rounding` in the shader).
 - A colored letter on a colored key can fall under the contrast limit. `printLift` moves it toward white (or black).
 - SwiftUI steps its animations on the main thread. The keys and their light are UIKit and Core Animation; the app's settings can be
@@ -85,7 +85,8 @@ Things that go wrong:
 - Low Power Mode: no idle effect. `accessibilityReduceMotion`: the key lights and fades in place, no ring. Increase Contrast: not built
   yet (step 5).
 - Letters stay readable at the brightest moment of any color: at least 4.5 to 1 against the cap, and 3 to 1 for the signs on colored keys (a
-  test tries every palette, theme and material, and `aLitLetterIsReadable` measures it in drawn pictures).
+  test tries every look and palette, and `aLitLetterIsReadable` measures it in drawn pictures). `Look.shine` gives each key less of a light that
+  would hide its letter: the same light that is fine on black is unreadable on a colored key.
 - Light and dark appearance both need a look. The light belongs to the keyboard, never to meaning: nothing is told by color alone.
 
 ## Measuring

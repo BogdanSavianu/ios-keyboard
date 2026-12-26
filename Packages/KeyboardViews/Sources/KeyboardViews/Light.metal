@@ -7,7 +7,8 @@ using namespace metal;
 struct Board {
     float2 size;
     float scale;
-    float unused;
+    // How much less round a key's top is than its outline.
+    float cut;
     // How far a key's flat top is inside its outline: side, top, bottom. Last, how far a print's tint goes toward white or black.
     float4 inset;
     float2 printSize;
@@ -135,7 +136,7 @@ fragment float4 keyFragment(Point in [[stage_in]], constant Board &board [[buffe
     float2 size = box.zw / (key.frame.zw / 2);
     float2 topMiddle = box.xy + float2(0, (board.inset.y - board.inset.z) / 2) * size;
     float2 topHalf = box.zw - float2(board.inset.x, (board.inset.y + board.inset.z) / 2) * size;
-    float inside = -away(in.at, topMiddle, topHalf, max(key.radius - board.inset.x * 0.8, 2.0));
+    float inside = -away(in.at, topMiddle, topHalf, max(key.radius - board.cut, 2.0));
     float top = saturate(0.5 + inside * board.scale);
 
     // The sides are brightest at the foot, where the light comes from, and right under the edge of the top.

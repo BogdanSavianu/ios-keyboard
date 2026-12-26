@@ -20,11 +20,11 @@ extension ViewTests {
         @Test func theCalculatorWritesItsResult() throws {
             let field = Field()
             let (window, view) = ViewTests.show(field, width: 452)
-            let height = view.barHeight + view.board.metrics.keysHeight
+            let height = view.wholeHeight
             ViewTests.tap("calculator tool", in: view)
             for key in ["1", "2", "×", "4"] { ViewTests.tap(key, in: view) }
             #expect(field.text == "")
-            #expect(view.barHeight + view.board.metrics.keysHeight == height)
+            #expect(view.wholeHeight == height)
             let bar = try #require(view.subviews.compactMap { $0 as? PanelBar }.first)
             #expect(bar.result.title(for: .normal) == "48")
             #expect(view.hitTest(CGPoint(x: bar.result.frame.midX, y: bar.result.frame.midY), with: nil) === bar.result)
@@ -70,14 +70,14 @@ extension ViewTests {
             let folder = try #require(Self.folder)
             for (name, width, dark) in [("folded", 452.0, true), ("folded-light", 452, false), ("open", 669, true), ("turned", 801, false)] {
                 let (window, view) = ViewTests.show(Field(), width: width, words: true) {
-                    $0.appearance = dark ? .dark : .light
+                    $0.wear(dark ? "night" : "day")
                     $0.hotkeys = ["r": .tool(.calculator), "k": .phrase("Sunt pe drum")]
                 }
                 window.overrideUserInterfaceStyle = dark ? .dark : .light
                 window.rootViewController!.view.backgroundColor = UIColor(white: dark ? 0.114 : 0.86, alpha: 1)
                 view.clips = .items(Self.copied)
                 func save(_ what: String) async throws {
-                    view.frame.size.height = view.barHeight + view.board.metrics.keysHeight
+                    view.frame.size.height = view.wholeHeight
                     view.layoutIfNeeded()
                     try await Task.sleep(for: .milliseconds(150))
                     let format = UIGraphicsImageRendererFormat()
