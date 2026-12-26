@@ -53,7 +53,8 @@ The simulator says nothing certain about speed or memory on a phone. Both are me
   nearly none. The usual margin, tried on the phone, is the middle of its slider. They change how large a key looks. The rows never move, and a
   tap beside a key still counts for it.
 - **The app's preview is the keyboard at its real size, made smaller.** Laid out as narrow as the app's page, keys and margins looked wrong.
-- **Two themes**, black and white, and the colored keys of the NuPhy Halo65 V2 IO as a choice.
+- **Two themes**, black and white, and the colored keys of the NuPhy Halo65 V2 IO as a choice. Both became [looks](#looks), and a key's color is now
+  chosen key by key.
 
 ## Step 1, measured
 
@@ -322,3 +323,15 @@ With the last step of the training, on the reporting half, simulated typing with
   photos of real ones; where a photo showed somebody's character or sculpture there is one of our own. Three widths of each, 1 MB in all as JPEG:
   the corners are cut by the keyboard, and transparent PNGs were 13 times as large. The letter stays, small in a corner, and can be switched off.
   The space bar is too long for one.
+
+## The app
+
+- **Three tabs, after three questions:** how it looks, how it types, what it learned. A tab shows its own picture first: the keyboards side by side,
+  the keyboard with the rows that are switched on, the map of the taps.
+- **A look is changed on the keyboard itself.** Tap a key, then a color or an artisan. Nothing is kept until Done, and the keyboard one types with
+  stays as it was until then. A look of ours can be changed and put back; one's own begins as a copy.
+- **Each section resets only itself**, and shows its button only once something in it was changed. A look resets part by part too. Resetting the
+  clipboard's choices doesn't switch it off, because that deletes what was kept.
+- **Where you tap shows the keys as they are drawn, the borders as they were learned, and in blue where a border runs over a key.** Tap a key to see
+  its whole area. It asks the same `KeyMap` that finds the key for a real tap, point by point.
+- **Forget everything** is one button, and the keyboard's own copy goes with it.

@@ -58,6 +58,37 @@ struct TapMapTests {
         #expect(!border.isEmpty && border.allSatisfy { $0.x < between })
     }
 
+    /// What the app fills in: a neighbor reaches over the edge of a key only where the taps pulled its border.
+    @Test func aNeighborReachesOverAKeyOnlyWhereItWasTapped() throws {
+        let map = try #require(TapMap.all(try touches(off: { $0 == "m" ? (-0.55, 0) : (0, 0) }).0).first)
+        let keys = map.grid.rows.joined().map(\.key.label)
+        let (n, m, q) = (try #require(keys.firstIndex(of: "n")), try #require(keys.firstIndex(of: "m")), try #require(keys.firstIndex(of: "q")))
+        #expect(map.growth(of: m) > 0.05 && map.growth(of: n) < -0.05 && abs(map.growth(of: q)) < 0.08)
+        let taken = zip(map.overlaps, map.areas.owners).enumerated().filter(\.element.0)
+        #expect(!taken.isEmpty && taken.contains { $0.element.1 == m })
+        let frame = Array(map.grid.rows.joined())[n].frame
+        // Nearly all of it is n's, some of it that of the keys above.
+        let ofN = taken.filter { place, value in
+            let (x, y) = ((Double(place % map.areas.columns) + 0.5) * map.areas.step, (Double(place / map.areas.columns) + 0.5) * map.areas.step)
+            return value.1 == m && x > frame.x && x < frame.x + frame.width && y > frame.y && y < frame.y + frame.height
+        }
+        #expect(ofN.count > 40 && Double(ofN.count) > 0.8 * Double(taken.count { $0.element.1 == m }))
+        // Nobody who taps in the middle has any of it.
+        let even = try #require(TapMap.all(try touches(off: { _ in (0, 0) }).0).first)
+        #expect(Double(even.overlaps.count { $0 }) < Double(even.overlaps.count) * 0.01)
+    }
+
+    @Test func wordsAreForgottenWithoutTheTaps() throws {
+        var memory = TypingMemory()
+        memory.touches = try touches(off: { _ in (0.1, 0) }, times: 3).0
+        let touches = memory.touches
+        memory.record("casa", after: nil)
+        memory.keep("Fjord")
+        #expect(!memory.learnedWords.isEmpty)
+        memory.forget(TypingMemory.words)
+        #expect(memory.learnedWords.isEmpty && memory.kept.isEmpty && memory.touches == touches)
+    }
+
     /// However somebody taps, no key can become impossible to hit.
     @Test(arguments: [(0.7, 0.0), (-0.7, 0.2), (0.0, 0.8), (0.9, -0.9)]) func theMiddleOfAKeyIsAlwaysThatKey(x: Double, y: Double) throws {
         let (touches, grid) = try touches(off: { _ in (x, y) })

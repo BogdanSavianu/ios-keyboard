@@ -68,11 +68,18 @@ extension ViewTests {
             let field = Field()
             let (window, view) = ViewTests.show(field, width: width) { $0.wear(look) }
             var picked: [String] = []
-            view.picked = { picked.append($0) }
+            var places: [String: CGPoint] = [:]
+            view.picked = { name, place in
+                picked.append(name)
+                places[name] = place
+            }
             view.picking = .init(offered: Set(Hotkey.keys), marked: ["r": "Calculator"])
             view.layoutIfNeeded()
             for name in ["q", "r", "m", "space", "return", "delete", "clipboard tool"] { ViewTests.tap(name, in: view) }
             #expect(picked == ["q", "r", "m"])
+            // Where a look with colors across all keys takes this key's from.
+            let (q, m) = try (#require(places["q"]), #require(places["m"]))
+            #expect((0...0.12).contains(q.x) && (0...0.3).contains(q.y) && (0.6...0.95).contains(m.x) && (0.5...0.75).contains(m.y))
             // A finger that goes elsewhere, or that scrolls the page, chooses nothing.
             let finger = Finger()
             finger.at = ViewTests.middle("a", in: view)

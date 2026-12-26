@@ -20,6 +20,9 @@ struct ClipboardView: View {
                     }
                     Toggle("Skip passwords and codes", isOn: $model.settings.clipboard.skipsSecrets)
                 }
+            } header: {
+                // Switching it off deletes what was kept, so that is not what this does.
+                SectionHeader(title: "Choices", isChanged: hasOwnChoices) { withAnimation { resetChoices() } }
             } footer: {
                 Text("It stays on this phone. A password made of plain words can’t be told from other text.")
             }
@@ -51,7 +54,7 @@ struct ClipboardView: View {
         .navigationTitle("Clipboard history")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            Button("Delete all", role: .destructive) { asks = true }.disabled(clipboard?.items.isEmpty ?? true)
+            Button("Delete all", systemImage: "trash", role: .destructive) { asks = true }.disabled(clipboard?.items.isEmpty ?? true)
         }
         .confirmationDialog("Delete everything that was kept?", isPresented: $asks, titleVisibility: .visible) {
             Button("Delete all", role: .destructive) { deleteAll() }
@@ -61,16 +64,18 @@ struct ClipboardView: View {
         .onChange(of: phase, initial: true) { clipboard = Kept.clipboard.read(after: model.settings.clipboard.clears) }
     }
 
+    private var usual: ClipboardChoice {
+        var usual = ClipboardChoice()
+        (usual.isOn, usual.clears) = (model.settings.clipboard.isOn, model.settings.clipboard.clears)
+        return usual
+    }
+
+    private var hasOwnChoices: Bool { model.settings.clipboard != usual }
+
+    private func resetChoices() { model.settings.clipboard = usual }
+
     private func deleteAll() {
-        // The keyboard may have a copy in its hands: it begins anew when this goes up.
-        let isAllowed = Kept.clipboard.read()?.isAllowed ?? false
-        model.settings.clipboard.clears = Settings.nextClear(after: model.settings.clipboard.clears)
-        Kept.clipboard.delete()
+        model.emptyClipboard()
         clipboard = nil
-        guard model.settings.clipboard.isOn else { return }
-        // The last text is still on the phone's clipboard and must not come back. Whether iOS asks first is worth knowing still.
-        var empty = Clipboard()
-        (empty.seen, empty.isAllowed) = (UIPasteboard.general.changeCount, isAllowed)
-        Kept.clipboard.write(.init(clears: model.settings.clipboard.clears, empty))
     }
 }

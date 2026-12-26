@@ -13,7 +13,7 @@ final class KeyElement: UIAccessibilityElement {
         (self.key, self.place, name) = (key, place, Theme.name(of: key, on: layer))
         super.init(accessibilityContainer: view)
         accessibilityFrameInContainerSpace = frame
-        accessibilityTraits = view.picking.map { $0.offered.contains(name) ? .button : [.button, .notEnabled] } ?? .keyboardKey
+        accessibilityTraits = view.picking.map { $0.offers(name) ? .button : [.button, .notEnabled] } ?? .keyboardKey
         accessibilityIdentifier = name
     }
 

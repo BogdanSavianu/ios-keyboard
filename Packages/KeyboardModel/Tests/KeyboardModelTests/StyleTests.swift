@@ -112,6 +112,76 @@ import Testing
         }
     }
 
+    // MARK: Putting parts back
+
+    @Test func aLookIsPutBackPartByPart() {
+        for original in Style.made {
+            var changed = original.copy(named: "Mine")
+            #expect(changed.isOwn && changed.original == original && Style.Part.allCases.allSatisfy(changed.isOriginal))
+            changed.housing = Housing(.black, .metal)
+            changed.plate = .white
+            (changed.form, changed.lettering, changed.isCapital) = (.low, .typewriter, !original.isCapital)
+            (changed.letters.cap, changed.paint) = (.white, Paint([.white, .black]))
+            changed.color("layer", KeyColors(cap: .white, legend: .black))
+            #expect(changed.keys["symbols"] == changed.keys["layer"])
+            changed.put(.axolotl, on: "return")
+            changed.light.speed = 0.9
+            for (number, part) in Style.Part.allCases.enumerated() {
+                #expect(!changed.isOriginal(part), "\(original.name) \(part)")
+                changed.reset(part)
+                #expect(changed.isOriginal(part))
+                #expect(Style.Part.allCases.filter(changed.isOriginal).count == number + 1, "the other parts stay")
+            }
+            (changed.id, changed.name, changed.origin) = (original.id, original.name, nil)
+            #expect(changed == original)
+        }
+    }
+
+    @Test func aCopyIsKeptAndFallsBackToWhatItWasCopiedFrom() throws {
+        var settings = Settings()
+        let copy = Style.gelato.copy(named: "Sorbet").copy(named: "Sorbet 2")
+        #expect(copy.original == .gelato)
+        settings.keep(copy)
+        settings.wear(copy.id)
+        #expect(try JSONDecoder().decode(Settings.self, from: JSONEncoder().encode(settings)) == settings)
+        #expect(settings.gallery.last == copy && settings.gallery.count == Style.made.count + 1)
+        // Written by a version that didn't know most of it.
+        let bare = try read(#"{"look":"own-1","styles":[{"id":"own-1","name":"Old","origin":"gelato"}]}"#)
+        #expect(bare.style(dark: true).form == Style.gelato.form && bare.style(dark: true).letters == Style.gelato.letters)
+    }
+
+    /// Another look is worn day and night. Only Night has another half.
+    @Test func aLookIsWornInLightModeToo() {
+        var settings = Settings()
+        settings.wear("taffy")
+        #expect(settings.style(dark: false).id == "taffy" && settings.style(dark: true).id == "taffy")
+        settings.wear("night")
+        #expect(settings.style(dark: false).id == "day" && settings.style(dark: true).id == "night")
+        settings.lightLook = "gelato"
+        settings.wear("typewriter")
+        #expect(settings.style(dark: false).id == "gelato", "chosen on purpose")
+        // The same one again changes nothing.
+        (settings.look, settings.lightLook) = ("night", nil)
+        settings.wear("night")
+        #expect(settings.style(dark: false).id == "night")
+    }
+
+    @Test func eachSectionIsPutBackAlone() {
+        var changed = Settings()
+        (changed.suggests, changed.tools, changed.hotkeys) = (false, [.paste], ["a": .tool(.paste)])
+        (changed.clipboard.isOn, changed.clipboard.clears) = (true, 7)
+        (changed.corrects, changed.spaceText, changed.feelStrength) = (false, "hi", 0.1)
+        changed.keepsLog = true
+        for (number, part) in Settings.Part.allCases.enumerated() {
+            #expect(!changed.isUsual(part), "\(part)")
+            changed.reset(part)
+            #expect(Settings.Part.allCases.filter(changed.isUsual).count == number + 1, "the other sections stay")
+        }
+        #expect(changed.keepsLog && changed.clipboard.clears == 7)
+        (changed.keepsLog, changed.clipboard.clears) = (false, 0)
+        #expect(changed == Settings())
+    }
+
     // MARK: In the settings
 
     /// One a newer version has made is a usual key here, and the others stay.

@@ -3,7 +3,7 @@ import KeyboardModel
 import SwiftUI
 
 /// Every word the keyboard learned, which can be deleted one by one or all at once.
-struct LearnedView: View {
+struct WordsView: View {
     @Environment(SettingsModel.self) private var model
     @State private var memory: TypingMemory?
     @State private var search = ""
@@ -61,17 +61,14 @@ struct LearnedView: View {
         .textInputAutocapitalization(.never)
         // What is looked for here is not learned again.
         .autocorrectionDisabled()
-        .navigationTitle("Learned words")
+        .navigationTitle("Words")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            Button("Forget all", role: .destructive) { asks = true }
-        }
-        .confirmationDialog("Forget all words and where you tap?", isPresented: $asks, titleVisibility: .visible) {
-            Button("Forget all", role: .destructive) {
-                model.settings.learningClears = Settings.nextClear(after: model.settings.learningClears)
-                Kept.memory.delete()
-                memory = nil
-            }
+            Button("Forget all", systemImage: "trash", role: .destructive) { asks = true }
+                .disabled(memory == nil)
+                .confirmationDialog("Forget all words?", isPresented: $asks, titleVisibility: .visible) {
+                    Button("Forget all", role: .destructive) { forget([TypingMemory.words]) }
+                }
         }
         .task { memory = Kept.memory.read(after: model.settings.learningClears) }
     }

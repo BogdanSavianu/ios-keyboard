@@ -5,6 +5,7 @@ import SwiftUI
 struct HotkeysView: View {
     @Environment(SettingsModel.self) private var model
     @State private var edited: Edited?
+    @State private var asks = false
 
     private struct Edited: Identifiable { var id: String }
 
@@ -20,7 +21,7 @@ struct HotkeysView: View {
                 KeyboardPreview(
                     settings: letters,
                     picking: .init(offered: Set(Hotkey.keys), marked: model.settings.hotkeys.mapValues(\.title), chosen: edited?.id)
-                ) { edited = Edited(id: $0) }
+                ) { key, _ in edited = Edited(id: key) }
                 .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 16, trailing: 0))
             } footer: {
                 Text("Tap a key to choose what holding it does.")
@@ -28,6 +29,13 @@ struct HotkeysView: View {
         }
         .navigationTitle("Hotkeys")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            Button("Reset", systemImage: "arrow.counterclockwise") { asks = true }
+                .disabled(model.settings.isUsual(.hotkeys))
+                .confirmationDialog("Remove all hotkeys?", isPresented: $asks, titleVisibility: .visible) {
+                    Button("Remove all", role: .destructive) { withAnimation { model.settings.reset(.hotkeys) } }
+                }
+        }
         .sheet(item: $edited) { HotkeyEditor(key: $0.id).presentationDetents([.medium, .large]) }
     }
 

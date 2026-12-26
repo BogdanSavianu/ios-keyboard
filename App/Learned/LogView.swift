@@ -53,7 +53,7 @@ struct LogView: View {
             if let log, !log.isEmpty {
                 ShareLink(item: log, preview: SharePreview("Correction log"))
             }
-            Button("Delete all", role: .destructive) { asks = true }
+            Button("Delete all", systemImage: "trash", role: .destructive) { asks = true }
         }
         .confirmationDialog("Delete the whole log?", isPresented: $asks, titleVisibility: .visible) {
             Button("Delete all", role: .destructive) {

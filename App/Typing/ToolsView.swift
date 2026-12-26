@@ -38,8 +38,8 @@ struct ToolsView: View {
         .navigationTitle("Action keys")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            Button("Reset") { withAnimation { model.settings.tools = KeyTool.usual } }
-                .disabled(model.settings.tools == KeyTool.usual)
+            Button("Reset", systemImage: "arrow.counterclockwise") { withAnimation { model.settings.reset(.tools) } }
+                .disabled(model.settings.isUsual(.tools))
         }
     }
 }

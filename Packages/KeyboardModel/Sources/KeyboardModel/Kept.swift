@@ -100,10 +100,16 @@ extension TypingMemory: Forgetting {
     public static func fixes(of typed: String) -> String { "fix " + typed }
     /// Where the taps landed on one layout.
     public static func taps(_ signature: String) -> String { "taps " + signature }
+    /// All of them, and all it knows of how they are used.
+    public static let words = "words"
 
     public mutating func forget(_ part: String) {
         let word = String(part.drop { $0 != " " }.dropFirst())
-        if part.hasPrefix("word ") {
+        if part == Self.words {
+            let touches = touches
+            self = TypingMemory()
+            self.touches = touches
+        } else if part.hasPrefix("word ") {
             forgetUsage(of: word)
             stopKeeping(word)
         } else if part.hasPrefix("taps ") {

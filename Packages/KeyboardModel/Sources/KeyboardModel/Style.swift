@@ -6,6 +6,8 @@ import KeyboardCore
 public struct Style: Codable, Hashable, Sendable, Identifiable {
     public var id: String
     public var name: String
+    /// Of one's own look: the one of ours it was copied from.
+    public var origin: String?
     public var form = KeyForm.flat
     public var material = Settings.Material.solid
     public var lettering = Lettering.rounded
@@ -36,7 +38,8 @@ public struct Style: Codable, Hashable, Sendable, Identifiable {
     public init(from decoder: any Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         id = try values.decode(String.self, forKey: .id)
-        let standard = Style.made.first { [id] in $0.id == id } ?? .night
+        origin = try? values.decodeIfPresent(String.self, forKey: .origin)
+        let standard = Style.made.first { [id, origin] in $0.id == id || $0.id == origin } ?? .night
         func read<T: Decodable>(_ key: CodingKeys, _ fallback: T) -> T {
             (try? values.decodeIfPresent(T.self, forKey: key)) ?? fallback
         }

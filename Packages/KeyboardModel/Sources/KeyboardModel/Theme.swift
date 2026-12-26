@@ -83,14 +83,10 @@ public struct Theme: Hashable, Sendable {
     /// - Parameters x, y: the middle of the key among the letters, 0 to 1 from the upper left.
     public func colors(of key: Key, on layer: KeyboardLayer, x: Double = 0.5, y: Double = 0.5) -> KeyColors {
         if let own = keys[Self.name(of: key, on: layer)] { return own }
-        let usual =
-            switch key.action {
-            case .character, .space: letters
-            default: sides
-            }
-        guard let paint = style.paint else { return usual }
-        let cap = paint.color(atX: x, y)
-        return KeyColors(cap: cap, legend: Self.ink(on: cap, usual: usual.legend))
+        return switch key.action {
+        case .character, .space: style.colors(ofLetters: true, x: x, y: y)
+        default: style.colors(ofLetters: false, x: x, y: y)
+        }
     }
 
     /// What can be read on a color: what is usual, or white, or nearly black.
@@ -126,6 +122,14 @@ public struct Theme: Hashable, Sendable {
 }
 
 extension Style {
+    /// Of a key without colors of its own.
+    public func colors(ofLetters areLetters: Bool, x: Double, y: Double) -> KeyColors {
+        let usual = areLetters ? letters : sides
+        guard let paint else { return usual }
+        let cap = paint.color(atX: x, y)
+        return KeyColors(cap: cap, legend: Theme.ink(on: cap, usual: usual.legend))
+    }
+
     /// The colors for see-through keys: with light behind them, the print has to stand out more.
     fileprivate var clear: Style {
         var clear = self

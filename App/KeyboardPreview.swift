@@ -7,9 +7,15 @@ import SwiftUI
 /// margins look as they will.
 struct KeyboardPreview: UIViewRepresentable {
     var settings: Settings
+    /// What VoiceOver says, where it is one picture.
+    var label = String(localized: "Keyboard preview")
+    /// With words above the keys, where the settings have them.
+    var showsBar = false
+    /// Smaller than there is room for, to be no higher than this.
+    var highest = Double.infinity
     /// A tap chooses one of these keys, and no key types.
     var picking: KeyboardView.Picking?
-    var picked: (String) -> Void = { _ in }
+    var picked: (String, CGPoint) -> Void = { _, _ in }
 
     func makeUIView(context: Context) -> Scaled { Scaled(KeyboardView(document: Nowhere(), settings: settings)) }
 
@@ -17,6 +23,8 @@ struct KeyboardPreview: UIViewRepresentable {
         view.keyboard.board.settings = settings
         view.keyboard.picking = picking
         view.keyboard.picked = picked
+        view.keyboard.allowsBar = showsBar
+        view.keyboard.accessibilityLabel = label
         // As one picture it is described at once. Keys to choose from are found one by one.
         view.keyboard.isAccessibilityElement = picking == nil
         // More rows make it higher.
@@ -24,8 +32,10 @@ struct KeyboardPreview: UIViewRepresentable {
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: Scaled, context: Context) -> CGSize? {
-        guard let width = proposal.width, width.isFinite else { return nil }
-        return uiView.size(within: width)
+        guard let width = proposal.width, width.isFinite, width > 0 else { return nil }
+        let real = uiView.real(within: width)
+        let scale = min(width / real.width, highest / real.height, 1)
+        return CGSize(width: real.width * scale, height: real.height * scale)
     }
 
     final class Scaled: UIView {
@@ -36,29 +46,19 @@ struct KeyboardPreview: UIViewRepresentable {
             super.init(frame: .zero)
             keyboard.drawsBoard = true
             keyboard.allowsBar = false
+            keyboard.samples = ["Salut", "Hello", "Bună"]
             // Under a sheet iOS turns the tint gray, and the rings with it.
             keyboard.tintAdjustmentMode = .normal
-            keyboard.accessibilityLabel = String(localized: "Keyboard preview")
             addSubview(keyboard)
         }
 
         required init?(coder: NSCoder) { nil }
 
-        /// What iOS gives a keyboard of ours in this window: all but 7 points on each side, and five sixths of the open Duo turned.
-        private func real(within width: Double) -> CGSize {
-            let window = window.map { Double($0.bounds.width) } ?? width
-            let isShort = traitCollection.verticalSizeClass == .compact
-            let real = window > 760 && !isShort ? window * 0.842 : window - 14
-            let (posture, settings) = (Posture(width: real, isShort: isShort), keyboard.board.settings)
-            let rows = (settings.tools(in: posture).isEmpty ? 0 : 1) + (settings.showsNumberRow ? 1 : 0)
-            let metrics = Metrics(posture, split: false, shortRows: rows)
-            return CGSize(width: real, height: KeyboardView.height(settings, isDark: traitCollection.userInterfaceStyle == .dark, metrics: metrics))
-        }
-
-        func size(within width: Double) -> CGSize {
-            let real = real(within: width)
-            let scale = min(width / real.width, 1)
-            return CGSize(width: width, height: real.height * scale)
+        /// How large it really is.
+        func real(within width: Double) -> CGSize {
+            KeyboardPreview.size(
+                keyboard.board.settings, inWindow: window.map { Double($0.bounds.width) } ?? width,
+                isShort: traitCollection.verticalSizeClass == .compact, isDark: traitCollection.userInterfaceStyle == .dark, hasBar: keyboard.allowsBar)
         }
 
         override func didMoveToWindow() {
@@ -76,6 +76,15 @@ struct KeyboardPreview: UIViewRepresentable {
             keyboard.center = CGPoint(x: bounds.midX, y: bounds.midY)
             keyboard.transform = CGAffineTransform(scaleX: scale, y: scale)
         }
+    }
+
+    /// What iOS gives a keyboard of ours in this window: all but 7 points on each side, and five sixths of the open Duo turned.
+    static func size(_ settings: Settings, inWindow window: Double, isShort: Bool, isDark: Bool, hasBar: Bool = false) -> CGSize {
+        let real = max(window > 760 && !isShort ? window * 0.842 : window - 14, 200)
+        let posture = Posture(width: real, isShort: isShort)
+        let rows = (settings.tools(in: posture).isEmpty ? 0 : 1) + (settings.showsNumberRow ? 1 : 0)
+        let metrics = Metrics(posture, split: false, shortRows: rows)
+        return CGSize(width: real, height: KeyboardView.height(settings, isDark: isDark, metrics: metrics, hasBar: hasBar && settings.suggests))
     }
 
     private final class Nowhere: TextDocument {

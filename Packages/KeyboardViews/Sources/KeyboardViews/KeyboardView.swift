@@ -8,6 +8,8 @@ public final class KeyboardView: UIView {
     public let board: Board
     public var showsGlobe = false { didSet { if showsGlobe != oldValue { setNeedsLayout() } } }
     public var pad: Pad? { didSet { if pad != oldValue { setNeedsLayout() } } }
+    /// Words to show above the keys where nothing is typed, as in the app.
+    public var samples: [String]? { didSet { if samples != oldValue { setNeedsLayout() } } }
     /// The strip above the keys, for suggestions. It is there from the start where there will be some, so the keys stay put.
     public var allowsBar = true { didSet { if allowsBar != oldValue { setNeedsLayout() } } }
     /// iOS puts its own gray behind a keyboard. In the app there is none, so we draw it.
@@ -30,21 +32,30 @@ public final class KeyboardView: UIView {
             setNeedsLayout()
         }
     }
-    public var picked: ((_ name: String) -> Void)?
+    /// - Parameter place: its middle among the letters, 0 to 1 from the upper left, by which a look colors it.
+    public var picked: ((_ name: String, _ place: CGPoint) -> Void)?
     private let rings = CALayer()
     private var pickedAt: Int?
 
     /// Which keys can be chosen, by the names they have in a look (`Theme.name(of:on:)`). The others are faint.
     public struct Picking: Equatable {
-        public var offered: Set<String>
+        private var only: Set<String>?
+        private var refused: Set<String> = []
         /// These have a ring around them, and what VoiceOver says about each.
-        public var marked: [String: String]
+        public var marked: [String: String] = [:]
         /// This one is being changed.
         public var chosen: String?
+        /// Whether the chosen one is tinted too, which would change its color.
+        public var tints = true
 
         public init(offered: Set<String>, marked: [String: String] = [:], chosen: String? = nil) {
-            (self.offered, self.marked, self.chosen) = (offered, marked, chosen)
+            (only, self.marked, self.chosen) = (offered, marked, chosen)
         }
+
+        /// Every key but these.
+        public init(allBut refused: Set<String> = [], chosen: String?) { (self.refused, self.chosen, tints) = (refused, chosen, false) }
+
+        public func offers(_ name: String) -> Bool { only?.contains(name) ?? !refused.contains(name) }
     }
 
     private let housing = CALayer()
@@ -144,9 +155,10 @@ public final class KeyboardView: UIView {
     var keysTop: Double { barHeight > 0 ? barHeight : chin }
     var wholeHeight: Double { keysTop + board.metrics.keysHeight + chin }
 
-    /// How high it is with these settings, without suggestions.
-    public static func height(_ settings: Settings, isDark: Bool, metrics: Metrics) -> Double {
-        metrics.keysHeight + 2 * Case.chin(settings.style(dark: isDark), metrics)
+    /// How high it is with these settings.
+    public static func height(_ settings: Settings, isDark: Bool, metrics: Metrics, hasBar: Bool = false) -> Double {
+        let chin = Case.chin(settings.style(dark: isDark), metrics)
+        return metrics.keysHeight + (hasBar ? metrics.barHeight : chin) + chin
     }
 
     private var style: Style { surprise.flatMap { board.settings.style($0) } ?? board.settings.style(dark: panelIsDark) }
@@ -265,7 +277,7 @@ public final class KeyboardView: UIView {
         var made: [CALayer] = []
         for (place, key) in shown.enumerated() {
             let name = Theme.name(of: key, on: board.engine.layer)
-            keys[place].layer.opacity = picking.offered.contains(name) ? 1 : 0.35
+            keys[place].layer.opacity = picking.offers(name) ? 1 : 0.35
             guard picking.marked[name] != nil || picking.chosen == name else { continue }
             let frame = CGRect(drawn[place]).insetBy(dx: -out, dy: -out)
             // A line of the other brightness under the ring: it has to be seen on any color.
@@ -274,7 +286,7 @@ public final class KeyboardView: UIView {
                 ring.frame = frame.insetBy(dx: -grow, dy: -grow)
                 ring.cornerRadius = radii[place] + out + grow
                 (ring.borderWidth, ring.borderColor) = (line, color.resolvedColor(with: traitCollection).cgColor)
-                if picking.chosen == name, grow == 0 { ring.backgroundColor = color.withAlphaComponent(0.25).cgColor }
+                if picking.chosen == name, picking.tints, grow == 0 { ring.backgroundColor = color.withAlphaComponent(0.25).cgColor }
                 made.append(ring)
             }
         }
@@ -292,7 +304,7 @@ public final class KeyboardView: UIView {
         let near = board.grid.rows.joined().enumerated().first {
             CGRect($1.frame).insetBy(dx: -board.metrics.keyGap / 2, dy: -board.metrics.rowGap / 2).contains(at)
         }
-        guard let near, picking.offered.contains(Theme.name(of: near.element.key, on: board.engine.layer)) else { return }
+        guard let near, picking.offers(Theme.name(of: near.element.key, on: board.engine.layer)) else { return }
         pickedAt = near.offset
         light.press(near.offset)
         sink(near.offset)
@@ -307,7 +319,13 @@ public final class KeyboardView: UIView {
         // A finger may slip a little, but one that went elsewhere changed its mind.
         let area = CGRect(items[place].frame).insetBy(dx: -board.metrics.keyGap, dy: -board.metrics.rowGap)
         guard area.contains(CGPoint(x: point.x, y: point.y - keysTop)) else { return }
-        picked?(Theme.name(of: items[place].key, on: board.engine.layer))
+        choose(place)
+    }
+
+    private func choose(_ place: Int) {
+        let items = Array(board.grid.rows.joined())
+        let middle = Area(items.map(\.frame), board.metrics).place(items[place].frame)
+        picked?(Theme.name(of: items[place].key, on: board.engine.layer), CGPoint(x: middle.x, y: middle.y))
     }
 
     // MARK: Suggestions
@@ -322,7 +340,7 @@ public final class KeyboardView: UIView {
         guard !bar.isHidden else { return }
         bar.frame = CGRect(x: 0, y: 0, width: bounds.width, height: barHeight)
         bar.edge = barEdge
-        bar.show(board.suggestions, undo: board.undoable, theme: reads, metrics: board.metrics)
+        bar.show(samples?.map { Suggestion($0, .candidate) } ?? board.suggestions, undo: board.undoable, theme: reads, metrics: board.metrics)
     }
 
     private var barEdge: Double { board.showsTools ? SuggestionBar.lowEdge : SuggestionBar.highEdge }
@@ -919,8 +937,8 @@ public final class KeyboardView: UIView {
         let place = element.place
         guard isActive, let (key, frame) = Array(board.grid.rows.joined()).dropFirst(place).first, key == element.key else { return false }
         if let picking {
-            guard picking.offered.contains(element.name) else { return false }
-            picked?(element.name)
+            guard picking.offers(element.name) else { return false }
+            choose(place)
             return true
         }
         let now = ProcessInfo.processInfo.systemUptime

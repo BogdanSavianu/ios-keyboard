@@ -20,6 +20,18 @@ public struct TapMap: Sendable {
     public let taps: [Point]
     /// Pieces of line, each from one point to another.
     public let borders: [(from: Point, to: Point)]
+    /// Which key is meant all over the keyboard.
+    public let areas: Areas
+
+    /// The place of a key among all of them, row after row, for each point of a lattice. -1 where there is none.
+    public struct Areas: Sendable {
+        public let columns, rows: Int
+        public let step: Double
+        public let owners: [Int]
+
+        /// - Returns: the points that belong to this key.
+        public func points(of key: Int) -> Int { owners.count { $0 == key } }
+    }
 
     public var signature: String { grid.signature }
 
@@ -40,7 +52,47 @@ public struct TapMap: Sendable {
         self.taps = taps.map { Point(x: $0.x, y: $0.y) }
         hits = touches.hits(on: grid)
         learned = touches.signatures.first { $0.signature == grid.signature }?.taps ?? 0
-        borders = Self.borders(of: KeyMap(touches, on: grid), on: grid, height: metrics.keysHeight)
+        let map = KeyMap(touches, on: grid)
+        borders = Self.borders(of: map, on: grid, height: metrics.keysHeight)
+        areas = Self.areas(of: map, on: grid, height: metrics.keysHeight)
+        drawn = Self.areas(of: KeyMap(TouchModel(), on: grid), on: grid, height: metrics.keysHeight)
+    }
+
+    /// The same before anything was learned.
+    private let drawn: Areas
+
+    /// How much more room a key has than before anything was learned: 0.1 for a tenth more.
+    public func growth(of key: Int) -> Double {
+        let before = drawn.points(of: key)
+        return before > 0 ? Double(areas.points(of: key)) / Double(before) - 1 : 0
+    }
+
+    /// For each point of the lattice, whether a tap there means another key than the one that is seen there.
+    public var overlaps: [Bool] {
+        var overlaps = [Bool](repeating: false, count: areas.owners.count)
+        for (place, item) in grid.rows.joined().enumerated() {
+            let frame = item.frame
+            for row in 0..<areas.rows {
+                let y = (Double(row) + 0.5) * areas.step
+                guard y > frame.y, y < frame.y + frame.height else { continue }
+                for column in 0..<areas.columns {
+                    let x = (Double(column) + 0.5) * areas.step
+                    guard x > frame.x, x < frame.x + frame.width else { continue }
+                    let owner = areas.owners[row * areas.columns + column]
+                    if owner != place, owner >= 0 { overlaps[row * areas.columns + column] = true }
+                }
+            }
+        }
+        return overlaps
+    }
+
+    static func areas(of map: KeyMap, on grid: KeyGrid, height: Double, step: Double = 1.5) -> Areas {
+        let (columns, rows) = (Int(grid.width / step), Int(height / step))
+        let before = grid.rows.indices.map { grid.rows[..<$0].reduce(0) { $0 + $1.count } }
+        let owners = (0..<rows * columns).map { place in
+            map.key(atX: (Double(place % columns) + 0.5) * step, y: (Double(place / columns) + 0.5) * step, in: grid).map { before[$0.row] + $0.key } ?? -1
+        }
+        return Areas(columns: columns, rows: rows, step: step, owners: owners)
     }
 
     /// One for each way the phone was held while typing, and for each arrangement of rows, the most used first.
