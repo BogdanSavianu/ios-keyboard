@@ -84,6 +84,7 @@ final class KeyboardViewController: UIInputViewController {
             (Notification.Name.NSExtensionHostDidEnterBackground, #selector(hostLeft(_:))),
             (.NSExtensionHostWillEnterForeground, #selector(hostCame(_:))),
         ] { NotificationCenter.default.addObserver(self, selector: action, name: name, object: nil) }
+        health.ready()
     }
 
     /// One process holds the keyboards of several apps, and each may hear about all of them. The simulator sends nothing (iOS 27.3).
@@ -120,6 +121,7 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        health.appearing()
         isShown = true
         readSettings()
         keyboard.chooseLook()

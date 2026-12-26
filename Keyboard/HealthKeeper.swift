@@ -11,6 +11,7 @@ final class HealthKeeper {
     private let process = UUID().uuidString
     private let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
     private var isStarted = false
+    private var clock = Health.Clock(process: HealthKeeper.begin)
     private var hasLooked = false
     /// Not written down yet.
     private var warnings = 0
@@ -27,14 +28,31 @@ final class HealthKeeper {
 
     func starting() {
         guard !isStarted else { return }
-        change { [process] in $0.mark(Health.Mark(process: process, isOpen: false)) }
+        clock.waited(until: Self.now)
+        mark()
         look()
     }
 
+    /// It can be shown. iOS may never do that, and end it: that is no failed start.
+    func ready() {
+        guard !isStarted else { return }
+        clock.worked(until: Self.now)
+        change { [process] in $0.unmark(process: process) }
+    }
+
+    func appearing() {
+        guard !isStarted else { return }
+        clock.waited(until: Self.now)
+        mark()
+    }
+
+    private func mark() { change { [process] in $0.mark(Health.Mark(process: process, isOpen: false)) } }
+
     /// - Parameter again: it was never closed, only the app was away.
     func opened(again: Bool = false, showsGlobe: Bool) {
+        clock.worked(until: Self.now)
         let start = isStarted ? nil : Health.Start(
-            seconds: Self.age, megabytes: Self.memory, megabytesLeft: Double(os_proc_available_memory()) / 1_048_576)
+            seconds: clock.seconds, megabytes: Self.memory, megabytesLeft: Double(os_proc_available_memory()) / 1_048_576)
         isStarted = true
         change { [process, now = Self.used, alive = KeyboardView.alive] in
             if !again {
@@ -101,14 +119,16 @@ final class HealthKeeper {
         }
     }
 
-    /// Since iOS started this process: also what happens before any code of ours runs.
-    static var age: Double {
+    private static var now: Double { Date.now.timeIntervalSince1970 }
+
+    /// When iOS started this process: also what happens before any code of ours runs.
+    private static var begin: Double {
         var info = kinfo_proc()
         var size = MemoryLayout<kinfo_proc>.stride
         var name = [CTL_KERN, KERN_PROC, KERN_PROC_PID, getpid()]
-        guard sysctl(&name, 4, &info, &size, nil, 0) == 0 else { return 0 }
+        guard sysctl(&name, 4, &info, &size, nil, 0) == 0 else { return now }
         let start = info.kp_proc.p_starttime
-        return Date.now.timeIntervalSince1970 - Double(start.tv_sec) - Double(start.tv_usec) / 1_000_000
+        return Double(start.tv_sec) + Double(start.tv_usec) / 1_000_000
     }
 
     static var memory: Double { used.megabytes }

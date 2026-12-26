@@ -5,7 +5,7 @@ import KeyboardCore
 public struct Health: Codable, Hashable, Sendable {
     public struct Start: Codable, Hashable, Sendable {
         public var date: Date
-        /// From the moment iOS started the keyboard to its first picture.
+        /// From the moment iOS started the keyboard to its first picture, without the time it was ready and nobody asked for it.
         public var seconds: Double
         public var megabytes: Double
         /// What iOS still allowed it.
@@ -13,6 +13,28 @@ public struct Health: Codable, Hashable, Sendable {
 
         public init(date: Date = .now, seconds: Double, megabytes: Double, megabytesLeft: Double) {
             (self.date, self.seconds, self.megabytes, self.megabytesLeft) = (date, seconds, megabytes, megabytesLeft)
+        }
+    }
+
+    /// How long a start took. iOS may get a keyboard ready minutes before anybody wants to type, as after an install: that wait doesn't count.
+    /// What our own code takes always does, however long.
+    public struct Clock: Sendable {
+        public private(set) var seconds = 0.0
+        private var last: Double
+        /// Nobody waits this long for iOS.
+        private static let idle = 5.0
+
+        public init(process begin: Double) { last = begin }
+
+        public mutating func worked(until now: Double) {
+            seconds += max(now - last, 0)
+            last = now
+        }
+
+        /// It was iOS's turn.
+        public mutating func waited(until now: Double) {
+            if now - last > Self.idle { last = now }
+            worked(until: now)
         }
     }
 

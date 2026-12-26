@@ -249,6 +249,24 @@ struct KeptTests {
         #expect(health.memoryWarnings == 3)
     }
 
+    /// iOS got it ready right after an install, and it was shown four minutes later.
+    @Test func onlyTheWaitForIOSIsLeftOutOfAStart() {
+        func start(_ asked: Double, _ ready: Double, _ appears: Double, _ shown: Double) -> Double {
+            var clock = Health.Clock(process: 1000)
+            clock.waited(until: 1000 + asked)
+            clock.worked(until: 1000 + ready)
+            clock.waited(until: 1000 + appears)
+            clock.worked(until: 1000 + shown)
+            return (clock.seconds * 1000).rounded() / 1000
+        }
+        #expect(start(0.2, 0.3, 245, 245.2) == 0.5)
+        #expect(start(0.2, 0.3, 0.4, 0.5) == 0.5)
+        // Our own code was slow: that has to be seen.
+        #expect(start(0.2, 7, 7.1, 14) == 14)
+        // Somebody set the time back.
+        #expect(start(0.2, 0.3, -3600, -3599.8) == 0.5)
+    }
+
     @Test func aKeyboardThatNeverLeftWasEnded() {
         var health = Health()
         let old = Health.Mark(process: "a", isOpen: true)

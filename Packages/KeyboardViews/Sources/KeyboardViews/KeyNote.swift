@@ -52,6 +52,8 @@ struct KeyNote: Equatable {
 
     private var ink: UIColor { cap.artisan == nil ? cap.colors.legend.ui : .white }
     private var ground: UIColor { cap.artisan == nil ? cap.colors.cap.ui : Tint(0x26262B).ui }
+    /// Of a tag, and what is written on it. On a figure they are dark too.
+    private var tag: (fill: UIColor, print: UIColor) { cap.artisan == nil ? (ink, ground) : (ground, ink) }
     private var small: Double { Self.small(size, cap.face.height) }
 
     /// On space: held, it moves the cursor, and two taps are a period.
@@ -61,22 +63,35 @@ struct KeyNote: Equatable {
         let arrow = symbol("arrow.left.and.right", small * 0.95, .semibold, ink)
         let hold = text(String(localized: "hold"), small, .semibold, ink)
         let width = (arrow?.size.width ?? 0) + 4 + hold.size().width
-        arrow?.draw(at: CGPoint(x: face.minX + inset, y: face.midY - (arrow?.size.height ?? 0) / 2), blendMode: .normal, alpha: 0.75)
-        draw(hold, at: CGPoint(x: face.minX + inset + width - hold.size().width / 2, y: face.midY), alpha: 0.75)
+        plate(CGRect(x: face.minX + inset, y: face.midY - small * 0.6, width: width, height: small * 1.2))
+        arrow?.draw(at: CGPoint(x: face.minX + inset, y: face.midY - (arrow?.size.height ?? 0) / 2), blendMode: .normal, alpha: cap.artisan == nil ? 0.75 : 1)
+        draw(hold, at: CGPoint(x: face.minX + inset + width - hold.size().width / 2, y: face.midY), alpha: cap.artisan == nil ? 0.75 : 1)
         guard uses.twice == .period else { return }
         let twice = text(String(localized: "2 taps ."), small, .semibold, ink)
         // Somebody's own word is in the lower right corner.
         let y = cap.print.corner == nil ? face.midY : face.minY + small * 0.8
         // On half a keyboard there is room for one of them.
         guard face.width > 2 * width + 60 else { return }
-        draw(twice, at: CGPoint(x: face.maxX - inset - twice.size().width / 2, y: y), alpha: 0.75)
+        let size = twice.size().width
+        plate(CGRect(x: face.maxX - inset - size, y: y - small * 0.6, width: size, height: small * 1.2))
+        draw(twice, at: CGPoint(x: face.maxX - inset - size / 2, y: y), alpha: cap.artisan == nil ? 0.75 : 1)
     }
 
     /// Where the numbers are on the letters.
     private func drawCorner(_ name: String) {
         guard let sign = symbol(name, small * 0.85, .semibold, ink) else { return }
         let face = cap.face
-        sign.draw(at: CGPoint(x: face.maxX - sign.size.width - 3, y: face.minY + 3), blendMode: .normal, alpha: 0.6)
+        let place = CGPoint(x: face.maxX - sign.size.width - 3, y: face.minY + 3)
+        plate(CGRect(origin: place, size: sign.size))
+        sign.draw(at: place, blendMode: .normal, alpha: cap.artisan == nil ? 0.6 : 1)
+    }
+
+    /// Dark behind what is written on a figure: its colors are too many to read on.
+    private func plate(_ place: CGRect) {
+        guard cap.artisan != nil else { return }
+        let wide = place.insetBy(dx: -4, dy: -1.5)
+        ground.withAlphaComponent(0.85).setFill()
+        UIBezierPath(roundedRect: wide, cornerRadius: wide.height / 2).fill()
     }
 
     private func drawHotkey() {
@@ -84,9 +99,9 @@ struct KeyNote: Equatable {
         let (face, side) = (cap.face, small * 1.3)
         // Over the corner, off the letter.
         let room = CGRect(x: max(face.minX - 2, 0), y: max(face.minY - 1.5, 0), width: side, height: side)
-        ink.setFill()
+        tag.fill.setFill()
         UIBezierPath(ovalIn: room).fill()
-        guard let sign = symbol(name, small * 0.72, .bold, ground) else { return }
+        guard let sign = symbol(name, small * 0.72, .bold, tag.print) else { return }
         // Some signs are wide.
         let shown = min(side * 0.72 / max(sign.size.width, sign.size.height), 1)
         let size = CGSize(width: sign.size.width * shown, height: sign.size.height * shown)
@@ -102,13 +117,13 @@ struct KeyNote: Equatable {
         guard let first = uses.shortcuts.first else {
             return draw(text(accents.joined(separator: " "), small, .semibold, ink, width: face.width - 4), at: CGPoint(x: face.midX, y: y), alpha: 0.8)
         }
-        let label = text(first.typed + (uses.shortcuts.count > 1 ? "…" : ""), small * 0.88, .bold, ground, width: cap.size.width - (isRound ? 14 : 9))
-        let tag = CGSize(width: max(label.size().width + 6, small * 1.4), height: small * 1.12)
+        let label = text(first.typed + (uses.shortcuts.count > 1 ? "…" : ""), small * 0.88, .bold, tag.print, width: cap.size.width - (isRound ? 14 : 9))
+        let box = CGSize(width: max(label.size().width + 6, small * 1.4), height: small * 1.12)
         // Beside it there may be room for a letter.
-        let edge = cap.size.width - tag.width - 2
+        let edge = cap.size.width - box.width - 2
         let hasRoom = !isRound && !accents.isEmpty && edge - face.minX >= small * 0.85
-        let place = CGRect(x: hasRoom ? edge : cap.size.width / 2 - tag.width / 2, y: face.maxY - tag.height - (isRound ? 1.5 : 0), width: tag.width, height: tag.height)
-        ink.setFill()
+        let place = CGRect(x: hasRoom ? edge : cap.size.width / 2 - box.width / 2, y: face.maxY - box.height - (isRound ? 1.5 : 0), width: box.width, height: box.height)
+        tag.fill.setFill()
         UIBezierPath(roundedRect: place, cornerRadius: small * 0.35).fill()
         draw(label, at: CGPoint(x: place.midX, y: place.midY))
         if hasRoom { draw(text(accents[0], small, .semibold, ink), at: CGPoint(x: (face.minX + edge) / 2, y: y), alpha: 0.8) }
