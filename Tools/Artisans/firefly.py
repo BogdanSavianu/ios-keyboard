@@ -87,7 +87,7 @@ def forest(cap, look, where):
                     thing.rotation_quaternion = Matrix((way, Vector((0, 0, 1)).cross(way).normalized(), Vector((0, 0, 1)))).transposed().to_quaternion()
     # Small white flowers.
     petal, heart = primitive("ball", "petal", plastic("petal", 0xFFF6FF, 0.5, 0.1, 0.3, glow=0.15), detail=2), primitive("ball", "heart", plastic("heart", look["glow"], 0.5, glow=0.4), detail=2)
-    for x, y, foot in spots(round(1.7 * area), 1.0, 1.0):
+    for x, y, foot in spots(0 if look.get("bare") else round(1.7 * area), 1.0, 1.0):
         middle, turn = foot + Vector((0, 0, 0.95)), chance.uniform(0, 1)
         for k in range(5):
             a = math.tau * k / 5 + turn
@@ -183,9 +183,9 @@ def creature(look, wide):
         put(ball["cheek"], spot - way * 0.08, (0.85, 0.5, 0.2), way)
     cord([spot + way * 0.05 for spot, way in (on(u * wide, v) for u, v in ((-0.95, 1.65), (0, 1.05), (0.95, 1.65)))], 0.19, dark)
 
-    # A collar of fluff, and freckles.
+    # A collar of fluff, and freckles. As small as an icon is, the fluff looks like teeth.
     fluff = [primitive("ball", "fluff", plastic("fluff", c, 0.8, soft=0.4, glow=0.1), detail=2) for c in (0xFFF1D8, 0xFFE3BC)]
-    for row, (low, size) in enumerate(((-0.55, 0.78), (0.25, 0.85))):
+    for row, (low, size) in enumerate(() if look.get("bare") else ((-0.55, 0.78), (0.25, 0.85))):
         for k in range(15):
             a = -1 + 2 * (k + 0.5 * (row % 2)) / 14.5
             spot, way = Vector(at(a * 4.7 * wide, low - 0.75 * (1 - a * a), 9.2 - 2.4 * a * a)), Vector(TOWARD)

@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Looks, typing, and what was learned.
+/// Looks, typing, what was learned, and the app itself.
 struct RootView: View {
-    private enum Page { case look, typing, learned }
+    private enum Page { case look, typing, learned, app }
 
     @State private var page = Page.look
 
@@ -11,6 +11,7 @@ struct RootView: View {
             Tab("Look", systemImage: "paintpalette", value: .look) { LookView() }
             Tab("Typing", systemImage: "keyboard", value: .typing) { TypingView() }
             Tab("Learned", systemImage: "hand.tap", value: .learned) { LearnedView() }
+            Tab("Settings", systemImage: "gearshape", value: .app) { AppView() }
         }
     }
 }

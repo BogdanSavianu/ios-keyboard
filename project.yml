@@ -27,8 +27,13 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.savianu.keyboard
+        # XcodeGen gives each target iPads too, and then every icon is packed twice.
+        TARGETED_DEVICE_FAMILY: "1"
         PRODUCT_NAME: Keyboard
         PRODUCT_MODULE_NAME: KeyboardApp
+        # The others can be chosen in the app.
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS: "YES"
     info:
       path: App/Info.plist
       properties:
@@ -64,6 +69,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.savianu.keyboard.extension
+        TARGETED_DEVICE_FAMILY: "1"
         APPLICATION_EXTENSION_API_ONLY: "YES"
     info:
       path: Keyboard/Info.plist

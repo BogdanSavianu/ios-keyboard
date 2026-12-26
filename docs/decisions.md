@@ -368,6 +368,9 @@ With the last step of the training, on the reporting half, simulated typing with
 - **Circus shows another look each time the keyboard opens**, another than the last one, as long as iOS keeps the
   extension running. Day & Night opens in 9 ms, the looks with a case in 17 to 32 ms, one with holes and a knob in 27
   (simulator, before anything is seen). All 1500 holes in one path took 42 ms, one at a time they take 8.
+- **The app icons are artisan keys among lit ones**, drawn from the same models (`Tools/draw-icons`), without what is too small at 60 points. The firefly is the
+  app's own, six others can be chosen on the page Settings, where all is that isn't about the keyboard. iOS reports an error when only its message was
+  interrupted, so the page asks which icon it has.
 - **Artisan keys are pictures, everything else is drawn.** They are modeled from nothing in Blender (`Tools/Artisans`, `Tools/draw-artisans`). The photos
   of real ones say what kind of thing it is, a reef in resin or a river in wood; the shapes are our own, and where a photo showed somebody's
   character or sculpture there is another one, the firefly and the dragon. Twelve are food.

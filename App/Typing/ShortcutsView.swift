@@ -30,7 +30,7 @@ struct ShortcutsView: View {
                 Plate(columns: 1) {
                     KeySwitch(title: "Text replacements of iOS", symbol: "text.append", isOn: $model.settings.usesSystemShortcuts, isLow: true)
                 }
-                Note("They are in Settings, under General, Keyboard.")
+                Note("They are in the iPhone's Settings, under General, Keyboard.")
             }
         }
         .onStage()

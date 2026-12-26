@@ -49,10 +49,6 @@ struct TypingView: View {
                     TextSection()
                     KeysSection()
                     FeelSection()
-                    Plate {
-                        KeyLink(title: "Turn on the keyboard", symbol: "power") { SetupView() }
-                        KeyLink(title: "Licenses", symbol: "doc.text") { LicensesView() }
-                    }
                 }
             }
             .onStage()

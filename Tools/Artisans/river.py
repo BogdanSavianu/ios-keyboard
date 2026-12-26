@@ -25,9 +25,14 @@ def river(cap, look):
         middle, way, bend = river
         return middle + way * scale * (2.1 * np.sin(np.asarray(y) * 0.3 + bend) - 0.4)
 
-    def level(y):
+    # As large as an icon, straight falls look like boards in the water.
+    isLarge = look.get("large", False)
+
+    def level(y, x=None):
         """The water stands in steps, and falls from one to the next."""
         y = np.asarray(y, dtype=float)
+        if isLarge and x is not None:
+            y = y + 1.1 * noise(x * 0.45 + 9, y * 0.05, 2) + 0.35 * noise(x * 2.2, y * 0.1 + 4, 2)
         return 3.0 + 1.7 * smooth(-3.6, -3.0, y) + 1.5 * smooth(3.4, 4.0, y)
 
     def bank(x, y):
@@ -36,8 +41,9 @@ def river(cap, look):
 
     def land(x, y):
         d = bank(x, y)
+        height = level(y, x)
         tall = 6.6 + 1.6 * smooth(-7, 7, y) + 2.2 * noise(x * 0.17 + 30, y * 0.17, 2) + side * 1.6 * x / half * -1
-        h = level(y) - 0.6 + (tall - level(y) + 1.6) * smooth(-0.3, 4.4 * scale**0.5, d) + 0.9 * smooth(-0.1, 0.15, d)
+        h = height - 0.6 + (tall - height + 1.6) * smooth(-0.3, 4.4 * scale**0.5, d) + 0.9 * smooth(-0.1, 0.15, d)
         step = h / layer
         whole = np.floor(step)
         return np.clip((whole + smooth(0.9, 1.0, step - whole)) * layer, 0.8, 9.4)
@@ -84,7 +90,7 @@ def river(cap, look):
     ys2 = np.linspace(-DEPTH / 2 - 0.35, DEPTH / 2, 520)
     x2, y2 = np.meshgrid(xs, ys2)
     fall = smooth(-DEPTH / 2 + 0.35, -DEPTH / 2 - 0.3, y2)
-    h = level(y2) * (1 - fall) + 0.1 * noise(x2 * 0.8, y2 * 0.8, 2) + 0.25
+    h = level(y2, x2) * (1 - fall) + 0.1 * noise(x2 * 0.8, y2 * 0.8, 2) + 0.25
     wet = (bank(x2, y2) < 0.35) & ((outline(x2, y2) > 0.1) | (y2 < -DEPTH / 2 + 1.2) & (np.abs(x2) < half - 1.6))
     slope = np.abs(np.gradient(h, ys2, axis=0))
     turn = 2.2 * noise(x2 * 0.25 + 3, y2 * 0.25, 2)
@@ -92,7 +98,7 @@ def river(cap, look):
     for k in range(2):
         value = noise(x2 * 0.45 + turn + 11 * k, y2 * 0.22 - turn + 7 * k, 3)
         threads = np.maximum(threads, 1 - smooth(0.0, 0.09, np.abs(value)))
-    streaks = 0.45 + 0.55 * smooth(-0.2, 0.3, noise(x2 * 2.4, y2 * 0.2, 2))
+    streaks = 0.45 + 0.55 * smooth(-0.2, 0.3, noise(x2 * (6 if isLarge else 2.4), y2 * 0.2, 2))
     below = np.max([smooth(1.5, 0.0, np.abs(y2 - c)) for c in (-3.9, 3.1)], axis=0) * smooth(-0.4, 0.3, noise(x2 * 1.3, y2 * 1.3, 2))
     white = np.clip(0.55 * threads + smooth(0.8, 2.4, slope) * streaks + 0.7 * below + 0.6 * smooth(-0.45, 0.2, bank(x2, y2)), 0, 1)[..., None]
     deep, light_ = np.array(rgb(look["water"][0])[:3]), np.array(rgb(look["water"][1])[:3])

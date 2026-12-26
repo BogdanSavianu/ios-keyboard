@@ -27,7 +27,7 @@ struct ClipboardView: View {
             if isOn {
                 VStack(spacing: 8) {
                     Plate(columns: 1) {
-                        KeyButton(title: "Open Settings", symbol: "gear") {
+                        KeyButton(title: "Open iPhone Settings", symbol: "gear") {
                             if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                         }
                     }

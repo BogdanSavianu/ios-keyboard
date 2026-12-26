@@ -13,7 +13,7 @@ struct SetupView: View {
                             .foregroundStyle(.white)
                     }
                 }
-                KeyButton(title: "Open Settings", symbol: "gear") {
+                KeyButton(title: "Open iPhone Settings", symbol: "gear") {
                     if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                 }
             }
@@ -26,6 +26,6 @@ struct SetupView: View {
     }
 
     private var steps: [LocalizedStringKey] {
-        ["Open Settings, then Keyboards", "Turn on Firefly", "In any app, hold the globe and pick Firefly"]
+        ["Open the iPhone's Settings, then Keyboards", "Turn on Firefly", "In any app, hold the globe and pick Firefly"]
     }
 }

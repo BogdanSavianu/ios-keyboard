@@ -1,0 +1,42 @@
+#!/bin/zsh
+# Draws the app icons with Blender and puts them into the app: Tools/draw-icons [name …] [--size 1024] [--samples 128]
+# Without a name all of them, in about two minutes. The first is the app's own, the others can be chosen in the app (`AppIcon.swift`).
+# Needs Pillow (python3 -m pip install Pillow).
+set -eu
+cd "$(dirname "$0")/.."
+mkdir -p build/icons
+begin=$(mktemp)
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 -P Tools/Artisans/icon.py -- "$@" --out build/icons >build/icons/log.txt 2>&1 ||
+  { grep -E "Error|error|line [0-9]|Traceback" build/icons/log.txt; echo "icons: Blender failed, nothing was changed"; exit 1; }
+# Only what was drawn now goes into the app.
+drawn=()
+for file in build/icons/*.png; do if [[ $file -nt $begin ]]; then drawn+=($file:t:r); fi; done
+rm $begin
+python3 -I - $drawn <<'END'
+import json, os, sys
+from PIL import Image
+
+first, others = "firefly", ("lantern", "coral", "river", "dusk", "dragon", "donut")
+kept = "App/Icons.xcassets"
+by = {"author": "xcode", "version": 1}
+
+
+def put(folder, name, picture, entry):
+    os.makedirs(f"{kept}/{folder}", exist_ok=True)
+    picture.save(f"{kept}/{folder}/{name}.png", optimize=True)
+    with open(f"{kept}/{folder}/Contents.json", "w") as file:
+        json.dump({"images": [{"filename": f"{name}.png", "idiom": "universal"} | entry], "info": by}, file, indent=2)
+
+
+os.makedirs(kept, exist_ok=True)
+with open(f"{kept}/Contents.json", "w") as file:
+    json.dump({"info": by}, file, indent=2)
+for name in [n for n in (first, *others) if n in sys.argv]:
+    whole = Image.open(f"build/icons/{name}.png").convert("RGB")
+    if whole.width < 1024:
+        sys.exit(f"icons: {name} is too small for the app, it is only in build/icons")
+    title = "AppIcon" if name == first else name.capitalize()
+    put(f"{title}.appiconset", name, whole.resize((1024, 1024), Image.LANCZOS), {"platform": "ios", "size": "1024x1024"})
+    # The app can't show an icon itself, so it has a small one to show.
+    put(f"{name.capitalize()} small.imageset", name, whole.resize((270, 270), Image.LANCZOS), {"scale": "3x"})
+END

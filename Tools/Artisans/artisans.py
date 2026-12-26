@@ -90,4 +90,5 @@ def main():
             render(os.path.join(os.path.abspath(options["--out"]), f"{name}-{wide}.png"), cap.width, int(int(options["--high"]) * (0.76 if wide > 6 else 1)), int(options["--samples"]))
 
 
-main()
+if __name__ == "__main__":
+    main()
