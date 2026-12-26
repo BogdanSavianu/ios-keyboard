@@ -105,11 +105,11 @@ public struct Settings: Codable, Hashable, Sendable {
         } else {
             try takeOver(from: decoder)
         }
-        // Until each look had its own there was one spacing for all of them.
+        // Until each look had its own there was one spacing for all of them. The margin was made for keys without a case.
         enum Old: String, CodingKey { case spacing }
         if let all = try? decoder.container(keyedBy: Old.self).decodeIfPresent(Spacing.self, forKey: .spacing), all != Spacing() {
             for var style in gallery {
-                style.spacing = all
+                style.spacing = Spacing(margin: style.housing == nil ? all.margin : style.spacing.margin, gaps: all.gaps)
                 keep(style)
             }
         }

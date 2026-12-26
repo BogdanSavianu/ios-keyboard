@@ -19,7 +19,7 @@ struct Stage: View {
     }
 
     private var color: Color {
-        if let housing = style.housing { return Color(housing.color) }
+        if let housing = style.seen(inDark: scheme == .dark).housing { return Color(housing.color) }
         let stops = style.light.palette.stops(custom: style.light.color)
         return Color(stops[stops.count * 5 / 8])
     }

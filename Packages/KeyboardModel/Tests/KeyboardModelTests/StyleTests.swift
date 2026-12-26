@@ -38,8 +38,8 @@ import Testing
     /// The letters must be readable at the brightest moment of any light, 4.5 to 1. White on a color, as real keys have it, and large
     /// signs need 3 to 1.
     @Test(arguments: Style.made) func everyKeyStaysReadableInEveryLight(_ style: Style) {
-        for material in style.housing == nil ? Settings.Material.allCases : [style.material] {
-            var style = style
+        for (material, inDark) in style.housing == nil ? Settings.Material.allCases.map({ ($0, false) }) : [(style.material, false), (style.material, true)] {
+            var style = style.seen(inDark: inDark)
             style.material = material
             let theme = Theme(style)
             let rows = ["qwertyuiop", "asdfghjkl", "zxcvbnm"]
@@ -83,7 +83,7 @@ import Testing
 
     @Test(arguments: Style.made) func wordsAboveTheKeysAreReadable(_ style: Style) {
         for isDark in [false, true] {
-            let theme = Theme(style, panelIsDark: isDark)
+            let theme = Theme(style.seen(inDark: isDark), panelIsDark: isDark)
             #expect(theme.reading.letters.legend.contrast(with: theme.board) >= 4.5, "\(style.name)")
             #expect(theme.reading.letters.legend.contrast(with: theme.reading.letters.cap) >= 4.5, "\(style.name)")
         }
@@ -151,21 +151,106 @@ import Testing
         #expect(bare.style(dark: true).form == Style.gelato.form && bare.style(dark: true).letters == Style.gelato.letters)
     }
 
-    /// Once there was one spacing for all looks. Each keeps it, until it is changed or put back.
+    /// Once there was one spacing for all looks. Each keeps it, until it is changed or put back, but not the margin in a case: the keys would
+    /// stand at its very edge.
     @Test func theOldSpacingGoesToEveryLook() throws {
-        let old = try read(#"{"look":"taffy","spacing":{"margin":0,"gaps":0.25},"styles":[{"id":"own-1","name":"Old","origin":"gelato"}]}"#)
-        #expect(old.gallery.count == Style.made.count + 1)
-        #expect(old.gallery.allSatisfy { $0.spacing == Spacing(margin: 0, gaps: 0.25) })
+        let old = try read(#"{"look":"night","spacing":{"margin":0,"gaps":0.25},"styles":[{"id":"own-1","name":"Old","origin":"day"}]}"#)
+        #expect(old.gallery.count == Style.made.count + 1 && old.gallery.contains { $0.id == "own-1" && $0.housing == nil })
+        #expect(old.gallery.allSatisfy { $0.spacing == Spacing(margin: $0.housing == nil ? 0 : 1, gaps: 0.25) })
         let saved = try JSONEncoder().encode(old)
         #expect(try JSONDecoder().decode(Settings.self, from: saved) == old)
         #expect(try #require(JSONSerialization.jsonObject(with: saved) as? [String: Any])["spacing"] == nil)
         var changed = old
-        var taffy = changed.style(dark: true)
-        taffy.reset(.keys)
-        changed.keep(taffy)
-        #expect(changed.style(dark: true) == .taffy)
+        var night = changed.style(dark: true)
+        night.reset(.keys)
+        changed.keep(night)
+        #expect(changed.style(dark: true) == .night)
         #expect(try JSONDecoder().decode(Settings.self, from: JSONEncoder().encode(changed)) == changed, "it doesn't come back")
         #expect(try read(#"{"look":"taffy","spacing":{"margin":1,"gaps":0.75}}"#).styles.isEmpty)
+    }
+
+    /// However little margin was chosen, a case is seen around the keys. The usual margin, and more, are what they are without one.
+    @Test func aCaseAlwaysHasAnEdge() {
+        for style in Style.made {
+            var style = style
+            #expect(style.room == style.spacing)
+            var last = -1.0
+            for margin in stride(from: 0.0, through: 2, by: 0.125) {
+                style.spacing.margin = margin
+                #expect(style.room.margin > last && style.room.gaps == style.spacing.gaps, "the slider moves something everywhere")
+                last = style.room.margin
+                #expect(style.housing == nil || margin >= 1 ? last == margin : last >= 0.8, "\(style.name) \(margin)")
+            }
+        }
+    }
+
+    /// A white case would shine in the dark.
+    @Test func gelatoIsDarkInTheDark() throws {
+        let (day, night) = (Style.gelato.seen(inDark: false), Style.gelato.seen(inDark: true))
+        #expect(!day.isDark && day.housing?.color == Style.gelato.housing?.color && day.plate == Style.gelato.plate)
+        #expect(try night.isDark && #require(night.housing).color.luminance < 0.05)
+        #expect(night.seen(inDark: false) == night, "what was seen, and then changed, is the same by day")
+        #expect(day.letters == night.letters && day.paint == night.paint)
+        for style in Style.made where style.id != "gelato" { #expect(style.seen(inDark: true) == style && style.seen(inDark: false) == style) }
+        // It is kept with one's own copy. A case saved before that has one color.
+        let own = Style.gelato.copy(named: "Mine")
+        #expect(try JSONDecoder().decode(Style.self, from: JSONEncoder().encode(own)) == own)
+        #expect(try JSONDecoder().decode(Style.self, from: JSONEncoder().encode(Style.gelato)) == .gelato)
+        let older = try JSONDecoder().decode(Housing.self, from: Data(#"{"color":{"red":1,"green":1,"blue":1},"finish":"matte"}"#.utf8))
+        #expect(older == Housing(.white))
+        // Between the keys pink was chosen before there was a dark case: it is pink in the dark too.
+        let pink = try JSONDecoder().decode(
+            Style.self, from: Data(#"{"id":"gelato","isDifference":true,"plate":{"red":1,"green":0.5,"blue":0.75}}"#.utf8))
+        #expect(pink.seen(inDark: true).plate == Tint(1, 0.5, 0.75) && pink.housing?.color == Style.gelato.housing?.color)
+    }
+
+    /// In the app: what is around a color that is chosen stays as it was seen, and a case taken away and put back is the one before.
+    @Test(arguments: [false, true]) func theCaseIsChangedAsItIsSeen(_ inDark: Bool) {
+        for made in Style.made {
+            let seen = made.seen(inDark: inDark)
+            var style = made
+            style[caseInDark: inDark] = Tint(0.2, 0.6, 0.4)
+            #expect(style.housing?.color == (made.housing == nil ? nil : Tint(0.2, 0.6, 0.4)) && style.plate == seen.plate)
+            #expect(style.seen(inDark: !inDark) == style, "the same by day and by night")
+            style = made
+            style[plateInDark: inDark] = Tint(0.9, 0.5, 0.1)
+            #expect(style.plate == Tint(0.9, 0.5, 0.1) && style.housing?.color == seen.housing?.color && !style.isDark)
+            #expect(style.seen(inDark: !inDark) == style)
+            // None, and back.
+            style = made
+            style.setCase(nil, inDark: inDark)
+            #expect(style.housing == nil && style.plate == seen.plate)
+            style.setCase(made.housing?.finish ?? .metal, inDark: inDark)
+            if made.housing != nil { #expect(style == made, "\(made.name)") } else { #expect(style.housing?.finish == .metal && style.plate != nil) }
+            style.setCase(.wood, inDark: inDark)
+            #expect(style.housing?.finish == .wood && style.housing?.inDark == made.housing?.inDark)
+        }
+    }
+
+    /// Changing one key saved all of them, the space bar that was dark blue among them.
+    @Test func taffysOldSpaceBarIsPastelToo() throws {
+        func space(_ hex: UInt32) throws -> KeyColors? {
+            var old = Style.taffy
+            old.color("return", KeyColors(cap: .black, legend: .white))
+            old.color("space", KeyColors(cap: Tint(hex), legend: .white))
+            let read = try JSONDecoder().decode(Style.self, from: JSONEncoder().encode(old))
+            #expect(read.keys["return"]?.cap == .black)
+            return read.keys["space"]
+        }
+        #expect(try space(0x12405F) == Style.taffy.keys["space"])
+        #expect(try space(0x00FF00)?.cap == Tint(0x00FF00))
+    }
+
+    /// In the shade pastel plastic is a deeper color, not a dirty one. All other colors only get darker.
+    @Test func pastelKeysKeepTheirColorInTheShade() throws {
+        func strength(_ tint: Tint) -> Double { 1 - min(tint.red, tint.green, tint.blue) / max(tint.red, tint.green, tint.blue) }
+        for style in [Style.gelato, .taffy] {
+            for color in try #require(style.paint).colors {
+                #expect(color.luminance > 0.45, "\(style.name) is pastel")
+                #expect(color.inShade.luminance < color.luminance * 0.6 && strength(color.inShade) > strength(color) * 1.8, "\(style.name)")
+            }
+        }
+        for color in [Tint(0xEFECE6), Tint(0x1B1B1C), Tint(0xE5606C), .white, .black] { #expect(color.inShade == color.mixed(with: .black, 0.78)) }
     }
 
     /// Of a changed look only the change is kept: what we change about it later reaches those who changed something else.

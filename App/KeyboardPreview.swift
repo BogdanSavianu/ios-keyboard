@@ -103,7 +103,7 @@ struct KeyboardPreview: UIViewRepresentable {
 
     private static func metrics(_ settings: Settings, isDark: Bool) -> Metrics {
         let rows = (settings.tools(in: .folded).isEmpty ? 0 : 1) + (settings.showsNumberRow ? 1 : 0)
-        return Metrics(.folded, split: false, spacing: settings.style(dark: isDark).spacing, width: Posture.folded.usualWidth, shortRows: rows)
+        return Metrics(.folded, split: false, spacing: settings.style(dark: isDark).room, width: Posture.folded.usualWidth, shortRows: rows)
     }
 
     private final class Nowhere: TextDocument {

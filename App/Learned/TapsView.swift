@@ -105,7 +105,7 @@ struct TapsView: View {
 
     @concurrent private static func map(of touches: TouchModel, at place: TapMap.Place?, _ settings: KeyboardModel.Settings, isDark: Bool) async -> TapMap? {
         place.flatMap {
-            TapMap(touches, at: $0, settings: settings, spacing: settings.style(dark: isDark).spacing, showsGlobe: Kept.health.read()?.showsGlobe ?? true)
+            TapMap(touches, at: $0, settings: settings, spacing: settings.style(dark: isDark).room, showsGlobe: Kept.health.read()?.showsGlobe ?? true)
         }
     }
 }

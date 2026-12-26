@@ -10,13 +10,16 @@ enum Case {
         var radius: Double
     }
 
-    /// How much of the bar over the keys belongs to the waves of a case made of layers, not to words.
-    static let waves = 6.0
+    /// How much of the bar over the keys belongs to the waves of a case made of layers, not to words: down to the lowest of them.
+    static let waves = 7.6
 
-    /// How far the case goes on under the last row. It has no room to end there otherwise.
+    /// How far the case goes on under the last row: until its edge is as wide there as it is beside the keys.
     static func chin(_ style: Style, _ metrics: Metrics) -> Double {
-        guard let housing = style.housing else { return 0 }
-        return (metrics.keyHeight * (housing.finish == .layers ? 0.3 : housing.strip.isEmpty ? 0.2 : 0.26)).rounded()
+        guard style.housing != nil else { return 0 }
+        // The long keys at the sides are as wide as they are laid out, or wider.
+        let key = Rect(x: metrics.sideInset, y: 0, width: metrics.letterWidth.isFinite ? metrics.letterWidth * 1.5 : 60, height: metrics.keyHeight)
+        let drawn = style.form.drawn(key, metrics, narrowest: metrics.letterWidth)
+        return max(drawn.x - (metrics.bottomInset + key.height - drawn.y - drawn.height), 0).rounded()
     }
 
     /// - Parameters frames: the keys as they are laid out; drawn: as they are drawn, which may be larger.
@@ -105,26 +108,27 @@ enum Case {
         }
     }
 
-    /// Boards of the same color on each other, seen a little from the front, as the keys are: over the keys and under them each looks out
-    /// from behind the one before it, along soft waves. So they do at the sides where the margin has room for that. Where it has none, they
-    /// are cut straight there.
+    /// Boards of the same color on each other: each looks out from behind the one before it, along soft waves, as far on every side as there
+    /// is room around the keys. Where the sides have none, they are cut straight there.
     private static func layers(_ context: CGContext, _ bounds: CGRect, _ plate: Plate?, _ radius: Double, _ shade: (Double) -> Tint) {
         let count = 4
         let hole = plate?.frame ?? bounds.insetBy(dx: 10, dy: 12)
-        // Above, words need a quiet place.
-        let (above, front, beside) = (max(min(hole.minY - 1.5, 11.4), 4), hole.maxY + 2.2, min(hole.minX - 3.6, 9))
-        let goesAround = beside >= 4.5
+        /// Where the last one ends: it goes on a little around the keys.
+        func end(_ room: Double) -> Double { min(max(room - 3.6, min(room - 2.4, 4.5)), 9) }
+        /// Where one ends, and how high its waves are: they would run into each other where the boards lie close.
+        func board(_ end: Double, _ share: Double) -> (at: Double, height: Double) { (1.3 + (end - 1.3) * share, min(max(end - 1.3, 0) / 4, 1.2)) }
+        let (above, beside, below) = (min(end(hole.minY), waves - 1.2), end(hole.minX), end(bounds.maxY - hole.maxY))
+        let goesAround = beside >= 3
         for layer in 0..<count {
             let share = Double(layer) / Double(count - 1)
             let isLowest = layer == 0
-            let side = goesAround ? 1.3 + (beside - 1.3) * share : isLowest ? 0 : -30
-            let (upper, lower) = (1.7 + (above - 3.2) * share, front + 1.6 + max(bounds.maxY - front - 4.4, 0) * (1 - share))
+            let (upper, side, lower) = (board(above, share), board(beside, share), board(below, share))
             // Cut straight, the lowest one is the front of the case down to its end.
-            let end = isLowest ? bounds.maxY - (goesAround ? 1.3 : 0) : lower
+            let (left, foot) = goesAround ? (side.at, lower.at) : (isLowest ? 0 : -30, isLowest ? 0 : lower.at)
             let path = wave(
-                CGRect(x: bounds.minX + side, y: bounds.minY + upper, width: bounds.width - 2 * side, height: end - bounds.minY - upper),
-                radius: max(radius - (goesAround ? side * 0.6 : 0), 8), turn: 1.3 * share,
-                heights: (above: 1.5, beside: goesAround ? 1.2 : 0, below: isLowest ? (goesAround ? 1.2 : 0) : 1.7))
+                CGRect(x: bounds.minX + left, y: bounds.minY + upper.at, width: bounds.width - 2 * left, height: bounds.height - upper.at - foot),
+                radius: max(radius - (goesAround ? left * 0.6 : 0), 8), turn: 1.3 * share,
+                heights: (above: upper.height, beside: goesAround ? side.height : 0, below: goesAround || !isLowest ? lower.height : 0))
             context.saveGState()
             if isLowest {
                 path.addClip()

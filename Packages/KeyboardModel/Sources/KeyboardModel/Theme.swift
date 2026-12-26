@@ -31,6 +31,16 @@ public struct Tint: Codable, Hashable, Sendable {
         return (max(a, b) + 0.05) / (min(a, b) + 0.05)
     }
 
+    /// The same color where little light reaches it. Pastel plastic turns deeper there, not brown or gray: it is seen through itself.
+    public var inShade: Tint {
+        let plain = mixed(with: .black, 0.78)
+        let (least, most) = (min(red, green, blue), max(red, green, blue))
+        let pastel = min(max((least - 0.45) / 0.2, 0), 1) * min(max((most - least - 0.06) / 0.1, 0), 1)
+        guard pastel > 0 else { return plain }
+        func deep(_ value: Double) -> Double { 0.62 * pow(value / most, 3.4) * most }
+        return plain.mixed(with: Tint(deep(red), deep(green), deep(blue)), pastel)
+    }
+
     public static let white = Tint(1, 1, 1)
     public static let black = Tint(0, 0, 0)
 }

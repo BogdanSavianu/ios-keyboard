@@ -6,7 +6,6 @@ import numpy as np
 from mathutils import Matrix, Vector
 
 from common import *  # noqa: F403
-from coral import CUTS
 
 
 FRONT_OF = 4.0  # how high the seat is that it lies on
@@ -16,7 +15,7 @@ def dragon(cap, look):
     chance = np.random.default_rng(look["seed"])
     # It is made as large as an open key, and then set into the resin: smaller, and flat enough to be covered. As one looks along the direction
     # in which it is flattened, that only shows in the shading.
-    size = 0.85 if cap.width > 16 else 0.8
+    size = 0.85 if cap.width > 16 else min(0.8, 0.072 * (cap.width - 1))
     half = (cap.width / 2 - 0.85) / size
     wide = 2 * half
     red = np.array(rgb(look["skin"])[:3])
@@ -66,7 +65,7 @@ def cast(cap, look, size, chance):
         bpy.data.objects.remove(thing)
         add(mesh)
     cap_body(cap, plastic("seat", look["seat"], 0.6, shine=0.1), inset=0.12, bottom=0.05, height=1.7, bevel=0.3, dish=0)
-    cut_stone(cap, CUTS[0], tint=0xF4F6FF, ior=1.06, bright=1, haze=0.1)
+    clear_cap(cap, 0xF4F6FF, ior=1.06, milk=0.02)
     leaf = plastic("leaf", 0xFFCB52, 0.25, 0.2, glow=0.15, metal=0.7)
     for _ in range(int(16 * cap.width / 12.5)):
         points = [(chance.uniform(0.14, 0.34) * math.cos(a), chance.uniform(0.14, 0.34) * math.sin(a), chance.normal(0, 0.05)) for a in np.linspace(0, math.tau, 6)[:-1]]

@@ -75,12 +75,13 @@ extension ViewTests {
             let folder = try #require(Self.folder)
             let wanted = ProcessInfo.processInfo.environment["LOOK_STYLES"]?.split(separator: ",").map(String.init)
             for style in Style.made where wanted?.contains(style.id) ?? true {
-                for (name, width) in [("folded", 452.0), ("open", 669), ("turned", 801)] {
+                for (name, width) in [("folded", 452.0), ("open", 669), ("turned", 801)] + (style.housing?.inDark == nil ? [] : [("light", 452)]) {
                     var settings = Settings()
                     settings.capitalizes = false
                     settings.wear(style.id)
                     let view = KeyboardView(document: Nowhere(), settings: settings)
-                    view.overrideUserInterfaceStyle = style.id == "day" ? .light : .dark
+                    view.overrideUserInterfaceStyle = style.id == "day" || name == "light" ? .light : .dark
+                    view.updateTraitsIfNeeded()
                     view.samples = ["i", "and", "the"].map { Suggestion($0, .candidate) }
                     view.frame = CGRect(x: 0, y: 0, width: width, height: 200)
                     view.layoutIfNeeded()
@@ -271,6 +272,85 @@ extension ViewTests {
                 #expect(view.hitTest(CGPoint(x: width / 2, y: view.wholeHeight - 1), with: nil) != nil)
                 window.isHidden = true
             }
+        }
+
+        /// The edge of a case is as wide under the keys as beside them, with any margin, and never gone.
+        @Test(arguments: Style.made.filter { $0.housing != nil }.map(\.id), [452.0, 528, 669, 801]) func aCaseIsEvenAroundTheKeys(_ look: String, _ width: Double) {
+            for margin in [0, 0.5, 1, 1.5, 2] {
+                let (window, view) = ViewTests.show(Field(), width: width) {
+                    $0.wear(look)
+                    $0.style.spacing.margin = margin
+                }
+                let style = view.board.settings.style
+                let frames = view.board.grid.rows.joined().map(\.frame)
+                let narrowest = frames.map(\.width).min() ?? 0
+                let drawn = frames.map { style.form.drawn($0, view.board.metrics, narrowest: narrowest) }
+                let beside = drawn.map(\.x).min() ?? 0
+                let other = width - (drawn.map { $0.x + $0.width }.max() ?? 0)
+                let below = view.wholeHeight - view.keysTop - (drawn.map { $0.y + $0.height }.max() ?? 0)
+                #expect(abs(beside - below) <= 0.51 && abs(beside - other) <= 0.51, "\(look) \(width) margin \(margin): \(beside), \(other), \(below)")
+                #expect(beside >= 7, "\(look) \(width) margin \(margin): \(beside)")
+                window.isHidden = true
+            }
+        }
+
+        /// It was dark on the dark blue space bar of Taffy, and gone beside somebody's own word and on flat keys.
+        @Test func theSmileIsSeen() throws {
+            func space(_ look: String, _ form: KeyForm, _ cap: Tint, _ text: String, smiles: Bool) throws -> CGImage {
+                var settings = Settings()
+                settings.wear(look)
+                settings.style.housing?.smiles = smiles
+                (settings.style.form, settings.spaceText) = (form, text)
+                settings.style.color("space", KeyColors(cap: cap, legend: Theme.ink(on: cap, usual: .white)))
+                let view = KeyboardView(document: Nowhere(), settings: settings)
+                view.frame = CGRect(x: 0, y: 0, width: 452, height: 330)
+                view.layoutIfNeeded()
+                var caps = Caps()
+                let cap = try #require(view.shownCap("space"))
+                let picture = caps.blank(of: cap)
+                return try #require(picture)
+            }
+            for (form, cap) in [(KeyForm.round, Tint(0x12405F)), (.round, Tint(0x9BBDE2)), (.flat, Tint(0x222128)), (.flat, .white), (.circle, Tint(0x1B1B1C)), (.low, Tint(0x808080))] {
+                for text in ["", "home"] {
+                    let (plain, smiling) = try (space("taffy", form, cap, text, smiles: false), space("taffy", form, cap, text, smiles: true))
+                    var (most, seen) = (1.0, 0)
+                    let (before, after) = (try Self.tints(plain), try Self.tints(smiling))
+                    for (a, b) in zip(before, after) where a != b {
+                        most = max(most, a.contrast(with: b))
+                        if a.contrast(with: b) >= 2.2 { seen += 1 }
+                    }
+                    #expect(seen > 200, "\(form) \(cap) \(text): \(seen) dots, \(most)")
+                }
+            }
+        }
+
+        /// Gelato's case follows the phone, and an app that asks for a dark keyboard.
+        @Test func aCaseIsDarkInTheDark() throws {
+            func color(_ look: String, phone: UIUserInterfaceStyle, app: Bool) throws -> Tint {
+                var settings = Settings()
+                settings.wear(look)
+                let view = KeyboardView(document: Nowhere(), settings: settings)
+                view.overrideUserInterfaceStyle = phone
+                view.updateTraitsIfNeeded()
+                view.hostIsDark = app
+                view.frame = CGRect(x: 0, y: 0, width: 452, height: 330)
+                let picture = try #require(view.picture(scale: 1)?.cgImage)
+                // On the case, over the first key and beside the words.
+                return try Self.tints(picture)[picture.width * 30 + 8]
+            }
+            #expect(try color("gelato", phone: .light, app: false).luminance > 0.7)
+            #expect(try color("gelato", phone: .dark, app: false).luminance < 0.08)
+            #expect(try color("gelato", phone: .light, app: true).luminance < 0.08)
+            #expect(try color("taffy", phone: .light, app: false) == color("taffy", phone: .dark, app: false))
+        }
+
+        private static func tints(_ picture: CGImage) throws -> [Tint] {
+            var bytes = [UInt8](repeating: 0, count: picture.width * picture.height * 4)
+            let context = try #require(CGContext(
+                data: &bytes, width: picture.width, height: picture.height, bitsPerComponent: 8, bytesPerRow: picture.width * 4,
+                space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+            context.draw(picture, in: CGRect(x: 0, y: 0, width: picture.width, height: picture.height))
+            return stride(from: 0, to: bytes.count, by: 4).map { Tint(Double(bytes[$0]) / 255, Double(bytes[$0 + 1]) / 255, Double(bytes[$0 + 2]) / 255) }
         }
 
         /// The app asks for a dark keyboard while a letter is held, and the other look has a case.

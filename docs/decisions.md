@@ -313,11 +313,16 @@ With the last step of the training, on the reporting half, simulated typing with
   there before, and lie on what iOS draws. Taffy, Gelato and Confetti are built after photos of real keyboards: the colors and shapes, with names of
   our own. Typewriter is ours.
 - **The touch areas are the same in every look.** Round keys and keys that nearly touch are only drawn so.
-- **A case makes the keyboard higher** by a fifth to a third of a key, because it needs an edge under the last row, and the same above the first one
-  where there are no suggestions.
-- **Taffy's case is a stack of boards**, and each looks out from behind the one before it along a wave. They go around the keyboard only where the margin
-  has room for that: with a narrow one there is nothing at the sides, and the waves above and below looked lost. There the boards are cut straight.
-  Over the keys the waves end above the words, which are 3 points lower.
+- **A case makes the keyboard higher**, on the folded phone by 10 points with the usual margin and up to 21 with the widest, because it needs an edge
+  under the last row, and the same above the first one where there are no suggestions. That edge is as wide as the one beside the keys, with any margin
+  (`aCaseIsEvenAroundTheKeys`). At first it was always the same, and with a narrow margin the case had a foot and no sides. Now even the narrowest one
+  leaves most of it.
+- **Gelato's case is dark while the phone is.** A white one shines at night. A color somebody chooses for it is the same by day and by night.
+- **Pastel plastic turns deeper in the shade, not darker.** With black in it, the sides of pastel keys looked brown (`Tint.inShade`).
+- **Taffy's case is a stack of boards**, and each looks out from behind the one before it along a wave. They go around the keyboard. Only
+  with the narrowest margin on the turned phone there is no room for that at the sides, and they are cut straight there: waves above and below alone
+  looked lost.
+  Over the keys the waves lie close together and end well above the words, which are in the middle of what is left.
 - **Margin and gaps belong to the look**, since they decide how much of a case is seen. So another look can have its keys a little elsewhere. What was
   learned stays: it is kept from the middle of each key. If the look changes in the middle of a word, each tap moves with its key. When the taps stayed
   behind, 11 of 770 correct words were changed by the space after them (simulated); now each is read as if nothing had moved.
@@ -326,6 +331,7 @@ With the last step of the training, on the reporting half, simulated typing with
   them. Always capitals can be switched on.
 - **The light keeps off the letters.** Each key takes only as much of a color as leaves its letter readable: 4.25 to 1, or 2.5 to 1 where it is
   printed in white on a color, as real keys are. `everyKeyStaysReadableInEveryLight` tries every look, palette and key.
+- **The smile on the space bar is there beside one's own word.** It is cut in dark, or filled with white on a dark key, where nobody saw it.
 - **Circus shows another look each time the keyboard opens**, another than the last one, as long as iOS keeps the
   extension running. Night opens in 7 ms, the looks with a case in 17 to 30 ms (simulator, before anything is seen).
 - **Artisan keys are pictures, everything else is drawn.** They are modeled from nothing in Blender (`Tools/Artisans`, `Tools/draw-artisans`). The photos
@@ -334,6 +340,7 @@ With the last step of the training, on the reporting half, simulated typing with
 - **An artisan key stands on the foot of one key and is about a tenth higher**, as real ones are. The first ones were flat, and looked like a skin on a
   usual key; the next were twice as high, and hid the letters behind them. What makes it 3D is that one sees its front, that its outline is its own, and
   that only small things reach over the edge. It stands in front of the keys around it and hides the light behind it (`figureVertex` in `Light.metal`).
+- **Its cap is plain and round.** The first ones in clear resin had their corners cut, as two of the photos have. On a narrow key the cuts met.
 - **The Typewriter takes none**, nor any look with round keys: there is no cap to take the place of. What was chosen before is kept for another shape.
 - **A longer key has more in it, and nothing is stretched.** At first the picture of a letter's key was pulled over delete and return, and the space bar
   had none. Now each scene is modeled in ten to twenty lengths, from a narrow letter to a space bar eleven times as wide as it is high: more of the reef

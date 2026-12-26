@@ -48,8 +48,8 @@ def river(cap, look):
         return r - np.sqrt(np.maximum(qx, 0) ** 2 + np.maximum(qy, 0) ** 2) - np.minimum(np.maximum(qx, qy), 0)
 
     # The hill, cut out of boards that lie on each other. Its walls lean in, as a key's do.
-    def slim(z, reach=6.25):
-        return 1 - 0.021 * 6.25 / reach * np.clip(z, 0, None)
+    def slim(z, reach=None):
+        return 1 - (0.017 if reach is None else 0.055 / reach) * np.clip(z, 0, None)
 
     hill = Clay((-half - 0.4, -DEPTH / 2 - 0.4, -0.4), (half + 0.4, DEPTH / 2 + 0.4, 10.2), 0.08 if cap.width < 70 else 0.1)
     columns = int(320 * max(whole, 1))

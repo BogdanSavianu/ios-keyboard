@@ -9,7 +9,7 @@ from mathutils import Matrix, Vector
 
 DEPTH = 18.0  # front to back, at the foot
 HEIGHT = 10.0  # a little more than the 8 to 9 of the keys beside it, as with real ones
-SIDE, FRONT, BACK = 2.1, 2.2, 2.4  # how much narrower the top is
+SIDE, FRONT, BACK = 0.4, 1.6, 2.2  # how much narrower the top is. With more at the sides, its upper corners look cut off
 RADIUS = 2.3
 TILT = math.radians(23)  # seen from the front, so that a key shows its side
 SEEN = DEPTH * math.cos(TILT)  # how high the foot is in the picture
@@ -294,48 +294,9 @@ def seen(points):
     return points[..., 0], points[..., 1] * UP[1] + points[..., 2] * UP[2]
 
 
-def cut_stone(cap, cuts, tint=0xFFFFFF, ior=1.22, bright=0, haze=1.0):
-    """A key of clear resin with a few faces cut into it.
-    - cuts: a point as shares of the foot's half width and depth and a height, and which way the face looks. - bright: which of them catches the window. - haze: how much each face is seen.
-    On a long key the faces at its ends stay as large as on a letter, and those along it lie flatter."""
-    letter = min(6.6 / (cap.width / 2), 1)
-    form = bmesh.new()
-    rings = [[form.verts.new((x, y, z)) for x, y in cap.ring(z, inset, corner=4, side=1)] for z, inset in ((0, 0.0), (1.2, 0.0), (4, 0.0), (7, 0.0), (HEIGHT + 0.6, 0.0))]
-    for one, next_ in zip(rings, rings[1:]):
-        for k in range(len(one)):
-            form.faces.new((one[k], one[(k + 1) % len(one)], next_[(k + 1) % len(one)], next_[k]))
-    form.faces.new(rings[0][::-1])
-    form.faces.new(rings[-1])
-    faces = []
-    for (u, v, z), way in cuts:
-        if abs(way[0]) > 0.8 * max(abs(way[1]), abs(way[2])):
-            u = math.copysign(1 - (1 - abs(u)) * letter, u)
-        else:
-            way = (way[0] * letter, *way[1:])
-        way = Vector(way).normalized()
-        made = bmesh.ops.bisect_plane(form, geom=[*form.verts, *form.edges, *form.faces], dist=1e-4, plane_co=(u * cap.width / 2, v * DEPTH / 2, z), plane_no=way, clear_outer=True)
-        edges = [g for g in made["geom_cut"] if isinstance(g, bmesh.types.BMEdge)]
-        if len(edges) > 2:
-            bmesh.ops.contextual_create(form, geom=edges)
-        faces.append(way)
-    form.normal_update()
-    # Each face lets through a little more or less, as the faces of a real one do. Its edges are polished.
-    milk = [0.03, 0.1, 0.05, 0.14, 0.07, 0.02, 0.12]
-    materials = [resin("side", tint, ior, milk=0.03), resin("edge", 0xFFFFFF, ior, milk=0.22), resin("bright", 0xFFFFFF, ior, milk=0.38 * haze)]
-    materials += [resin("face", tint, ior, milk=m * haze) for m in milk]
-    for face in form.faces:
-        for number, way in enumerate(faces):
-            if face.normal.dot(way) > 0.9995:
-                face.material_index = 2 if number == bright else 3 + number % len(milk)
-        face.smooth = face.material_index == 0
-    sharp = [e for e in form.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > 0.15 and any(f.material_index for f in e.link_faces)]
-    bmesh.ops.bevel(form, geom=sharp, offset=0.09, segments=2, affect="EDGES", profile=0.6, material=1)
-    mesh = bpy.data.meshes.new("stone")
-    form.to_mesh(mesh)
-    form.free()
-    for material in materials:
-        mesh.materials.append(material)
-    return add(mesh)
+def clear_cap(cap, tint=0xFFFFFF, ior=1.3, milk=0.03):
+    """A key of clear resin around what is in it: the shape of a usual key, with a round edge. Not cut like a stone: on a narrow key such corners meet."""
+    return cap_body(cap, resin("clear", tint, ior, milk=milk), height=HEIGHT, bevel=1.4, dish=-0.25)
 
 
 def fit(size, about=(0, 0, 0), but=()):

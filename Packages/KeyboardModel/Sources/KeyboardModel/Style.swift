@@ -92,11 +92,16 @@ public struct Style: Codable, Hashable, Sendable, Identifiable {
         spacing = read(.spacing, standard.spacing)
         housing = part(.housing, standard.housing)
         plate = part(.plate, standard.plate)
+        // Chosen before a case could be another one in the dark: it is what was chosen there too.
+        if isDifference, values.contains(.plate), !values.contains(.housing) { housing?.inDark = nil }
         isNight = read(.isNight, standard.isNight)
         letters = read(.letters, standard.letters)
         sides = read(.sides, standard.sides)
         paint = part(.paint, standard.paint)
         keys = read(.keys, standard.keys)
+        // Until it got pastel, Taffy's space bar was dark blue. It was saved with any other key that was changed.
+        let isOld = keys["space"] == KeyColors(cap: Tint(0x12405F), legend: .white)
+        if standard.id == Style.taffy.id, isOld { keys["space"] = standard.keys["space"] }
         // The firefly took the axolotl's place, and the dragon the lion's.
         let newer = ["axolotl": Artisan.firefly, "guardian": .dragon]
         artisans = part(.artisans, standard.artisans.mapValues(\.rawValue))?
@@ -107,6 +112,24 @@ public struct Style: Codable, Hashable, Sendable, Identifiable {
 
     /// Whether light falls on it, or has to shine through it.
     public var isDark: Bool { plate.map { $0.luminance < 0.18 } ?? isNight }
+
+    /// As it is seen: some cases are darker in the dark.
+    public func seen(inDark: Bool) -> Style {
+        guard let dark = housing?.inDark else { return self }
+        var seen = self
+        seen.housing?.inDark = nil
+        guard inDark else { return seen }
+        seen.housing?.color = dark.color
+        seen.plate = dark.plate
+        return seen
+    }
+
+    /// The space there really is. The edge of a case is always seen.
+    public var room: Spacing {
+        guard housing != nil else { return spacing }
+        let least = 0.8
+        return Spacing(margin: max(spacing.margin, least + (Spacing.usualMargin - least) * spacing.margin), gaps: spacing.gaps)
+    }
 
     /// The round glass keys of a typewriter have no cap that another could take the place of. What was chosen before stays, for another shape.
     public var takesArtisans: Bool { form != .circle }
@@ -223,6 +246,12 @@ public struct Housing: Codable, Hashable, Sendable {
     public var hasScrews = false
     /// It is happy to see you.
     public var smiles = false
+    /// What it is instead while the phone is dark, where a white one would shine.
+    public var inDark: Dark?
+
+    public struct Dark: Codable, Hashable, Sendable {
+        public var color, plate: Tint
+    }
 
     public init(_ color: Tint, _ finish: Finish = .matte) { (self.color, self.finish) = (color, finish) }
 
@@ -233,6 +262,7 @@ public struct Housing: Codable, Hashable, Sendable {
         strip = (try? values.decode([Tint].self, forKey: .strip)) ?? []
         hasScrews = (try? values.decode(Bool.self, forKey: .hasScrews)) ?? false
         smiles = (try? values.decode(Bool.self, forKey: .smiles)) ?? false
+        inDark = try? values.decodeIfPresent(Dark.self, forKey: .inDark)
     }
 
     /// What can be read on it: its own color, very dark or very light.

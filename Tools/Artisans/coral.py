@@ -8,22 +8,12 @@ from mathutils import Matrix, Vector
 from common import *  # noqa: F403
 
 
-CUTS = [
-    # The corners cut off.
-    [((0, 0, 10.0), (0, 0.04, 1)), ((0.7, 0.7, 7.6), (1, 1, 0.75)), ((-0.72, 0.66, 8.2), (-1, 0.9, 0.7)), ((-0.68, -0.72, 7.8), (-0.9, -1, 0.8)), ((0.74, -0.68, 8.3), (1, -0.9, 0.7))],
-    # Two long faces that meet over the middle.
-    [((0.1, 0, 10.4), (0.42, 0.02, 1)), ((0.1, 0, 10.4), (-0.34, 0.06, 1)), ((0, -0.66, 8.6), (0.1, -1, 0.8)), ((0, 0.78, 8.8), (-0.1, 1, 0.8))],
-    # A small table with a slope to each side.
-    [((0, 0.05, 10.1), (0.03, 0.05, 1)), ((0.58, 0, 9.6), (1, 0.1, 1.2)), ((-0.6, 0, 9.4), (-1, -0.12, 1.2)), ((0, -0.62, 9.5), (0.15, -1, 1.1)), ((0, 0.72, 9.4), (-0.1, 1, 1.1))],
-]
-
-
 def coral(cap, look):
     chance = np.random.default_rng(look["seed"])
     noise = Noise(look["seed"])
     half, deep = cap.width / 2 - 0.9, DEPTH / 2 - 1.2
     isLong = cap.width > 17
-    cut_stone(cap, CUTS[look["cut"]], tint=look["resin"], ior=1.4, bright=(1, 3, 1)[look["cut"]], haze=0.22 if isLong else 0.8)
+    clear_cap(cap, look["resin"])
     cap_body(cap, plastic("base", look["ground"][1], 0.6, shine=0.1), inset=0.12, bottom=0.05, height=1.5, bevel=0.3, dish=0)
 
     def edge(x, y):

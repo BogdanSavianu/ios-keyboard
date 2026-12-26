@@ -1,4 +1,4 @@
-"""An evening in a cut stone: mountains and pines that stand in it, one behind the other, and a moon. On a longer key also a cabin and birds."""
+"""An evening in clear resin: mountains and pines that stand in it, one behind the other, and a moon. On a longer key also a cabin and birds."""
 import math
 
 import bpy
@@ -14,21 +14,20 @@ def dusk(cap, look):
     half, isLong = cap.width / 2, cap.width > 17
     # Half of a letter's width, by which the ends are measured.
     end = min(half, 6.9)
-    # A key with six faces cut into it, that come together off the middle.
-    cut_stone(cap, [
-        ((0.1, 0.1, 10.2), (0.1, 0.12, 1)), ((0.62, 0.3, 9.2), (1, 0.35, 1.15)), ((-0.66, 0.35, 8.8), (-1, 0.45, 1.0)), ((-0.35, -0.6, 8.8), (-0.55, -1, 1.25)),
-        ((0.45, -0.66, 8.4), (0.4, -1, 0.95)), ((0.1, 0.82, 8.6), (0.1, 1, 0.95))], ior=1.4, bright=1, haze=0.12 if isLong else 1)
+    clear_cap(cap)
     cap_body(cap, plastic("base", 0x130A26, 0.6, shine=0.1), inset=0.12, bottom=0.05, height=1.3, bevel=0.2, dish=0)
 
-    # What stands in it is flat and faces whoever looks. Its sides follow the stone.
+    # What stands in it is flat and faces whoever looks. Its sides follow the key's.
     def sheet(name, foot, v_, paint_it, material):
         """- foot: how high it stands at the front. - paint_it: takes places in the picture, gives their colors, and where there is something."""
+        z_ = foot + 0.36 * (v_ - v_[0])
+        y_ = v_ * UP[1] + (z_ - v_ * UP[2]) / TOWARD[2] * TOWARD[1]
+        wide = np.array([width_at(y, z) for y, z in zip(y_, z_)])
         a, v = np.meshgrid(np.linspace(-1, 1, int(300 * half / end)), v_)
-        u = a * width_at(v)
+        u, y, z = (a * wide[:, None], *(np.broadcast_to(k[:, None], v.shape) for k in (y_, z_)))
         color, keep = paint_it(u, v)
-        z = foot + 0.36 * (v - v_[0])
-        w = (z - v * UP[2]) / TOWARD[2]
-        verts = np.stack([u, v * UP[1] + w * TOWARD[1], z], axis=2)
+        keep = keep & (wide[:, None] > 0)
+        verts = np.stack([u, y, z], axis=2)
         number = -np.ones(v.shape, dtype=int)
         number[keep] = np.arange(keep.sum())
         a, b, c, d = number[:-1, :-1], number[:-1, 1:], number[1:, 1:], number[1:, :-1]
@@ -39,9 +38,11 @@ def dusk(cap, look):
         add(mesh, material)
         paint(mesh, color[keep])
 
-    def width_at(v):
-        """How wide the stone is there, a little less."""
-        return half - end + end * np.interp(v, [-8.4, -7.6, -6.6, -4, 2.0, 6.0, 8.0, 8.6], [0.5, 0.82, 0.92, 0.9, 0.84, 0.76, 0.7, 0.66])
+    def width_at(y, z):
+        """Half the key's width there, a little less, so that nothing looks out and no corner stays empty. 0 where it is not."""
+        w, d, middle, r = cap.section(z, 0.22)
+        deep = abs(y - middle) - (d - r)
+        return w if deep <= 0 else w - r + math.sqrt(r * r - deep * deep) if deep < r else 0
 
     stops = [(-6.5, 0xFFB25A), (-2.6, 0xFF8A4A), (-0.4, 0xF2508F), (2.0, 0x9A45D0), (4.8, 0x3E4FB5), (8.6, 0x0F6E8C)]
 
@@ -50,12 +51,12 @@ def dusk(cap, look):
         color = np.stack([np.interp(high, [s[0] for s in stops], [rgb(s[1])[k] for s in stops]) for k in range(3)], axis=2)
         below = smooth(-2.0, -3.4, v)[..., None]
         color = color * (1 - below) + np.array(rgb(0x1B1035)[:3]) * below
-        mist = (np.clip(1 - np.abs(noise(u * 0.16 + 3, v * 0.42, 3)) / 0.16, 0, 1) * smooth(7, 1, v) * 0.35)[..., None]
+        mist = (np.clip(1 - np.abs(noise(u * 0.16 + 3, v * 0.42, 3)) / 0.16, 0, 1) * smooth(7, 1, v) * smooth(-4.5, -2.5, v) * 0.35)[..., None]
         color = color * (1 - mist) + np.array([1.0, 0.8, 0.9]) * mist
         stars = (chance.random(u.shape) > 0.9985) & (v > 3.0)
         return np.where(stars[..., None], 2.5, color), np.ones(u.shape, bool)
 
-    sheet("sky", 1.4, np.linspace(-7.9, 8.2, 340), sky, painted("sky", rough=0.6, glow=0.85))
+    sheet("sky", 1.4, np.linspace(-7.9, 10.2, 380), sky, painted("sky", rough=0.6, glow=0.85))
     put(primitive("ball", "moon", plastic("moon", 0xFFF3D0, 0.5, glow=1.6)), at(half * 0.36, 4.3, 7.0), 1.15)
 
     # Mountains, each nearer one darker, the first with snow that takes the evening's color.

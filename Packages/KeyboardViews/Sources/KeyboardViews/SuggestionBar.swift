@@ -48,17 +48,17 @@ final class SuggestionBar: UIView {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    /// - Parameter undo: what the undo button brings back, nil without one.
-    func show(_ suggestions: [Suggestion], undo original: String? = nil, theme: Theme, metrics: Metrics) {
+    /// - Parameters undo: what the undo button brings back, nil without one; above: how much of it is not for words.
+    func show(_ suggestions: [Suggestion], undo original: String? = nil, theme: Theme, metrics: Metrics, above: Double = 0) {
         let suggestions = Array(suggestions.prefix(Self.places))
-        if let shown, shown == (suggestions, original, theme, bounds.size) { return }
-        let isNew = shown.map { $0.theme != theme || $0.size != bounds.size || ($0.undo == nil) != (original == nil) } ?? true
+        if let shown, shown == (suggestions, original, theme, bounds.size), above == self.above { return }
+        let isNew = above != self.above || shown.map { $0.theme != theme || $0.size != bounds.size || ($0.undo == nil) != (original == nil) } ?? true
         shown = (suggestions, original, theme, bounds.size)
         if isNew {
             let (inset, width) = (metrics.sideInset, (bounds.width - 2 * metrics.sideInset) / Double(Self.places))
             // It takes its room from the first word only: the others stay where they are.
             let taken = original == nil ? 0 : Self.undoWidth
-            above = theme.style.housing?.finish == .layers ? Case.waves : 0
+            self.above = above
             func room(_ x: Double, _ width: Double) -> CGRect {
                 CGRect(x: x + 3, y: above + 4, width: width - 6, height: bounds.height - above - 8)
             }
@@ -85,8 +85,8 @@ final class SuggestionBar: UIView {
 
     /// Only words take touches. Between and below them, and while there are none, a tap was meant for a key.
     override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
-        // Where the words are lower, so is their end.
-        let edge = max(edge - above / 2, 0)
+        // Where the words are lower, so is their end, a little: thumbs land as high as anywhere.
+        let edge = max(edge - above / 4, 2.5)
         return bounds.contains(point) && point.y <= bounds.height - edge && slot(near: point.x)?.choice != nil
     }
 

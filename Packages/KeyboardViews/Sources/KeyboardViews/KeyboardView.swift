@@ -147,7 +147,7 @@ public final class KeyboardView: UIView {
     override public func layoutSubviews() {
         super.layoutSubviews()
         keepTop()
-        board.spacing = style.spacing
+        board.spacing = style.room
         board.layOut(
             Place(
                 width: bounds.width, isShort: traitCollection.verticalSizeClass == .compact, showsGlobe: showsGlobe, pad: pad))
@@ -170,7 +170,9 @@ public final class KeyboardView: UIView {
         return metrics.keysHeight + (hasBar ? metrics.barHeight : chin) + chin
     }
 
-    private var style: Style { surprise.flatMap { board.settings.style($0) } ?? board.settings.style(dark: panelIsDark) }
+    private var style: Style {
+        (surprise.flatMap { board.settings.style($0) } ?? board.settings.style(dark: panelIsDark)).seen(inDark: panelIsDark)
+    }
 
     /// The look for this time, where each time has another one.
     private var surprise: String?
@@ -200,7 +202,7 @@ public final class KeyboardView: UIView {
 
     private func render() {
         // Another look, which may have more or less space around its keys. The board lays them out anew, and calls this again.
-        guard board.spacing == style.spacing || board.shown == nil else { return board.spacing = style.spacing }
+        guard board.spacing == style.room || board.shown == nil else { return board.spacing = style.room }
         keepTop()
         guard isActive, let shown = board.shown, bounds.width > 0 else { return }
         CATransaction.begin()
@@ -383,7 +385,9 @@ public final class KeyboardView: UIView {
         bar.isUserInteractionEnabled = picking == nil
         bar.frame = CGRect(x: 0, y: 0, width: bounds.width, height: barHeight)
         bar.edge = barEdge
-        bar.show(samples ?? board.suggestions, undo: board.undoable, theme: reads, metrics: board.metrics)
+        bar.show(
+            samples ?? board.suggestions, undo: board.undoable, theme: reads, metrics: board.metrics,
+            above: theme.style.housing?.finish == .layers ? Case.waves : 0)
     }
 
     private var barEdge: Double { board.showsTools ? SuggestionBar.lowEdge : SuggestionBar.highEdge }
@@ -603,7 +607,7 @@ public final class KeyboardView: UIView {
             print: Print(face, letterSize: letterSize, labelSize: labelSize, top: top, style: style, isBadge: artisan != nil && face.corner == nil, rises: room?.rises ?? 0),
             isDimmed: face.isDimmed, colors: colors, opacity: Look.opacity(style.material), form: form,
             shape: shape, isDark: theme.isDark, radius: outline.radius, artisan: artisan,
-            smiles: key.action == .space && style.housing?.smiles == true && face.corner == nil)
+            smiles: key.action == .space && style.housing?.smiles == true && drawn.width > (face.corner == nil && picking?.uses[name] == nil ? 60 : 170))
     }
 
     /// The tool whose panel is open, and the equals sign, stand out.

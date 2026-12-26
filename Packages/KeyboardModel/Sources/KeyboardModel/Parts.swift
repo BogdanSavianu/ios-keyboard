@@ -86,6 +86,48 @@ extension Style {
         return copy
     }
 
+    // MARK: Changing the case
+
+    /// None takes it away. What lies between the keys stays as it was seen, and our own case comes back as it was.
+    /// - Parameter inDark: whether the phone is dark, and so is what is seen.
+    public mutating func setCase(_ finish: Housing.Finish?, inDark: Bool) {
+        guard let finish else {
+            self = seen(inDark: inDark)
+            housing = nil
+            return
+        }
+        if housing != nil { return housing!.finish = finish }
+        if let made = original.housing, plate == original.seen(inDark: inDark).plate {
+            (housing, plate, isNight) = (made, original.plate, original.isNight)
+            housing!.finish = finish
+        } else {
+            let color = self[caseInDark: inDark]
+            if plate == nil { plate = Theme(self).plate }
+            housing = Housing(color, finish)
+        }
+    }
+
+    /// The case's color, or the one it would have. One that was chosen is the same by day and by night, and what is around it stays as it was
+    /// seen then.
+    public subscript(caseInDark inDark: Bool) -> Tint {
+        get {
+            seen(inDark: inDark).housing?.color ?? original.seen(inDark: inDark).housing?.color ?? (isDark ? Tint(0x55555C) : Tint(0xF6F6F4))
+        }
+        set {
+            self = seen(inDark: inDark)
+            housing?.color = newValue
+        }
+    }
+
+    /// The same for what is between the keys.
+    public subscript(plateInDark inDark: Bool) -> Tint {
+        get { Theme(seen(inDark: inDark)).plate }
+        set {
+            self = seen(inDark: inDark)
+            (plate, isNight) = (newValue, newValue.luminance < 0.18)
+        }
+    }
+
     // MARK: Changing one part of a color
 
     /// What the numbers' key is called on the page after, too.

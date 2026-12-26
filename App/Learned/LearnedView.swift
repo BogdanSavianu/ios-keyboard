@@ -94,7 +94,7 @@ nonisolated private struct Learned: Equatable, Sendable {
 
     @concurrent func map() async -> TapMap? {
         place.flatMap {
-            TapMap(touches, at: $0, settings: settings, spacing: settings.style(dark: isDark).spacing, showsGlobe: Kept.health.read()?.showsGlobe ?? true)
+            TapMap(touches, at: $0, settings: settings, spacing: settings.style(dark: isDark).room, showsGlobe: Kept.health.read()?.showsGlobe ?? true)
         }
     }
 }

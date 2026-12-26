@@ -11,20 +11,22 @@ extension Style {
         ($0.material, $0.isNight) = (.clearEdges, false)
     }
 
-    /// Peach, coral, plum and deep blue in steps, in a case cut from many layers.
-    static let taffy = Style("taffy", "Taffy", letters: (0xF2B277, 0x16324A), sides: (0xF2B277, 0x16324A), .round, .sunset) {
-        let (peach, coral, plum, blue) = (Tint(0xF2B277), Tint(0xDE5C76), Tint(0xB94D93), Tint(0x12405F))
+    /// Pastel peach, coral, plum and blue in steps, in a case cut from many layers.
+    static let taffy = Style("taffy", "Taffy", letters: (0xFBD2AC, 0x16324A), sides: (0xFBD2AC, 0x16324A), .round, .sunset) {
+        let (peach, coral, plum, blue) = (Tint(0xFBD2AC), Tint(0xF5A5AE), Tint(0xDDA6D2), Tint(0x9BBDE2))
         $0.paint = Paint([peach, peach, peach, peach, coral, coral, plum, blue, blue, blue, blue], slant: 0.1, isSmooth: false)
         var housing = Housing(Tint(0xEC6C83), .layers)
         (housing.hasScrews, housing.smiles) = (true, true)
         ($0.housing, $0.plate) = (housing, Tint(0x35131F))
-        $0.color("space", 0x12405F, 0xFFFFFF)
+        $0.color("space", 0x9BBDE2, 0x16324A)
     }
 
-    /// A pastel rainbow over a white case, pink in the lower left and blue in the upper right.
-    static let gelato = Style("gelato", "Gelato", letters: (0xF6E27F, 0x34303B), sides: (0xF6E27F, 0x34303B), .sculpted, .spectrum) {
-        $0.paint = Paint([0xF492C0, 0xF78F92, 0xFBB077, 0xF8DF7C, 0xC4E68F, 0x97E0C4, 0x86CDEB].map { Tint($0) }, slant: -0.35)
-        ($0.housing, $0.plate) = (Housing(Tint(0xF6F6F8)), Tint(0xDFDCE4))
+    /// A pastel rainbow over a white case, or a dark one in the dark: pink in the lower left and blue in the upper right.
+    static let gelato = Style("gelato", "Gelato", letters: (0xFBEDB8, 0x34303B), sides: (0xFBEDB8, 0x34303B), .sculpted, .spectrum) {
+        $0.paint = Paint([0xF9C3DB, 0xFBC2C1, 0xFDD3B3, 0xFBEDB8, 0xDEF0C2, 0xC1EDDE, 0xB8E1F4].map { Tint($0) }, slant: -0.35)
+        var housing = Housing(Tint(0xF6F6F8))
+        housing.inDark = Housing.Dark(color: Tint(0x2C2933), plate: Tint(0x141217))
+        ($0.housing, $0.plate) = (housing, Tint(0xDFDCE4))
         $0.lettering = .plain
     }
 

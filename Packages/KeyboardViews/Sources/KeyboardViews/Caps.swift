@@ -151,6 +151,7 @@ struct Caps {
         }
         return UIGraphicsImageRenderer(size: cap.size, format: format).image { context in
             let context = context.cgContext
+            defer { if cap.smiles { smile(context, at: CGPoint(x: face.midX, y: face.midY - 1), size: 30, on: colors.cap) } }
             // The sides fall away from the top, darkest at the foot.
             let foot = 1 - (shape.bottom + 1) / cap.size.height
             // White keys are shaded with a cool gray, all others with black.
@@ -236,7 +237,8 @@ struct Caps {
         let top = UIBezierPath(roundedRect: face, cornerRadius: shape.radius(in: cap.radius))
         // Dark plastic shows its shape by what shines on it, light plastic by what is in the shade. A shade of a color keeps its hue.
         let isDark = color.luminance < 0.12
-        func shade(_ amount: Double) -> Tint { color.mixed(with: color.mixed(with: .black, 0.78), amount) }
+        let shaded = color.inShade
+        func shade(_ amount: Double) -> Tint { color.mixed(with: shaded, amount) }
         func bright(_ amount: Double) -> Tint { color.mixed(with: .white, amount) }
         if cap.form == .circle {
             // A glass top in a metal ring of the print's color.
@@ -325,10 +327,9 @@ struct Caps {
         context.setStrokeColor(UIColor(white: 0, alpha: 0.22).cgColor)
         context.strokePath()
         context.restoreGState()
-        if cap.smiles { smile(context, at: CGPoint(x: face.midX, y: face.midY - 1), size: 30, on: color) }
     }
 
-    /// Two eyes and a mouth, cut into the plastic: dark, with light on the lower rim.
+    /// Two eyes and a mouth, cut into the plastic: dark, with light on the lower rim. Where that could not be seen they are filled with white.
     private func smile(_ context: CGContext, at middle: CGPoint, size: Double, on color: Tint) {
         let mouth = UIBezierPath()
         mouth.move(to: CGPoint(x: middle.x - size / 2, y: middle.y + 1))
@@ -339,7 +340,10 @@ struct Caps {
             let eye = CGPoint(x: middle.x + size * x, y: middle.y + y)
             eyes.append(UIBezierPath(ovalIn: CGRect(x: eye.x - 1.4, y: eye.y - 1.4, width: 2.8, height: 2.8)))
         }
-        for (offset, tint, alpha) in [(0.8, color.mixed(with: .white, 0.5), 0.55), (0, color.mixed(with: .black, 0.62), 1)] {
+        let dark = color.mixed(with: .black, 0.62)
+        let isFilled = dark.contrast(with: color) < 2.5
+        let rim = isFilled ? (-0.8, Tint.black, 0.5) : (0.8, color.mixed(with: .white, 0.5), 0.55)
+        for (offset, tint, alpha) in [rim, (0, isFilled ? color.mixed(with: .white, 0.86) : dark, 1)] {
             context.saveGState()
             context.translateBy(x: 0, y: offset)
             tint.ui.withAlphaComponent(alpha).set()

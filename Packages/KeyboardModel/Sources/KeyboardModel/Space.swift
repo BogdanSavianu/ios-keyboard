@@ -53,6 +53,8 @@ public struct Metrics: Hashable, Sendable {
     public private(set) var topInset: Double
     public private(set) var bottomInset: Double
     public private(set) var columns = 10.0
+    /// How wide a letter's key is, once the keyboard's width is known.
+    public private(set) var letterWidth: Double
     public private(set) var cornerRadius: Double
     public private(set) var letterSize: Double
     public private(set) var labelSize: Double
@@ -109,6 +111,7 @@ public struct Metrics: Hashable, Sendable {
         letterSize = sizes.letter
         labelSize = sizes.label
         if split { columns = posture == .openTurned ? 12.8 : 12 }
+        letterWidth = (width - 2 * sideInset + keyGap) / columns - keyGap
     }
 
     public static let rows = 4

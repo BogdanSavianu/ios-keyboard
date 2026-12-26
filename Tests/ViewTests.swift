@@ -272,12 +272,19 @@ import UIKit
     /// Thumbs land a little high: a tap at the bar's lower edge was meant for the key under it, and so is any tap while no
     /// words are there.
     /// A tool right under it gets less of the edge: one that opens by mistake costs more than a letter.
-    @Test(arguments: [(false, 4.0), (true, 2)]) func theBarLeavesItsLowerEdgeToTheKeys(_ showsTools: Bool, _ edge: Double) async throws {
-        let (window, view) = Self.show(Field(), width: 452, words: true) { $0.showsTools = showsTools }
+    @Test(arguments: [(false, 4.0), (true, 2)], ["night", "taffy"]) func theBarLeavesItsLowerEdgeToTheKeys(_ rows: (Bool, Double), _ look: String) async throws {
+        let (showsTools, edge) = rows
+        let (window, view) = Self.show(Field(), width: 452, words: true) {
+            $0.showsTools = showsTools
+            $0.wear(look)
+        }
         for letter in ["s", "t"] { Self.tap(letter, in: view) }
         try await Task.sleep(for: .milliseconds(200))
         #expect(view.bar.slots.allSatisfy { $0.suggestion != nil })
         for slot in view.bar.slots {
+            // Taffy's waves are over the words, and these in the middle of what is left.
+            let waves = look == "taffy" ? Case.waves : 0
+            #expect(slot.frame.minY >= waves + 2 && abs(slot.frame.midY - (waves + view.barHeight) / 2) < 0.51, "\(look): \(slot.frame)")
             #expect(view.hitTest(CGPoint(x: slot.frame.midX, y: view.barHeight / 2), with: nil) === view.bar)
             #expect(view.hitTest(CGPoint(x: slot.frame.midX, y: view.barHeight - edge), with: nil) === view)
         }
