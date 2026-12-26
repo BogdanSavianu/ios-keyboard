@@ -23,7 +23,7 @@ extension Settings {
         case .text:
             (corrects, capitalizes) = (usual.corrects, usual.capitalizes)
             (doubleSpacePeriod, smartPunctuation) = (usual.doubleSpacePeriod, usual.smartPunctuation)
-        case .keys: (split, spaceText) = (usual.split, usual.spaceText)
+        case .keys: (split, compact, spaceText) = (usual.split, usual.compact, usual.spaceText)
         case .feel: (sound, feel, feelStrength) = (usual.sound, usual.feel, usual.feelStrength)
         }
     }

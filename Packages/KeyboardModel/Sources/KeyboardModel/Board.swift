@@ -302,8 +302,9 @@ public final class Board {
     }
 
     /// Taps are learned apart for each way of holding the phone, and for each arrangement of rows above the letters.
-    static func signature(_ posture: Posture, split: Bool, rows: UpperRows = [], _ layer: KeyboardLayer = .letters) -> String {
-        "\(posture.rawValue)\(split ? "-split" : "")\(rows.name)-\(layer)"
+    /// The halves of a split keyboard too: close together, thumbs aim another way. What is after a "+" only gives a hint to the others.
+    static func signature(_ posture: Posture, split: Bool, isCompact: Bool = false, rows: UpperRows = [], _ layer: KeyboardLayer = .letters) -> String {
+        "\(posture.rawValue)\(split ? "-split\(isCompact ? "+compact" : "")" : "")\(rows.name)-\(layer)"
     }
 
     /// The key a touch means. What was learned moves the borders between keys, never past a key's middle: a tap there is
@@ -342,11 +343,11 @@ public final class Board {
             tools: settings.tools(in: posture),
             hasNumberRow: settings.showsNumberRow, hasNumbersOnLetters: settings.showsNumbersOnLetters,
             panel: place.pad == nil ? panel : nil, mark: calculator.mark)
-        metrics = Metrics(posture, split: split, spacing: spacing, width: place.width, shortRows: request.shortRows)
+        metrics = Metrics(posture, split: split, compact: settings.compact, spacing: spacing, width: place.width, shortRows: request.shortRows)
         let shown = Shown(request: request, metrics: metrics, width: place.width)
         guard shown != self.shown else { return changed() }
         self.shown = shown
-        let signature = Self.signature(posture, split: split, rows: request.upperRows, engine.layer)
+        let signature = Self.signature(posture, split: split, isCompact: settings.isCompact, rows: request.upperRows, engine.layer)
         grid = KeyGrid(
             KeyLayouts.layout(request), width: place.width, metrics: metrics.grid(), signature: request.panel == nil ? signature : "")
         fingers.use(grid)

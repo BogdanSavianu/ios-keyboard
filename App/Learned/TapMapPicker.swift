@@ -24,7 +24,7 @@ extension TapMap.Place {
             case .open: "Open"
             case .openTurned: "Open turned"
             }
-        let parts = [isSplit ? "split" : nil, rows.contains(.tools) ? "action keys" : nil, rows.contains(.numbers) ? "number row" : nil]
+        let parts = [isSplit ? isCompact ? "compact halves" : "split" : nil, rows.contains(.tools) ? "action keys" : nil, rows.contains(.numbers) ? "number row" : nil]
         return ([phone] + parts.compactMap(\.self)).joined(separator: ", ")
     }
 }

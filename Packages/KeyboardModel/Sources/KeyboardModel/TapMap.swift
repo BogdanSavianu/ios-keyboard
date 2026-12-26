@@ -37,14 +37,17 @@ public struct TapMap: Sendable {
     public struct Place: Hashable, Sendable, Identifiable {
         public var posture: Posture
         public var isSplit: Bool
+        /// The halves were close together.
+        public var isCompact = false
         public var rows: UpperRows
         /// How many taps were learned there.
         public var learned: Int
         /// The name they are learned under.
-        public var id: String { Board.signature(posture, split: isSplit, rows: rows) }
+        public var id: String { Board.signature(posture, split: isSplit, isCompact: isCompact, rows: rows) }
     }
 
-    public var place: Place { Place(posture: posture, isSplit: isSplit, rows: rows, learned: learned) }
+    public let isCompact: Bool
+    public var place: Place { Place(posture: posture, isSplit: isSplit, isCompact: isCompact, rows: rows, learned: learned) }
 
     /// - Parameter spacing: of the look that is worn. The taps are drawn where they were on its keys.
     /// - Returns: nil where nothing was typed yet.
@@ -56,12 +59,15 @@ public struct TapMap: Sendable {
         let request = KeyLayoutRequest(
             layer: .letters, kind: .text, showsGlobe: showsGlobe, isSplit: split, tools: tools, hasNumberRow: rows.contains(.numbers),
             hasNumbersOnLetters: settings.showsNumbersOnLetters)
-        let metrics = Metrics(posture, split: split, spacing: spacing, width: width, shortRows: request.shortRows)
+        // As it is now, where that is how it was. Otherwise the knob was turned since.
+        let compact = settings.isCompact == place.isCompact ? settings.compact : place.isCompact ? 1 : 0
+        let metrics = Metrics(posture, split: split, compact: compact, spacing: spacing, width: width, shortRows: request.shortRows)
         let grid = KeyGrid(
             KeyLayouts.layout(request), width: width, metrics: metrics.grid(), signature: place.id)
         let taps = touches.recent(on: grid)
         guard !taps.isEmpty else { return nil }
         (self.posture, isSplit, self.rows, self.grid, self.metrics) = (posture, split, rows, grid, metrics)
+        isCompact = place.isCompact
         self.taps = taps.map { Point(x: $0.x, y: $0.y) }
         hits = touches.hits(on: grid)
         learned = place.learned
@@ -124,9 +130,9 @@ public struct TapMap: Sendable {
     public static func places(_ touches: TouchModel) -> [Place] {
         let learned = Dictionary(touches.signatures.map { ($0.signature, $0.taps) }) { first, _ in first }
         return Posture.allCases.flatMap { posture in
-            [false, true].flatMap { split in
+            [(false, false), (true, false), (true, true)].flatMap { split, isCompact in
                 UpperRows.all.compactMap { rows in
-                    var place = Place(posture: posture, isSplit: split, rows: rows, learned: 0)
+                    var place = Place(posture: posture, isSplit: split, isCompact: isCompact, rows: rows, learned: 0)
                     place.learned = learned[place.id] ?? 0
                     return place.learned > 0 ? place : nil
                 }

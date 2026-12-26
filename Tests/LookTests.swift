@@ -107,6 +107,24 @@ extension ViewTests {
             }
         }
 
+        /// The open phone's halves, wide to compact: Tools/look <simulator id> <folder> drawHalves.
+        @Test(.enabled(if: folder != nil)) func drawHalves() throws {
+            let folder = try #require(Self.folder)
+            for (place, compact) in [0, 0.5, 1].enumerated() {
+                var settings = Settings()
+                (settings.compact, settings.capitalizes) = (compact, false)
+                settings.tools = [.split, .calculator, .clipboard, .undo, .close]
+                let view = KeyboardView(document: Nowhere(), settings: settings)
+                view.overrideUserInterfaceStyle = .dark
+                view.updateTraitsIfNeeded()
+                view.samples = [Suggestion("flo", .literal), Suggestion("flows", .correction), Suggestion("flower", .candidate)]
+                view.frame = CGRect(x: 0, y: 0, width: 801, height: 200)
+                view.layoutIfNeeded()
+                view.fitItsKeys()
+                try #require(view.picture()?.pngData()).write(to: URL(filePath: "\(folder)/halves-\(place).png"))
+            }
+        }
+
         /// Day & Night on a board of metal, with holes and a knob: Tools/look <simulator id> <folder> drawBoards.
         @Test(.enabled(if: folder != nil)) func drawBoards() throws {
             let folder = try #require(Self.folder)

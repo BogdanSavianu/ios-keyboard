@@ -74,10 +74,14 @@ public struct Metrics: Hashable, Sendable {
     /// How much the lower rows take above the four usual ones.
     public private(set) var shortRowsHeight: Double
 
+    /// How far apart the middles of two letters are at least, in the halves of a split keyboard. On the folded Duo it is 43.
+    static let leastPitch = 44.0
+
+    /// - Parameter compact: how close together the letters of a split keyboard are, from 0, as wide as there is room for, to 1.
     /// - Parameter width: on a narrow phone, the widest margin leaves room for the keys.
     /// - Parameter shortRows: how many lower rows there are above the usual ones.
     public init(
-        _ posture: Posture, split: Bool, spacing: Spacing = Spacing(), width: Double = .infinity, shortRows: Int = 0
+        _ posture: Posture, split: Bool, compact: Double = 0, spacing: Spacing = Spacing(), width: Double = .infinity, shortRows: Int = 0
     ) {
         // iOS leaves a margin of its own beside our view: 7 points on the folded Duo, much more on the open one turned.
         let sizes =
@@ -110,8 +114,13 @@ public struct Metrics: Hashable, Sendable {
         cornerRadius = sizes.corner
         letterSize = sizes.letter
         labelSize = sizes.label
-        if split { columns = posture == .openTurned ? 12.8 : 12 }
-        letterWidth = (width - 2 * sideInset + keyGap) / columns - keyGap
+        let available = width - 2 * sideInset + keyGap
+        if split {
+            columns = posture == .openTurned ? 12.8 : 12
+            // More of them between the edges makes each narrower, and the halves draw back from the middle.
+            if width < .infinity { columns += max(available / Self.leastPitch - columns, 0) * min(max(compact, 0), 1) }
+        }
+        letterWidth = available / columns - keyGap
     }
 
     public static let rows = 4

@@ -56,6 +56,8 @@ public struct Settings: Codable, Hashable, Sendable {
     public var spaceText = ""
     public static let spaceTextLength = 10
     public var split = Split.turned
+    /// How close together the letters of each half are, from 0 to 1, so that thumbs reach less far.
+    public var compact = 0.0
     public var sound = true
     public var feel = Feel.silent
     /// How strong, from 0 to 1.
@@ -118,6 +120,7 @@ public struct Settings: Codable, Hashable, Sendable {
         isCircus = read(.isCircus, standard.isCircus)
         spaceText = String(read(.spaceText, standard.spaceText).prefix(Self.spaceTextLength))
         split = read(.split, standard.split)
+        compact = min(max(read(.compact, standard.compact), 0), 1)
         sound = read(.sound, standard.sound)
         feel = read(.feel, standard.feel)
         feelStrength = read(.feelStrength, standard.feelStrength)
@@ -241,6 +244,9 @@ public struct Settings: Codable, Hashable, Sendable {
 
     /// What is in the row of tools, where there is room for one.
     public func tools(in posture: Posture) -> [KeyTool] { showsTools && posture != .foldedTurned ? tools : [] }
+
+    /// From here on the halves are learned apart from wide ones.
+    var isCompact: Bool { compact >= 0.4 }
 
     public func isSplit(_ posture: Posture) -> Bool {
         switch split {

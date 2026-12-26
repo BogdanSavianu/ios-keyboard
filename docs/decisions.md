@@ -102,10 +102,11 @@ only the one that is seen does, the others draw themselves again when they come 
 between two apps stays at 34 MB there; the phone has to show it too.
 
 **And again**, with 24,968 warnings: 16 to 149 MB over 22 openings on the phone, 59 of them for graphics, ended two seconds after it came up. The
-simulator stays at 39 to 42 MB whatever is done there, so the cause isn't proven. Closed off since: the light's thread never emptied its pool, two pieces
+simulator stays at 39 to 42 MB whatever is done there, so the cause isn't proven. Closed off since: nobody emptied the pool of the light's thread, two pieces
 of memory were made anew for each of 120 pictures a second, each warning was answered in full, and a keyboard that iOS didn't say had gone kept its
-pictures. Near the limit the light goes first, as nothing else gives back as much at once. And the health page now says what the memory was used for, at each
-opening and when it ran short: whatever still grows will have a name.
+pictures. The light also made something new to draw on after each pause of three seconds, and what iOS keeps of those is only seen on a phone: now it is thirty.
+Near the limit the light goes first, as nothing else gives back as much at once. And the health page now says what the memory was used for, at each
+opening and when it ran short. Pictures only the graphics chip sees are in no list of iOS's: they show as "Not listed".
 
 ## Step 2: words
 
@@ -353,6 +354,8 @@ With the last step of the training, on the reporting half, simulated typing with
   it is. So it is read only when somebody opens it, until a reading comes back at once. Then it looks every second while the keyboard is up.
 - **What it leaves out:** codes, card numbers, and single words that mix letters with digits or signs. A password of plain words looks like any other
   text, and is kept. What is copied while a private field is open is never read. A day later all is gone but what was pinned; switched off, all is.
+- **The halves of the split keyboard can be drawn back to the edges** with a knob, down to about the width of the closed phone's keys. The whole keyboard
+  can't go further out: iOS gives it 801 of the open, turned phone's 951 points. From 40 % on the taps are learned apart, with a hint from the wide halves.
 - **A pasted word is not corrected** by the space after it, nor does pasting correct the word before it.
 
 ## Looks

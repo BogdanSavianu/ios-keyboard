@@ -10,13 +10,13 @@ struct LayoutTests {
     @Test func everyKeyFitsAndNoneOverlap() {
         for place in places + [Place(width: 393, isShort: false), Place(width: 320, isShort: false)] {
             let posture = Posture(width: place.width, isShort: place.isShort)
-            for split in [false, true] where !split || place.width > 600 {
+            for (split, compact) in [(false, 0.0), (true, 0), (true, 0.5), (true, 1)] where !split || place.width > 600 {
                 for space in [Spacing(margin: 0, gaps: 0), Spacing(), Spacing(margin: 2, gaps: 1)] {
                     for layer in KeyboardLayer.allCases {
                         for kind in Self.kinds {
                             for request in Self.requests(KeyLayoutRequest(layer: layer, kind: kind, isSplit: split)) {
                                 let metrics = Metrics(
-                                    posture, split: split, spacing: space, width: place.width, shortRows: request.shortRows)
+                                    posture, split: split, compact: compact, spacing: space, width: place.width, shortRows: request.shortRows)
                                 let grid = KeyGrid(KeyLayouts.layout(request), width: place.width, metrics: metrics.grid())
                                 check(grid, request, place, metrics, "\(layer) \(kind) \(space)")
                             }
@@ -87,6 +87,37 @@ struct LayoutTests {
         #expect(row[5].key.action == .character("y"))
         // The middle is no dead zone.
         #expect(board.key(atX: 395, y: row[4].frame.midY) != nil)
+    }
+
+    /// The knob draws both halves back to the edges, and thumbs reach less far.
+    @Test func compactHalvesEndEarlier() {
+        func reach(_ compact: Double, at place: Place) -> (left: Double, right: Double, width: Double) {
+            var settings = KeyboardModelTests.plain
+            (settings.compact, settings.split) = (compact, .open)
+            let board = Board.plain(Field(), place, settings: settings)
+            let row = board.grid.rows[0]
+            return (row[4].frame.x + row[4].frame.width, place.width - row[5].frame.x, row[0].frame.width)
+        }
+        for place in [places[2], places[3]] {
+            let (wide, half, least) = (reach(0, at: place), reach(0.5, at: place), reach(1, at: place))
+            #expect(least.left < half.left && half.left < wide.left)
+            #expect(abs(least.left - least.right) < 0.01)
+            // Never narrower than on the folded phone.
+            #expect(least.width >= 35.9)
+        }
+        #expect(reach(0, at: places[3]).left - reach(1, at: places[3]).left > 80)
+    }
+
+    /// Wide and compact halves are aimed at another way.
+    @Test func compactHalvesAreLearnedApart() {
+        #expect(Board.signature(.openTurned, split: true) == "openTurned-split-letters")
+        #expect(Board.signature(.openTurned, split: true, isCompact: true, rows: .tools) == "openTurned-split+compact+tools-letters")
+        var settings = Settings()
+        #expect(settings.compact == 0 && settings.isUsual(.keys))
+        settings.compact = 0.7
+        #expect(!settings.isUsual(.keys))
+        settings.reset(.keys)
+        #expect(settings.compact == 0)
     }
 
     @Test func settingsFromAnotherVersionKeepWhatTheyCan() throws {
