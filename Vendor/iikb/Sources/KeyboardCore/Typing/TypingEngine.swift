@@ -107,6 +107,8 @@ public struct TypingEngine {
     var typing = WordTaps()
     var pending: PendingWord?
     var stray: StraySpace?
+    /// Ours: the last key was delete.
+    private(set) var isDeleting = false
     var revert: Revert?
     /// Ours: the corrections that still stand, the last one last.
     var changes: [Change] = []
@@ -141,6 +143,7 @@ public struct TypingEngine {
         let logged = begins(.action(action, tap: tap))
         defer { if logged { ends() } }
         attach(document)
+        isDeleting = action == .delete
         switch action {
         case .shift:
             shift = shift == .off ? .on : .off

@@ -25,6 +25,9 @@ for part in (ProcessInfo.processInfo.environment["TUNE"] ?? "").split(separator:
     case "digit": KeyMap.digitOdds.first = value
     case "digitInside": KeyMap.digitOdds.inside = value
     case "leastLetter": KeyMap.leastLetter = value
+    case "deleteOdds": KeyMap.edgeOdds.delete = value
+    case "shiftOdds": KeyMap.edgeOdds.shift = value
+    case "shiftFirst": KeyMap.edgeOdds.shiftFirst = value
     case "toolEdge": Board.toolEdge.typing = value
     default:
         precondition(Corrector.tuning.values[name] != nil, name)
@@ -320,7 +323,13 @@ func type(_ sentences: ArraySlice<Sentence>, _ suite: Suite, seed: UInt64) -> Sc
             var text = suite.slips ? slipped(sentence.text, &misses) : sentence.typed ?? sentence.text
             if suite.isBare { text.removeAll { $0 == "'" || $0 == "-" } }
             var at = 0
+            // Each word as it stood on the screen when it was finished.
+            var (shown, word) = ([String](), "")
             for (place, character) in (text + " ").enumerated() {
+                if suite.isReal, !character.isLetter, character != "'", character != "-" {
+                    if word.isEmpty { word = String(Words.current(in: typist.field.string)) }
+                    if character == " " { (shown, word) = (shown + (word.isEmpty ? [] : [word]), "") }
+                }
                 var why: (() -> (why: String, note: String))?
                 if explains, suite.isReal, character == " ", at < words.count, let corrector { why = reason(words[at], typist, corrector) }
                 defer {
@@ -339,6 +348,10 @@ func type(_ sentences: ArraySlice<Sentence>, _ suite: Suite, seed: UInt64) -> Sc
                 typist.type(character)
                 let took = (clock.now - start) / .seconds(1)
                 if character == " " { score.space.append(took) } else { score.key.append(took) }
+            }
+            if suite.isReal, !suite.isCasual, sentence.typed == nil, suite.apple == nil {
+                score.add(written, meant: words, hit: shown, isExact: false)
+                continue
             }
         } else {
             for word in sentence.taps {
@@ -465,7 +478,7 @@ for suite in suites where chosen.isEmpty || chosen.contains(where: { suite.name.
             print("    \(lost.times)  \(why)".padding(toLength: 44, withPad: " ", startingAt: 0), lost.text)
         }
     } else if half == "tune", !chosen.isEmpty, !arguments.contains("quiet") {
-        for (mistake, times) in total.mistakes.sorted(by: { ($1.value.times, $0.key) < ($0.value.times, $1.key) }).prefix(60) {
+        for (mistake, times) in total.mistakes.sorted(by: { ($1.value.times, $0.key) < ($0.value.times, $1.key) }).sorted(by: { $0.key.hasSuffix("(was right)") && !$1.key.hasSuffix("(was right)") }).prefix(80) {
             print("    \(times.times)  \(mistake)".padding(toLength: 44, withPad: " ", startingAt: 0), times.text)
         }
     }

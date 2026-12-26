@@ -169,6 +169,23 @@ public final class Board {
         layOut()
     }
 
+    /// Whether words can be taken off the suggestions here. Nothing is kept from a private field, this neither.
+    public var keepsRefusals: Bool { !engine.traits.isPrivate && engine.corrector != nil }
+
+    /// Whether it is one word of ours. Not what was typed, nor a shortcut.
+    public static func canRefuse(_ suggestion: Suggestion) -> Bool {
+        [.candidate, .correction].contains(suggestion.kind) && !suggestion.text.contains(where: \.isWhitespace)
+            && suggestion.text.contains(where: \.isLetter)
+    }
+
+    /// This word is not offered again, nor put in.
+    public func refuse(_ suggestion: Suggestion) {
+        guard keepsRefusals, Self.canRefuse(suggestion), let corrector = engine.corrector else { return }
+        corrector.changeMemory { $0.refuse(suggestion.text) }
+        engine.suggestionsChanged()
+        layOut()
+    }
+
     /// The word the undo button brings back, nil when no correction is near.
     public var undoable: String? { engine.undoable }
 

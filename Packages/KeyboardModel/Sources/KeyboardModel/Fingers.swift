@@ -87,6 +87,8 @@ public final class Fingers {
         var state = State.down
         var due: Double?
         var repeats = 0
+        /// It lies on delete, and was read as the letter beside it: whoever holds it there means delete.
+        var isOnDelete = false
     }
 
     /// In the order they landed.
@@ -166,7 +168,12 @@ public final class Fingers {
         case .space:
             finger.due = time + timing.cursorHold
         case .character:
-            if !offer(key).isEmpty { finger.due = time + timing.hold }
+            if let under = grid.index(atX: x, y: y), grid.rows[under.row][under.key].key.action == .delete {
+                finger.isOnDelete = true
+                finger.due = time + timing.repeatDelay
+            } else if !offer(key).isEmpty {
+                finger.due = time + timing.hold
+            }
         case .tool:
             if KeyTool(key)?.repeats == true { finger.due = time + timing.repeatDelay }
         default: break
@@ -277,6 +284,7 @@ public final class Fingers {
         for id in fingers.filter({ $0.due.map { $0 <= time } ?? false }).map(\.id) {
             guard let i = fingers.firstIndex(where: { $0.id == id }) else { continue }
             fingers[i].due = nil
+            if fingers[i].isOnDelete, !fingers[i].slid { becomeDelete(i) }
             switch fingers[i].key.action {
             case .delete:
                 fingers[i].repeats += 1
@@ -308,6 +316,16 @@ public final class Fingers {
             default: break
             }
         }
+    }
+
+    private func becomeDelete(_ i: Int) {
+        fingers[i].isOnDelete = false
+        // It may have moved onto the letter by now.
+        guard let spot = grid.index(atX: fingers[i].at.x, y: fingers[i].at.y) else { return }
+        let (key, frame) = grid.rows[spot.row][spot.key]
+        guard key.action == .delete else { return }
+        (fingers[i].key, fingers[i].frame, fingers[i].held) = (key, frame, key)
+        feedback(.moved(row: spot.row, key: spot.key))
     }
 
     private func finishLetters(andReturn: Bool = false) {

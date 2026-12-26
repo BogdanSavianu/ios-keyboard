@@ -40,6 +40,8 @@ Most bad fixes come from changing one stage to repair another. Say which stage f
   letters a digit is never one tap too many ("ap1a" is an apartment).
 - Limits, so learning can never make a key unusable [Hex]: a center moves at most about a third of a key, two neighbors never swap,
   and **a tap in the middle of a key always types that key**.
+- Delete and shift take the letters beside them away: an "m" on delete's edge deleted the space before it, which breaks two words. Their edges have
+  odds of their own (`KeyMap.edgeOdds`). Held there, delete still has to delete, and after a delete the next tap is most likely another one.
 - What the next letter is likely to be may shift the borders a little, never past that middle.
 - The map for the next tap is made in the background after each letter. A touch only looks it up.
 
@@ -149,6 +151,9 @@ Nothing got better until this says so. Two halves, never mixed: one to tune with
 - `Tools/bench [report] [sentences] [suite]`, `Tools/bench try "text"`, `Tools/bench next "text"`. `Tools/words` makes the lists and the sentences.
 - `Tools/bench habits`: a simulated week, 500 words a day with 30 abbreviations said once a day. Somebody's own words show only against a
   week of others: with 27 words in memory, nothing the bench said about them was true.
+- **The simulated typist has to close what it opens.** A stray tap opened the clipboard, and 97 sentences went into it: four points in one suite. Before
+  trusting a gain, look for a run of sentences that are wrong from beginning to end.
+- With real taps, a word counts as broken when it stood right on the screen before the space, not when its sentence had it: else slips hide it.
 - **iikb's constants fit its network, ours fit the pairs.** Keep them apart (`Corrector`, "With pairs"), or iikb's tests stop meaning anything.
 - After changing the lists, run the model's tests too: one that names an ambiguous word ("cat", "o să …") breaks without anything being wrong.
 - Counts from web pages know shops better than messages. Pairs from sentences in which somebody says "I" or "you" are counted apart and weigh as

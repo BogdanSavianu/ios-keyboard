@@ -1238,7 +1238,7 @@ extension Corrector {
     /// How much worse for each of its letters the touches may fit the word that replaces an unknown one: "thx" is not "the".
     static let reachLogOdds = 3.5
     /// A capital in the middle of a sentence is a name more often than not.
-    static let namedLogOdds = 3.0
+    static let namedLogOdds = 5.0
     /// With pairs: how much worse the touches may fit another word than the known one typed, and how much likelier it has to be.
     static let borderLogOdds = 6.0
     static let pairsLogOdds = 1.0
@@ -1249,7 +1249,7 @@ extension Corrector {
     nonisolated(unsafe) static var tuning = Tuning()
     struct Tuning {
         var slips = Slips(missing: -4.5, extra: -5, swapped: -5.5)
-        var values: [String: Double] = ["reach": 3.5, "unknown": 1.5, "border": 6, "borderEdit": 3, "known": 1, "knownEdit": 1, "named": 3, "bounce": 0.15, "smallName": 1, "sentence": 3, "sentenceTyped": 0, "sentenceKeepsApostrophes": 1, "sentenceHyphens": 1, "habit": 10, "hyphenLeftOut": -1.2, "hyphen": 1, "hyphenKnown": 4, "hyphenLater": 2, "digitShort": -11, "digitLong": -12]
+        var values: [String: Double] = ["reach": 3.5, "unknown": 1.5, "border": 6, "borderEdit": 3, "known": 1, "knownEdit": 1, "named": namedLogOdds, "bounce": 0.15, "smallName": 1, "sentence": 3, "sentenceTyped": 0, "sentenceKeepsApostrophes": 1, "sentenceHyphens": 1, "habit": 10, "hyphenLeftOut": -1.2, "hyphen": 1, "hyphenKnown": 4, "hyphenLater": 2, "digitShort": -11, "digitLong": -12]
         subscript(_ name: String) -> Double { values[name]! }
     }
     /// How much likelier a split must be than the run read as one word for the space to apply it, rather than only offer it.

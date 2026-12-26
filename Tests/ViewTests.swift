@@ -271,6 +271,52 @@ import UIKit
         window.isHidden = true
     }
 
+    /// Held, a word can be removed: the bar asks, and either answer or the next letter brings the words back.
+    @Test func aHeldSuggestionCanBeRemoved() async throws {
+        let field = Field()
+        let (window, view) = Self.show(field, width: 452, words: true)
+        defer { window.isHidden = true }
+        var saved = 0
+        view.refused = { saved += 1 }
+        for letter in ["t", "h"] { Self.tap(letter, in: view) }
+        try await Task.sleep(for: .milliseconds(200))
+        let bar = view.bar
+        func press(_ slot: SuggestionBar.Slot, holds: Bool = false) async throws {
+            let finger = Finger()
+            finger.at = CGPoint(x: slot.frame.midX, y: slot.frame.midY)
+            bar.touchesBegan([finger], with: nil)
+            if holds { try await Task.sleep(for: .milliseconds(700)) }
+            bar.touchesEnded([finger], with: nil)
+        }
+        let word = try #require(bar.slots[1].suggestion), before = bar.slots.map(\.choice), frames = bar.slots.map(\.frame)
+        // What was typed is not ours to remove.
+        #expect(!bar.slots[0].refuses && bar.slots[1].refuses)
+        try await press(bar.slots[1], holds: true)
+        #expect(field.text.lowercased() == "th" && bar.slots.map(\.choice) == [.refuse(word), nil, .cancel])
+        if let folder = ProcessInfo.processInfo.environment["PICTURES"] {
+            let picture = UIGraphicsImageRenderer(bounds: view.bounds).image { _ in view.drawHierarchy(in: view.bounds, afterScreenUpdates: true) }
+            try picture.pngData()?.write(to: URL(filePath: "\(folder)/refuse.png"))
+        }
+        // A tap that was still meant for a word is no answer.
+        try await press(bar.slots[0])
+        #expect(bar.asked == word && saved == 0)
+        try await Task.sleep(for: .milliseconds(500))
+        try await press(bar.slots[2])
+        #expect(bar.slots.map(\.choice) == before && bar.slots.map(\.frame) == frames && field.text.lowercased() == "th" && saved == 0)
+        try await press(bar.slots[1], holds: true)
+        Self.tap("i", in: view)
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(bar.asked == nil && bar.slots.map(\.frame) == frames && field.text.lowercased() == "thi")
+        Self.tap("delete", in: view)
+        try await Task.sleep(for: .milliseconds(200))
+        try await press(bar.slots[1], holds: true)
+        try await Task.sleep(for: .milliseconds(500))
+        try await press(bar.slots[0])
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(saved == 1 && field.text.lowercased() == "th" && bar.asked == nil)
+        #expect(bar.slots.count == 3 && !bar.slots.contains { $0.suggestion?.text.lowercased() == word.text.lowercased() })
+    }
+
     /// Thumbs land a little high: a tap at the bar's lower edge was meant for the key under it, and so is any tap while no
     /// words are there.
     /// A tool right under it gets less of the edge: one that opens by mistake costs more than a letter.

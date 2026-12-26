@@ -68,6 +68,23 @@ public struct TypingMemory: Codable, Hashable, Sendable {
 
     public mutating func forgetFixes(of typed: String) { fixes?[typed] = nil }
 
+    /// Ours: words that somebody removed from the suggestions. They are never offered nor put in, until the app brings them back
+    /// or somebody picks one as they typed it. How often they are typed still counts, so that they are not corrected either.
+    public private(set) var unwanted: Set<String>?
+
+    public mutating func refuse(_ word: String) {
+        let key = Words.plain(word).lowercased()
+        guard !key.isEmpty else { return }
+        unwanted = (unwanted ?? []).union([key])
+    }
+
+    public mutating func offerAgain(_ word: String) {
+        unwanted?.remove(Words.plain(word).lowercased())
+        if unwanted?.isEmpty == true { unwanted = nil }
+    }
+
+    func isUnwanted(_ word: String) -> Bool { unwanted?.contains(Words.plain(word).lowercased()) == true }
+
     static let capacity = 20_000
     /// Ours: going through all of them takes too long to do for every new word, so some more may gather until `makeRoom`.
     static let spare = capacity / 10
@@ -133,6 +150,7 @@ public struct TypingMemory: Codable, Hashable, Sendable {
 
     @discardableResult
     mutating func choose(_ word: String, over alternative: String? = nil, keeping: Bool = false) -> Choice? {
+        if keeping { offerAgain(word) }
         let chosen = Words.plain(word).lowercased()
         let other = alternative.map { Words.plain($0).lowercased() } ?? Words.ambiguousContractions[chosen]
         let choice: Choice

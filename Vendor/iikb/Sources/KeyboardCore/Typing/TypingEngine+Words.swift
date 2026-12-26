@@ -155,7 +155,7 @@ extension TypingEngine {
         if let tap = stray.flatMap({ old.moved($0.tap, to: grid) }) { stray?.tap = tap } else { stray = nil }
         retyping.forgetTaps()
         corrector.grid = grid
-        keyMap = corrector.keyMap(after: wordForKeys)
+        keyMap = mapForNextTap
     }
 
     /// The keys as the settings lay them out here; while a panel is open, as the keys type into it.
@@ -378,7 +378,20 @@ extension TypingEngine {
         revision = SuggestionRevision()
         if traits.isPrivate { corrector?.forgetContext() }
         if defersSuggestions { suggestionsAreStale = true } else { refreshSuggestions() }
-        keyMap = corrector?.keyMap(after: wordForKeys)
+        keyMap = mapForNextTap
+    }
+
+    private var mapForNextTap: KeyMap? {
+        var map = corrector?.keyMap(after: wordForKeys)
+        // Ours.
+        if layer != .letters, !isDeleting, traits.allowsCorrection, let sign = text.before.last, ",;:.!?".contains(sign), text.before.dropLast().last?.isLetter == true {
+            map?.sign = String(sign)
+        }
+        // Whoever deletes goes on deleting, and after a correction delete takes it back.
+        if layer == .letters, !isDeleting, revert?.isCommitted(before: text.before) != true {
+            map?.edges = (KeyMap.edgeOdds.delete, wordForKeys?.isEmpty == false ? KeyMap.edgeOdds.shift : KeyMap.edgeOdds.shiftFirst)
+        }
+        return map
     }
 
     /// The word the next key goes on, or nil where words aren't expected.

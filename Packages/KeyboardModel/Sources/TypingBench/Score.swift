@@ -31,7 +31,7 @@ struct Score {
 
     static func plain(_ word: String) -> String { String(word.lowercased().map { Typist.plain[$0] ?? $0 }) }
 
-    /// Counts a finished text against what was meant, lined up word by word. `hit` is what the keys alone typed, if that is known.
+    /// Counts a finished text against what was meant, lined up word by word. `hit` is each word before it was corrected, if that is known.
     mutating func add(_ text: String, meant: [String], hit: [String]?, isExact: Bool) {
         let out = Self.words(text)
         self.meant += meant.count
@@ -42,14 +42,15 @@ struct Score {
                 continue
             }
             let isRight = got?.lowercased() == meant[want].lowercased()
+            let wasRight = hit?.count == meant.count && hit?[want].lowercased() == meant[want].lowercased()
             if !isRight {
                 wrong += 1
-                mistakes["\(meant[want]) → \(got ?? "")", default: (0, text)].times += 1
+                mistakes["\(meant[want]) → \(got ?? "")\(wasRight ? " (was right)" : "")", default: (0, text)].times += 1
             } else if isExact, got != meant[want] {
                 capitals += 1
                 mistakes["\(meant[want]) → \(got ?? "") (capital)", default: (0, text)].times += 1
             }
-            guard let hit, hit.count == meant.count, hit[want].lowercased() == meant[want].lowercased() else { continue }
+            guard wasRight else { continue }
             typedRight += 1
             if !isRight { broken += 1 }
         }
@@ -135,7 +136,7 @@ struct Score {
                 format: "%@ %6d words  changed into another word %5.2f in 1,000 (%d)", name.padding(toLength: 22, withPad: " ", startingAt: 0),
                 meant, 1000 * share(changed, meant), changed)
         }
-        // Which letters a person's or a crooked thumb hit is not known here, so neither is which words were right before.
+        // For a crooked thumb nobody wrote down which words were right before.
         let kept = typedRight == 0 ? "" : String(
             format: "  broken %5.2f in 1,000  capitals %5.2f in 1,000", 1000 * share(broken, typedRight), 1000 * share(capitals, meant))
         return String(

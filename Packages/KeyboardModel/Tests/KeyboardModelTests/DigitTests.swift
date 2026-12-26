@@ -97,4 +97,86 @@ struct DigitTests {
         let learned = try #require(board.engine.corrector).memory.touches.recent.values
         #expect(learned.contains { $0["c"]?.isEmpty == false } && learned.allSatisfy { ($0["i"] ?? []).isEmpty })
     }
+
+    /// Space after a comma, hit a little high: "heart,!Kimberly".
+    @Test(arguments: [",", "?", ".", "!"], ["!", "?", ","]) func aSpaceAfterASignMayLandHigh(_ sign: String, _ above: String) {
+        func after(deleting: Bool = false, _ share: Double) -> String {
+            let field = Field(), board = board(field, isRow: false)
+            var time = 0.0
+            func tap(_ x: Double, _ y: Double) {
+                board.fingers.land(1, x: x, y: y, at: time)
+                board.fingers.lift(1, x: x, y: y, at: time + 0.05)
+                time += 0.4
+            }
+            func press(_ action: KeyAction) {
+                guard let frame = board.grid.rows.joined().first(where: { $0.key.action == action })?.frame else { return }
+                tap(frame.midX, frame.midY)
+            }
+            for letter in "heart" { board.type(String(letter), at: &time) }
+            press(.layer(.numbers))
+            press(.character(sign))
+            if deleting {
+                press(.character(sign))
+                press(.delete)
+            }
+            let key = board.frame(above)
+            tap(key.midX, key.y + key.height * share)
+            return field.string
+        }
+        #expect(after(0.97) == "heart" + sign + (above == sign ? above : " "))
+        // From its middle the key is the key, and so it is for whoever is changing signs.
+        #expect(after(0.7) == "heart" + sign + above)
+        #expect(after(deleting: true, 0.97) == "heart" + sign + above)
+    }
+
+    /// An "m" that lands a little too far right is on delete's edge, and took the space before it away.
+    @Test func theEdgeOfDeleteIsTheLetterBesideIt() {
+        func after(_ text: String, share: Double = 0.03) -> String {
+            let field = Field(), board = board(field, isRow: false)
+            var time = 0.0
+            for character in text { board.type(String(character), at: &time) }
+            let key = board.frame("delete")
+            func tap(_ share: Double) {
+                board.fingers.land(1, x: key.x + key.width * share, y: key.midY, at: time)
+                board.fingers.lift(1, x: key.x + key.width * share, y: key.midY, at: time + 0.05)
+                time += 0.4
+            }
+            tap(share)
+            return field.string
+        }
+        #expect(after("so") == "som")
+        #expect(after("of ", share: 0.3) == "of")
+        // Nothing begins so.
+        #expect(after("xq") == "x")
+        // A correction is taken back.
+        #expect(after("teh ") == "teh ")
+    }
+
+    @Test func aFingerThatLeavesDeleteTypesTheLetter() {
+        let field = Field(), board = board(field, isRow: false)
+        var time = 0.0
+        for character in "so" { board.type(String(character), at: &time) }
+        let key = board.frame("delete"), m = board.frame("m")
+        board.fingers.land(1, x: key.x + key.width * 0.03, y: key.midY, at: time)
+        board.fingers.move(1, x: m.midX, y: m.midY, at: time + 0.2)
+        for _ in 0..<3 { board.fingers.deadline.map { board.fingers.tick($0) } }
+        board.fingers.lift(1, x: m.midX, y: m.midY, at: time + 1)
+        #expect(field.string == "som")
+    }
+
+    @Test func deleteHeldOnItsEdgeDeletes() {
+        let field = Field(), board = board(field, isRow: false)
+        var time = 0.0
+        for character in "maybe so" { board.type(String(character), at: &time) }
+        let key = board.frame("delete")
+        board.fingers.land(1, x: key.x + key.width * 0.03, y: key.midY, at: time)
+        #expect(field.string == "maybe so")
+        for _ in 0..<3 {
+            time = board.fingers.deadline ?? .nan
+            board.fingers.tick(time)
+        }
+        board.fingers.lift(1, x: key.x + key.width * 0.03, y: key.midY, at: time + 0.01)
+        #expect(field.string == "maybe")
+        #expect(board.fingers.isIdle)
+    }
 }

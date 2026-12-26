@@ -98,6 +98,7 @@ extension Corrector {
     /// Whether a word may be put in or offered. A few are known, so that they are not corrected, and only offered to those who
     /// use them.
     func mayOffer(_ word: String) -> Bool {
+        guard !memory.isUnwanted(word) else { return false }
         guard let lexicon, lexicon.isQuiet(Words.plain(word).lowercased()) else { return true }
         return memory.count(of: Words.plain(word).lowercased()) > 1 || memory.isKept(word)
     }
@@ -216,7 +217,7 @@ extension Corrector {
         if keeps, zip(readings, weights).allSatisfy({ !$0.word.contains("-") || weights[now] - $1 > Self.tuning["sentence"] }) {
             return written
         }
-        guard let best = weights.indices.max(by: { weights[$0] < weights[$1] }), best != now,
+        guard let best = weights.indices.max(by: { weights[$0] < weights[$1] }), best != now, mayOffer(readings[best].word),
             weights[best] - weights[now] > Self.tuning["sentence"] + (isTyped ? Self.tuning["sentenceTyped"] : 0)
         else { return nil }
         return Words.matchCase(readings[best].word, to: written[...])
@@ -243,7 +244,7 @@ extension Corrector {
             hyphened
             ? []
             : hyphenated(typed, context: context, likelihood: ranked.first(where: \.isLiteral)?.logLikelihood ?? now.logLikelihood)
-                .prefix(3).filter { $0.logPosterior > now.logPosterior - Self.lookedAt }
+                .prefix(3).filter { $0.logPosterior > now.logPosterior - Self.lookedAt && mayOffer($0.word) }
         guard readings.count + missed.count > 1 else { return nil }
         return SecondLook(
             typed: typed.text, written: written,

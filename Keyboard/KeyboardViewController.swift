@@ -57,6 +57,7 @@ final class KeyboardViewController: UIInputViewController {
             if self?.keyboard.board.settings.sound == true { UIDevice.current.playInputClick() }
         }
         keyboard.board.asks = { [weak self] in self?.answer($0) }
+        keyboard.refused = { [weak self] in self?.learning.save(last: true) }
         clipboard.changed = { [weak self] in self?.keyboard.clips = $0 }
         keyboard.pinClip = { [weak self] in self?.clipboard.setPinned(!$0.pinned, $0) }
         keyboard.deleteClip = { [weak self] in self?.clipboard.remove($0) }

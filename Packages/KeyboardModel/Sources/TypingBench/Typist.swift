@@ -206,6 +206,8 @@ struct Typist {
 
     /// The next sentence, in a field with nothing in it, or with a sentence before.
     mutating func clear(after before: String = "") {
+        // A stray tap opened the clipboard, and one person typed the next 97 sentences into it. Anybody would have closed it.
+        board.open(nil)
         field.deleteBackward(.max)
         sentences += 1
         board.sync(traits)

@@ -20,6 +20,17 @@ struct WordsView: View {
         let words = words
         List {
             Group {
+                let unwanted = unwanted
+                if !unwanted.isEmpty {
+                    Section {
+                        ForEach(unwanted, id: \.self) { word in Text(word) }
+                            .onDelete { places in forget(places.map { TypingMemory.refusal(of: unwanted[$0]) }) }
+                    } header: {
+                        Text("Never suggested")
+                    } footer: {
+                        Text("Delete a word here to see it suggested again.")
+                    }
+                }
                 let kept = words.filter(\.isKept)
                 if !kept.isEmpty {
                     Section("Never corrected") { rows(kept) }
@@ -51,7 +62,7 @@ struct WordsView: View {
         }
         .onStage()
         .overlay {
-            if words.isEmpty, fixes.isEmpty, refused.isEmpty {
+            if words.isEmpty, fixes.isEmpty, refused.isEmpty, unwanted.isEmpty {
                 if search.isEmpty {
                     ContentUnavailableView(
                         "Nothing to show", systemImage: "character.book.closed",
@@ -95,6 +106,8 @@ struct WordsView: View {
             return refused.isEmpty ? nil : refused.joined(separator: ", ")
         }
     }
+
+    private var unwanted: [String] { (memory?.unwanted ?? []).filter { search.isEmpty || $0.localizedStandardContains(search) }.sorted() }
 
     private func taught(_ word: ([String: Int]) -> String?) -> [(typed: String, word: String)] {
         (memory?.fixes ?? [:]).compactMap { typed, words in

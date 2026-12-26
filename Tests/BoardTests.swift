@@ -441,6 +441,27 @@ extension ViewTests {
             #expect(choice.level == 0 && choice.accessibilityTraits.contains(.notEnabled))
         }
 
+        /// A finger that scrolls the settings went over the knobs, and turned them.
+        @Test func aFingerThatScrollsTheListTurnsNoKnob() {
+            #expect(KnobView.Grip.turns(across: 2, down: -5) == nil)
+            #expect(KnobView.Grip.turns(across: 3, down: -9) == false)
+            // A thumb scrolls in a bow.
+            #expect(KnobView.Grip.turns(across: 7, down: 7) == false)
+            #expect(KnobView.Grip.turns(across: -9, down: 3) == true)
+            let knob = KnobView(stops: 5)
+            knob.holdsTheList()
+            var turned = false
+            knob.turned = { _, _ in turned = true }
+            let finger = Finger()
+            knob.touchesBegan([finger], with: nil)
+            for step in 1...12 {
+                finger.at.y = -Double(step) * 5
+                knob.touchesMoved([finger], with: nil)
+            }
+            knob.touchesEnded([finger], with: nil)
+            #expect(knob.level == 0.45 && !turned)
+        }
+
         /// From the rim straight on, far past the knob: it goes on turning the way it began, and back.
         @Test func aFingerLeavesTheKnobInALine() {
             let (window, knob) = Self.knobOfTheApp()

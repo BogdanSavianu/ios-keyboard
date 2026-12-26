@@ -17,6 +17,8 @@ public final class KeyboardView: UIView {
     /// The app asks for a dark or light keyboard, whatever the phone is set to.
     public var hostIsDark = false { didSet { if hostIsDark != oldValue { render() } } }
     public var clicks: () -> Void = {}
+    /// A word was removed from the suggestions, which has to be kept.
+    public var refused: () -> Void = {}
     public var haptics: KeyHaptics? { didSet { if haptics !== oldValue { oldValue?.stop(for: self) } } }
     public var isActive = true
     /// A key was touched; how long until everything was handed to the system.
@@ -134,6 +136,7 @@ public final class KeyboardView: UIView {
             self?.haptics?.press(.character(""))
         }
         bar.pick = { [weak self] in self?.pick($0, at: $1) }
+        bar.asks = { [weak self] in self?.haptics?.press(.delete) }
         board.ranksElsewhere = true
         board.changed = { [weak self] in self?.render() }
         board.fingers.feedback = { [weak self] in self?.show($0) }
@@ -407,6 +410,7 @@ public final class KeyboardView: UIView {
                 SuggestionBar.Cover(picture: $0, size: CGSize(width: core.width + 22, height: end), beside: 19)
             }
         }
+        bar.canRefuse = samples == nil && board.keepsRefusals
         bar.show(samples ?? board.suggestions, undo: board.undoable, theme: reads, metrics: board.metrics, room: room)
     }
 
@@ -575,6 +579,10 @@ public final class KeyboardView: UIView {
         switch choice {
         case .word(let suggestion): board.accept(suggestion, at: time)
         case .undo(let original): board.undoCorrection(to: original, at: time)
+        case .refuse(let suggestion):
+            board.refuse(suggestion)
+            refused()
+        case .cancel: break
         }
         schedule()
         measured?(CACurrentMediaTime() - start)

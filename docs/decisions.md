@@ -159,6 +159,30 @@ rows are real taps of other people, moved onto our keys. "Learning" is after typ
 
 On the phone: not measured yet.
 
+**Measured again on 26 December 2026**, before and after the edges of delete, the space after a sign, and more care with names. The report half, sentences
+typed with other people's real taps, moved onto our keys (**simulated** typing):
+
+| | Words | Right before | Right after | Broken before | Broken after |
+|---|---|---|---|---|---|
+| English | 7,649 | 92.1 % | 92.7 % | 5.4 | 2.2 |
+| Romanian | 6,852 | 89.6 % | 90.1 % | 13.5 | 10.6 |
+| Mixed | 7,727 | 90.4 % | 90.8 % | 10.3 | 8.5 |
+| English, with the sentence model | 4,557 | 94.1 % | 94.7 % | 6.1 | 3.1 |
+| Romanian, with it | 4,138 | 90.8 % | 91.3 % | 15.8 | 12.0 |
+| Mixed, with it | 4,627 | 91.3 % | 91.6 % | 13.1 | 10.1 |
+
+- "Broken" is in 1,000 words, and counts what stood right on the screen and did not stay: a wrong correction, or a delete nobody meant. Nearly all of the gain
+  is the latter. In Romanian it also counts words that got accents they should not have. English typed exactly stays at 0.8.
+- **A capital inside a sentence needs 5 instead of 3** to become another word ("Layla" had become "Kayla"). 8 broke fewer still, but put fewer slips right.
+- **The bench had a fault that made margins look better than they are.** One stray tap opened the clipboard, and the simulated typist wrote its next 97
+  sentences into it, which moved Romanian by 4 points. The typist closes what it opens now.
+- What is still broken in English: endings of known words ("shakings"), names, and a Romanian word that fits an English slip ("crate", "crește").
+
+**A word can be removed from the suggestions**, on request: hold it, and the bar asks. It is neither offered nor put in again, but whoever types it
+keeps it. The app lists these words under Learned, and deleting one there brings it back. So does typing it and tapping it in quotes, which also works
+without Full Access. Not in private fields and on web pages, since nothing is kept from them.
+The question takes no answer for half a second: the next tap may still be meant for a word.
+
 **Found by the reviews of this step**, each now held by a test: codes from number pads were learned; a full field that refuses letters lost
 the word before them; delete after sending a message could send it again; what the app deleted came back from the keyboard's own folder; a tap a
 little above the top row picked a suggestion; changing one's mind taught that a right correction was wrong; every new word took 6 ms once 20,000
@@ -274,7 +298,12 @@ With the last step of the training, on the reporting half, simulated typing with
 - **A new grip costs about 50 words.** After 3,000 words in one grip (a longer run: `Tools/bench taps` now changes it after 1,000 and stops at 1,500), its mirror image had 90.6 % right in its first 20 words, against 98.0 %
   without learning (simulated, 149 words). By word 50 both were equal, after 100 the learned borders were ahead. Not tried: a shift that all
   keys share, so that a few taps move the rare keys too.
-- A tap meant for m that lands on delete, or for a on shift, is never learned: those keys keep what lands on them.
+- **The edge of delete and shift is the letter beside it, when that is what comes next.** An "m" that landed a little too far right took the space
+  before it away: "of migratory" became "ofigratory". Now a tap there is weighed: delete is 4 % of the keys, shift hardly any, and a letter as likely as
+  the word makes it. Not while deleting, nor when delete would take a correction back. Held there, delete deletes. On the tuning half 0.07 % of
+  the taps meant for delete would become a letter, beside 1 % that miss delete anyway.
+- **After a comma or another sign comes a space**, so a tap on the lower quarter of the signs over the space bar is one ("heart,!Kimberly"). Never the same
+  sign again, and not after delete.
 - **The app shows where the taps land and where the borders went**, on a white empty keyboard, with how many taps hit the right key as drawn and with
   the borders. The heat shows the last 48 taps of each key, so a rare key shows as well as a frequent one. Each layout's taps can be forgotten.
 - **Web pages teach nothing.** Asked for was that private windows teach nothing, but in Safari a private window and a normal one give a keyboard

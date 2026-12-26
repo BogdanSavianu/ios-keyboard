@@ -82,4 +82,9 @@ For everybody:
 - `Typing/GivenText.swift` (new): `TextState` knows which parts of the text came whole, from a shortcut or the clipboard, for as long as they stand
   there. They are not learned, logged, corrected or offered anything for, and no word is learned as coming after them (`TextState.context`).
 - `checkReplacement`: a shortcut's text can be longer than all a field takes, and then an empty field is no sent message.
+- `KeyMap.sign`, `KeyMap.edges`: a tap on the lower edge of a sign, right after another sign, is the space, and one on the edge of delete or shift is the
+  letter beside it when that is likelier. `TypingEngine.isDeleting`: neither right after delete.
+- `TypingMemory.unwanted`, `refuse(_:)`, `offerAgain(_:)`: words somebody removed from the suggestions. `Corrector.mayOffer` leaves them out, also when the
+  sentence model or a missing hyphen would put them in.
+- `Corrector.namedLogOdds` is 5: a capital inside a sentence is a name.
 - `NetworkTests.swift`: two casts, since `expected(after:)` now gives either kind of prediction.

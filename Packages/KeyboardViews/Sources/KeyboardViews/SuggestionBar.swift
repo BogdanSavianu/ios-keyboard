@@ -3,12 +3,16 @@ import KeyboardModel
 import UIKit
 
 /// Up to three words above the keys. What was typed comes first, in quotes; the one the space bar will put in has a ground.
-/// While a correction can be taken back, a small button in front of them does that.
+/// While a correction can be taken back, a small button in front of them does that. A word that is held can be removed for good: the bar asks first.
 final class SuggestionBar: UIView {
     enum Choice: Equatable {
         case word(Suggestion)
         /// The last correction is taken back, to this.
         case undo(String)
+        /// Never offer this word again.
+        case refuse(Suggestion)
+        /// The words come back.
+        case cancel
     }
 
     /// A finger went down on a word, and lifted on it.
@@ -20,6 +24,7 @@ final class SuggestionBar: UIView {
     let undo = Slot()
     static let undoWidth = 44.0
     private var lines: [CALayer] = []
+    private var metrics: Metrics?
     private var shown: (suggestions: [Suggestion], undo: String?, theme: Theme, size: CGSize)?
     /// What isn't for words: the case above them, and the knob beside them.
     private var room = Room()
@@ -40,6 +45,17 @@ final class SuggestionBar: UIView {
         static func == (a: Self, b: Self) -> Bool { a.picture === b.picture && a.size == b.size && a.beside == b.beside }
     }
     private var held: (touch: UITouch, choice: Choice, time: Double)?
+    /// The word it asks about.
+    private(set) var asked: Suggestion?
+    private var asking: Task<Void, Never>?
+    private var askedAt = -Double.infinity
+    /// So long the question takes no answer: the next tap may still have been meant for a word.
+    static let settles = 0.5
+    /// Words can be removed in this field.
+    var canRefuse = true
+    static let hold = Duration.milliseconds(500)
+    /// A held word was long enough on its place to ask about it.
+    var asks: () -> Void = {}
 
     init() {
         super.init(frame: .zero)
@@ -48,7 +64,7 @@ final class SuggestionBar: UIView {
         for place in 0..<Self.places {
             let slot = Slot()
             slot.accessibilityIdentifier = "suggestion-\(place)"
-            slot.activate = { [weak self] in self?.pick($0, .infinity) }
+            slot.activate = { [weak self] in self?.choose($0, .infinity) }
             slots.append(slot)
             addSubview(slot)
         }
@@ -68,7 +84,11 @@ final class SuggestionBar: UIView {
     func show(_ suggestions: [Suggestion], undo original: String? = nil, theme: Theme, metrics: Metrics, room: Room = Room()) {
         let suggestions = Array(suggestions.prefix(Self.places))
         if let shown, shown == (suggestions, original, theme, bounds.size), room == self.room { return }
-        let isNew = room != self.room || shown.map { $0.theme != theme || $0.size != bounds.size || ($0.undo == nil) != (original == nil) } ?? true
+        // Something was typed instead of an answer.
+        let wasAsked = asked != nil
+        asked = nil
+        self.metrics = metrics
+        let isNew = wasAsked || room != self.room || shown.map { $0.theme != theme || $0.size != bounds.size || ($0.undo == nil) != (original == nil) } ?? true
         shown = (suggestions, original, theme, bounds.size)
         if isNew {
             let inset = metrics.sideInset
@@ -91,9 +111,42 @@ final class SuggestionBar: UIView {
             }
         }
         for (place, slot) in slots.enumerated() { slot.choice = place < suggestions.count ? .word(suggestions[place]) : nil }
+        for slot in slots { slot.refuses = canRefuse && slot.suggestion.map(Board.canRefuse) == true }
         undo.choice = original.map { .undo($0) }
         // Closed holes part the words already.
         for (place, line) in lines.enumerated() { line.isHidden = suggestions.count <= place + 1 || room.cover != nil }
+    }
+
+    /// Asks in the place of the words whether to remove this one, which takes the first two places.
+    private func ask(about suggestion: Suggestion) {
+        guard asked == nil, let shown, slots.count > 2 else { return }
+        letGo()
+        asked = suggestion
+        askedAt = CACurrentMediaTime()
+        undo.choice = nil
+        slots[0].frame = slots[0].frame.union(slots[1].frame).union(undo.frame)
+        for slot in slots { slot.refuses = false }
+        for (slot, choice) in zip(slots, [.refuse(suggestion), nil, .cancel] as [Choice?]) {
+            slot.use(shown.theme, size: slot.size, cover: room.cover)
+            slot.choice = choice
+        }
+        for (place, line) in lines.enumerated() { line.isHidden = place == 0 || room.cover != nil }
+        asks()
+        UIAccessibility.post(notification: .layoutChanged, argument: slots[0])
+    }
+
+    private func choose(_ choice: Choice, _ time: Double) {
+        switch choice {
+        case .cancel, .refuse:
+            // The words as they were, until there are new ones.
+            if let shown = asked == nil ? nil : self.shown {
+                asked = nil
+                self.shown = nil
+                show(shown.suggestions, undo: shown.undo, theme: shown.theme, metrics: metrics!, room: room)
+            }
+            if case .refuse = choice { pick(choice, time) }
+        default: pick(choice, time)
+        }
     }
 
     /// The holes behind the words show something else for a moment.
@@ -121,9 +174,15 @@ final class SuggestionBar: UIView {
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         // A word nobody sees is not picked, and the key below it isn't pressed instead.
         guard !stepsAside, held == nil, let touch = touches.first, let slot = slot(at: touch), let choice = slot.choice else { return }
+        if asked != nil, CACurrentMediaTime() - askedAt < Self.settles { return }
         held = (touch, choice, touch.timestamp)
         slot.isPressed = true
         pressed()
+        guard canRefuse, slot.refuses, let suggestion = slot.suggestion else { return }
+        asking = Task { [weak self] in
+            guard (try? await Task.sleep(for: Self.hold)) != nil, let self, held?.touch === touch, slot.isPressed, slot.choice == choice else { return }
+            ask(about: suggestion)
+        }
     }
 
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
@@ -135,7 +194,7 @@ final class SuggestionBar: UIView {
         guard let held, touches.contains(held.touch) else { return }
         let isOn = slot(at: held.touch).map { $0.choice == held.choice } ?? false
         letGo()
-        if isOn { pick(held.choice, held.time) }
+        if isOn { choose(held.choice, held.time) }
     }
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
@@ -144,6 +203,7 @@ final class SuggestionBar: UIView {
 
     func letGo() {
         held = nil
+        asking?.cancel()
         for slot in slots + [undo] { slot.isPressed = false }
     }
 
@@ -172,13 +232,25 @@ final class SuggestionBar: UIView {
         var choice: Choice? {
             didSet {
                 guard choice != oldValue else { return }
-                label.text = suggestion.map { $0.kind == .literal ? "“\($0.text)”" : $0.text.replacing("\n", with: " ") }
+                label.text = text
                 if case .undo = choice { arrow.isHidden = false } else { arrow.isHidden = true }
                 close(animated: true)
                 ground()
             }
         }
         var isPressed = false { didSet { if isPressed != oldValue { ground() } } }
+        private(set) var size = 0.0
+        /// Its word can be removed.
+        var refuses = false
+
+        private var text: String? {
+            switch choice {
+            case .word(let suggestion): suggestion.kind == .literal ? "“\(suggestion.text)”" : suggestion.text.replacing("\n", with: " ")
+            case .refuse(let suggestion): String(localized: "Never suggest “\(suggestion.text)”")
+            case .cancel: String(localized: "Cancel")
+            case .undo, nil: nil
+            }
+        }
 
         init() {
             super.init(frame: .zero)
@@ -200,7 +272,7 @@ final class SuggestionBar: UIView {
         required init?(coder: NSCoder) { fatalError() }
 
         func use(_ theme: Theme, size: Double, cover: Cover?) {
-            (colors, self.cover) = (theme.letters, cover)
+            (colors, self.cover, self.size) = (theme.letters, cover, size)
             label.font = .systemFont(ofSize: size)
             label.textColor = colors.legend.ui
             tint.cornerRadius = min(10, bounds.height / 2)
@@ -242,7 +314,8 @@ final class SuggestionBar: UIView {
         }
 
         private func ground() {
-            let strength = isPressed ? 0.2 : [.correction, .shortcut].contains(suggestion?.kind) ? 0.09 : 0
+            let isButton = if case .refuse = choice { true } else { false }
+            let strength = isPressed ? 0.2 : isButton || [.correction, .shortcut].contains(suggestion?.kind) ? 0.09 : 0
             CATransaction.begin()
             CATransaction.setDisableActions(true)
             tint.backgroundColor = colors.legend.ui.withAlphaComponent(strength).cgColor
@@ -253,7 +326,18 @@ final class SuggestionBar: UIView {
         var closedWidth: Double { closed.isHidden || closed.opacity == 0 ? 0 : closed.bounds.width }
 
         override var accessibilityLabel: String? {
-            get { if case .undo(let original) = choice { "Undo, back to \(original)" } else { suggestion?.text } }
+            get { if case .undo(let original) = choice { "Undo, back to \(original)" } else { suggestion?.text ?? text } }
+            set {}
+        }
+
+        override var accessibilityCustomActions: [UIAccessibilityCustomAction]? {
+            get {
+                guard refuses, let suggestion else { return nil }
+                return [UIAccessibilityCustomAction(name: String(localized: "Never suggest")) { [weak self] _ in
+                    self?.activate(.refuse(suggestion))
+                    return true
+                }]
+            }
             set {}
         }
 

@@ -95,9 +95,24 @@ public struct KeptFile<Value: Codable & Sendable & Forgetting>: Sendable {
     }
 }
 
+extension KeptFile.Copy where Value == TypingMemory {
+    /// What another keyboard of ours knows, and the words that were removed from the suggestions here meanwhile. When the app deleted something
+    /// since, it may have been one of them, and what the other one says counts.
+    /// - Parameter memory: what is known here, on top of this copy.
+    /// - Returns: whether it now knows more than it did.
+    public mutating func keepRefusals(of memory: TypingMemory, since last: Self) -> Bool {
+        guard clears == last.clears, obeyed == last.obeyed else { return false }
+        let missing = (memory.unwanted ?? []).subtracting(value.unwanted ?? [])
+        for word in missing { value.refuse(word) }
+        return !missing.isEmpty
+    }
+}
+
 extension TypingMemory: Forgetting {
     public static func word(_ word: String) -> String { "word " + word }
     public static func fixes(of typed: String) -> String { "fix " + typed }
+    /// That a word was removed from the suggestions.
+    public static func refusal(of word: String) -> String { "refusal " + word }
     /// Where the taps landed on one layout.
     public static func taps(_ signature: String) -> String { "taps " + signature }
     /// All of them, and all it knows of how they are used.
@@ -112,6 +127,8 @@ extension TypingMemory: Forgetting {
         } else if part.hasPrefix("word ") {
             forgetUsage(of: word)
             stopKeeping(word)
+        } else if part.hasPrefix("refusal ") {
+            offerAgain(word)
         } else if part.hasPrefix("taps ") {
             touches.forget(word)
         } else {
