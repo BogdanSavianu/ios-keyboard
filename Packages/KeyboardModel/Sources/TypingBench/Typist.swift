@@ -79,6 +79,11 @@ struct Typist {
         var settings = Settings()
         settings.smartPunctuation = false
         settings.split = .never
+        // `ROWS=none` has only the four usual rows, `ROWS=numbers` a number row too.
+        let rows = ProcessInfo.processInfo.environment["ROWS"]
+        settings.showsTools = rows != "none"
+        settings.showsNumbersOnLetters = rows != "none"
+        settings.showsNumberRow = rows == "numbers"
         board = Board(document: field, settings: settings, corrector: corrector)
         self.thumbs = thumbs
         self.holds = holds
@@ -103,9 +108,11 @@ struct Typist {
     static let plain: [Character: Character] = ["ă": "a", "â": "a", "î": "i", "ș": "s", "ț": "t"]
 
     mutating func tap(x: Double, y: Double) {
+        time += 0.4
+        // Above the keys the touch is not theirs, as in KeyboardView. Recordings have a few taps far away.
+        guard y > (board.showsTools ? -3 : -8) else { return }
         board.fingers.land(1, x: x, y: y, at: time)
         board.fingers.lift(1, x: x, y: y, at: time + 0.05)
-        time += 1
     }
 
     private mutating func count(_ x: Double, _ y: Double, _ meant: String) {
@@ -175,7 +182,7 @@ struct Typist {
         board.fingers.feedback = { if case .choices(let choices?) = $0 { shown = choices } }
         board.fingers.land(1, x: frame.midX, y: frame.midY, at: time)
         board.fingers.tick(time + 0.45)
-        if let shown, let at = shown.options.firstIndex(where: { $0.lowercased() == String(letter) }) {
+        if let shown, let at = shown.options.firstIndex(where: { $0.letter?.lowercased() == String(letter) }) {
             let x = frame.midX + shown.frames[at].midX - shown.frames[0].midX
             board.fingers.move(1, x: x, y: frame.midY, at: time + 0.5)
             board.fingers.lift(1, x: x, y: frame.midY, at: time + 0.6)

@@ -33,6 +33,20 @@ final class KeyElement: UIAccessibilityElement {
         set {}
     }
 
+    /// Holding a key is hard with VoiceOver: what its hotkey does is among its actions.
+    override var accessibilityCustomActions: [UIAccessibilityCustomAction]? {
+        get {
+            guard let board = view?.board, let hotkey = board.hotkey(of: key) else { return nil }
+            return [
+                UIAccessibilityCustomAction(name: hotkey.title) { [weak board] _ in
+                    board?.run(hotkey)
+                    return board != nil
+                }
+            ]
+        }
+        set {}
+    }
+
     override func accessibilityActivate() -> Bool { view?.press(self) ?? false }
 
     private static func name(of key: Key, face: KeyFace, returns: ReturnKind) -> String {
@@ -45,6 +59,8 @@ final class KeyElement: UIAccessibilityElement {
         case .layer(.numbers): return String(localized: "Numbers")
         case .layer: return String(localized: "Symbols")
         case .emoji: return String(localized: "Emoji")
+        case .tool: return KeyTool(key)?.title ?? ""
+        case .character("( )"): return String(localized: "Parentheses")
         default: break
         }
         return switch face.content {

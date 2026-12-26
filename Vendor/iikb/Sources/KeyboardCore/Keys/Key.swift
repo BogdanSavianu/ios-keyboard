@@ -26,6 +26,8 @@ public enum KeyAction: Codable, Hashable, Sendable {
     /// The snippet key beside space, which starts a keyword: it types the snippet prefix at a word's start, so the bar
     /// offers the keywords that go on from it (`KeyboardSettings.snippetPrefix`).
     case snippetPrefix(String)
+    /// Ours: a key of the row above the letters, by its name. The engine never sees it.
+    case tool(String)
 }
 
 public enum KeyWidth: Codable, Hashable, Sendable {

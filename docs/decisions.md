@@ -273,3 +273,32 @@ With the last step of the training, on the reporting half, simulated typing with
   (3,081 words). In Romanian without hyphens it was 85.0 % beside 86.1 % (360 words). Simulated typing with real people's taps, tuning half.
   It costs what could be learned from writing in a browser and in apps that write in a web view.
 - Known: on a split keyboard, G, V and space are there twice, and learn as one key. The app shows their taps on the first of the two.
+
+## More above the keys
+
+- **The row of actions stands under the suggestions, the numbers under it, the letters where they were.** Both can be hidden, and the actions are
+  hidden on the folded phone turned on its side, where the letters need the height.
+- **Small numbers are typed by pulling the key down** or by holding it. With the row of numbers they go.
+- **A hotkey is the first choice in the pop-up of its key**, before the accents: an action, or a text of one's own.
+- **Digits need odds.** The row of numbers cost a fifth of the words at first (Romanian 87.5 % right without it, 65.2 % with it): a digit counted as
+  sure and took the high taps for the top letters. Now it has odds of its own.
+- **While somebody types, the lower quarter of an action belongs to the letters under it**, otherwise a tenth. With no such edge, three stray taps in
+  21,000 opened something in the middle of a sentence, and 1.8 points of the words went with them.
+- **What the rows cost now**, on the half not used for tuning:
+
+| Words right | No rows | Actions | Actions and numbers | Taps |
+|---|---|---|---|---|
+| Google's people (4,280 words) | 95.9 % | 95.9 % | 95.8 % | real, in their order |
+| Vertanen and Kristensson's (3,115) | 96.0 % | 96.0 % | 95.9 % | real |
+| Sentences in Romanian, English and both (5,022) | 87.6 % | 87.4 % | 87.3 % | simulated, with real people's misses |
+
+  Pulling a key down for its small number is not measured: nobody in these sets does it.
+- **Each choice of rows learns its own taps**, since the letters are reached for from another place. A new one begins with a hint of what the most
+  used other one knows, worth ten taps for each key.
+- **The calculator writes where the suggestions were** and its result is tapped to put it in. No unit, no history.
+- **The clipboard history asks as little as iOS lets it.** iOS asks before each reading until pasting is allowed in Settings, and doesn't say whether
+  it is. So it is read only when somebody opens it, until a reading comes back at once. Then it looks every second while the keyboard is up.
+- **What it leaves out:** codes, card numbers, and single words that mix letters with digits or signs. A password of plain words looks like any other
+  text, and is kept. What is copied while a private field is open is never read. A day later all is gone but what was pinned; switched off, all is.
+- **A pasted word is not corrected** by the space after it, nor does pasting correct the word before it.
+

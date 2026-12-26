@@ -1,6 +1,6 @@
 import Foundation
 @testable import KeyboardCore
-import KeyboardModel
+@testable import KeyboardModel
 import KeyboardWords
 
 /// Types sentences on the keyboard and counts the words that come out wrong. Tools/bench [tune|report] [sentences] [suites]
@@ -22,6 +22,9 @@ for part in (ProcessInfo.processInfo.environment["TUNE"] ?? "").split(separator:
     case "missing": Corrector.tuning.slips.missing = value
     case "extra": Corrector.tuning.slips.extra = value
     case "swapped": Corrector.tuning.slips.swapped = value
+    case "digit": KeyMap.digitOdds.first = value
+    case "digitInside": KeyMap.digitOdds.inside = value
+    case "toolEdge": Board.toolEdge.typing = value
     default:
         precondition(Corrector.tuning.values[name] != nil, name)
         Corrector.tuning.values[name] = value
@@ -51,6 +54,14 @@ func aalto() -> [Sentence] {
     lines("aalto-\(half).txt").prefix(count).map {
         let parts = $0.split(separator: "\t").map(String.init)
         return Sentence(text: parts[0], typed: parts[1])
+    }
+}
+
+/// Numbers of one to four digits after a short word, for the row of them above the letters (`ROWS=numbers`).
+func numbers() -> [Sentence] {
+    var random = Random(state: 7)
+    return (0..<count).map { place in
+        Sentence(text: ["la", "at", "ora", "in"][place % 4] + " " + String(Int.random(in: 1..<[10, 100, 1000, 10000][place % 4], using: &random)))
     }
 }
 
@@ -166,6 +177,7 @@ let suites = [
     Suite(name: "aalto typed", sentences: aalto),
     Suite(name: "aalto alone", sentences: aalto, corrects: false),
     Suite(name: "apple aalto", sentences: aalto, corrects: false, apple: "en"),
+    Suite(name: "real numbers", sentences: numbers, isReal: true),
     Suite(name: "alone real ro", sentences: { sentences("ro") }, corrects: false, isReal: true),
     Suite(name: "alone real en", sentences: { sentences("en") }, corrects: false, isReal: true),
     Suite(name: "casual ro", sentences: { sentences("ro-casual") }, learns: true, isCasual: true),

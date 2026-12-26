@@ -7,7 +7,7 @@ using namespace metal;
 struct Board {
     float2 size;
     float scale;
-    float radius;
+    float unused;
     // How far a key's flat top is inside its outline: side, top, bottom. Last, how far a print's tint goes toward white or black.
     float4 inset;
     float2 printSize;
@@ -31,6 +31,7 @@ struct Key {
     int print;
     // Where the print's middle is, from the middle of the flat top.
     float2 place;
+    float radius;
 };
 
 struct Point {
@@ -78,8 +79,8 @@ fragment float4 gapFragment(Point in [[stage_in]], constant Board &board [[buffe
     float2 rim = board.plate.zw - abs(in.at - board.plate.xy);
     float2 rest = clamp(rounding - rim, 0.0, rounding);
     float2 narrower = rounding - sqrt(rounding * rounding - rest * rest);
-    float2 q = abs(in.at - key.frame.xy - half_) - half_ + board.radius + narrower.yx;
-    float d = max(length(max(q, 0)) - board.radius, 0.0);
+    float2 q = abs(in.at - key.frame.xy - half_) - half_ + key.radius + narrower.yx;
+    float d = max(length(max(q, 0)) - key.radius, 0.0);
     float share = d / board.reach;
     // The ring's light is in the gaps more than on the keys, as in the reference: there it is one band, on the rims it is boxes.
     float haze = board.even * board.isDark;
@@ -109,8 +110,9 @@ static float4 held(Key key) {
 }
 
 fragment float4 hideFragment(Point in [[stage_in]], constant Board &board [[buffer(0)]], constant Key *keys [[buffer(1)]]) {
-    float4 box = held(keys[in.key]);
-    float cover = saturate(0.5 - away(in.at, box.xy, box.zw, board.radius) * board.scale);
+    Key key = keys[in.key];
+    float4 box = held(key);
+    float cover = saturate(0.5 - away(in.at, box.xy, box.zw, key.radius) * board.scale);
     return float4(0, 0, 0, cover);
 }
 
@@ -128,12 +130,12 @@ fragment float4 keyFragment(Point in [[stage_in]], constant Board &board [[buffe
         * (1 - saturate(key.shine.z * 3));
     key.light.rgb = mix(key.light.rgb, float3(key.light.a * 0.55), whiteness * (1 - board.isDark));
     float4 box = held(key);
-    float cover = saturate(0.5 - away(in.at, box.xy, box.zw, board.radius) * board.scale);
+    float cover = saturate(0.5 - away(in.at, box.xy, box.zw, key.radius) * board.scale);
 
     float2 size = box.zw / (key.frame.zw / 2);
     float2 topMiddle = box.xy + float2(0, (board.inset.y - board.inset.z) / 2) * size;
     float2 topHalf = box.zw - float2(board.inset.x, (board.inset.y + board.inset.z) / 2) * size;
-    float inside = -away(in.at, topMiddle, topHalf, max(board.radius - board.inset.x * 0.8, 2.0));
+    float inside = -away(in.at, topMiddle, topHalf, max(key.radius - board.inset.x * 0.8, 2.0));
     float top = saturate(0.5 + inside * board.scale);
 
     // The sides are brightest at the foot, where the light comes from, and right under the edge of the top.

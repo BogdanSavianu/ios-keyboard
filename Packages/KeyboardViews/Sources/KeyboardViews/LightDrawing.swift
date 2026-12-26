@@ -12,6 +12,7 @@ nonisolated struct LitKeys: Sendable {
         var print: Print
         /// Where the print's middle is, from the middle of the key's flat top.
         var place = CGPoint.zero
+        var radius: Double
     }
 
     var keys: [Key]
@@ -21,7 +22,6 @@ nonisolated struct LitKeys: Sendable {
     var plate: CGRect
     var plateRadius: Double
     var shape: Look.Shape
-    var radius: Double
     var isDark: Bool
 }
 
@@ -42,7 +42,8 @@ nonisolated final class LightDrawing {
     /// The same as in Light.metal.
     private struct Board {
         var size: SIMD2<Float>
-        var scale, radius: Float
+        var scale: Float
+        var unused: Float = 0
         var inset: SIMD4<Float>
         var printSize: SIMD2<Float>
         var isDark, reach, even, plateRadius: Float
@@ -54,6 +55,7 @@ nonisolated final class LightDrawing {
         var down: Float
         var print: Int32
         var place: SIMD2<Float>
+        var radius: Float
     }
 
     init?() {
@@ -103,7 +105,6 @@ nonisolated final class LightDrawing {
         let smallest = keys.keys.map(\.frame.height).min() ?? 50
         var board = Board(
             size: SIMD2(Float(keys.size.width), Float(keys.size.height)), scale: Float(Double(texture.width) / keys.size.width),
-            radius: Float(keys.radius),
             inset: SIMD4(Float(keys.shape.side), Float(keys.shape.top), Float(keys.shape.bottom), Float(Look.printLift)),
             printSize: SIMD2(Float(Self.printSize.width), Float(Self.printSize.height)), isDark: keys.isDark ? 1 : 0,
             // Ring: a wide soft haze on the plate, as in the reference, so the band reads as light moving under the keys.
@@ -116,7 +117,7 @@ nonisolated final class LightDrawing {
                 frame: SIMD4(Float(key.frame.x), Float(key.frame.y), Float(key.frame.width), Float(key.frame.height)), light: light,
                 shine: SIMD4(Float(key.shine.gap), Float(key.shine.sides), Float(key.shine.cap), Float(key.shine.print)),
                 down: Float(LightPlayer.sinking) * (down[place] ?? 0), print: key.print.isEmpty ? -1 : Int32(self.place(of: key.print)),
-                place: SIMD2(Float(key.place.x), Float(key.place.y)))
+                place: SIMD2(Float(key.place.x), Float(key.place.y)), radius: Float(key.radius))
         }
         let length = MemoryLayout<Key>.stride * items.count
         guard let data = device.makeBuffer(bytes: items, length: length) else { return }

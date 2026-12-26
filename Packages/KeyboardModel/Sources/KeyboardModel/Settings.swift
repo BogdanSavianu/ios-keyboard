@@ -82,6 +82,16 @@ public struct Settings: Codable, Hashable, Sendable {
     /// Keeps a list of what autocorrect did.
     public var keepsLog = false
 
+    /// The row of tools above the letters, and what is in it.
+    public var showsTools = true
+    public var tools = KeyTool.usual
+    public var showsNumberRow = false
+    public var showsNumbersOnLetters = true
+    /// What a letter does when it is held, by the letter.
+    public var hotkeys: [String: Hotkey] = [:]
+    /// Keeps what was copied.
+    public var clipboard = ClipboardChoice()
+
     public init() {}
 
     /// Settings saved by an older version miss what came later, and one from a newer one may hold a choice this one doesn't know:
@@ -113,10 +123,31 @@ public struct Settings: Codable, Hashable, Sendable {
         learningClears = read(.learningClears, standard.learningClears)
         logClears = read(.logClears, standard.logClears)
         keepsLog = read(.keepsLog, standard.keepsLog)
+        showsTools = read(.showsTools, standard.showsTools)
+        // One unknown tool of a newer version would lose the whole row.
+        tools = Self.tools(from: read(.tools, standard.tools.map(\.rawValue)))
+        showsNumberRow = read(.showsNumberRow, standard.showsNumberRow)
+        showsNumbersOnLetters = read(.showsNumbersOnLetters, standard.showsNumbersOnLetters)
+        hotkeys = read(.hotkeys, [:] as [String: Maybe<Hotkey>]).compactMapValues(\.value)
+        clipboard = read(.clipboard, standard.clipboard)
+    }
+
+    static func tools(from names: [String]) -> [KeyTool] {
+        var seen: Set<KeyTool> = []
+        return Array(names.compactMap(KeyTool.init(rawValue:)).filter { seen.insert($0).inserted }.prefix(KeyTool.most))
+    }
+
+    /// Reads as nil what this version doesn't know, where an error would lose everything around it.
+    struct Maybe<Value: Decodable>: Decodable {
+        var value: Value?
+        init(from decoder: any Decoder) { value = try? Value(from: decoder) }
     }
 
     /// Higher than every one before, also when the settings were lost in between.
     public static func nextClear(after last: Int) -> Int { max(last + 1, Int(Date.now.timeIntervalSince1970)) }
+
+    /// What is in the row of tools, where there is room for one.
+    public func tools(in posture: Posture) -> [KeyTool] { showsTools && posture != .foldedTurned ? tools : [] }
 
     public func isSplit(_ posture: Posture) -> Bool {
         switch split {

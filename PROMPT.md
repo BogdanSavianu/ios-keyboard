@@ -39,8 +39,9 @@ video and a picture, look at them frame by frame before building the lighting. T
 
 9. **Asked for later: more above the keys.** A row of actions of my choice (calculator, clipboard history, closing the keyboard, and others), a row
    of numbers if I want one, or the numbers small in the corner of the top letters. Clipboard history is off until I switch it on, stays on the
-   phone, and I can delete it.
-10. **Asked for later: looks rebuilt from real keyboards** I like: the case behind the keys, the shape of the keys, and the colors change together.
+   phone, and I can delete it. **Hotkeys:** when I hold a key that has one, the first choice in its little pop-up is what the hotkey does.
+10. **Asked for later: looks rebuilt from real keyboards** I like: the case behind the keys, the shape of the keys, and the colors change together,
+    down to single keys, and I keep my own. **Artisan keys** (a reef in resin, moss, mountains, creatures) can go on any key of any look.
 
 The name is Firefly Keyboard.
 

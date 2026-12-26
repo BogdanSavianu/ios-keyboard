@@ -185,6 +185,7 @@ extension ViewTests {
             view.allowsBar = false
             view.frame = CGRect(x: 0, y: 0, width: 452, height: 224)
             view.layoutIfNeeded()
+            view.fitItsKeys()
             let row = view.board.grid.rows.count - 1
             let space = view.board.grid.rows[row].firstIndex { $0.key.action == .space }!
             view.show(.pressed(row: row, key: space))
@@ -221,5 +222,13 @@ extension ViewTests {
             func deleteBackward(_ count: Int) {}
             func moveCursor(by offset: Int) {}
         }
+    }
+}
+
+extension KeyboardView {
+    /// As high as its keys are, which nobody asks for in a test.
+    fileprivate func fitItsKeys() {
+        frame.size.height = barHeight + board.metrics.keysHeight
+        layoutIfNeeded()
     }
 }

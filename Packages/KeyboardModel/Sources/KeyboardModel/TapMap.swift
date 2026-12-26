@@ -9,6 +9,7 @@ public struct TapMap: Sendable {
 
     public let posture: Posture
     public let isSplit: Bool
+    public let rows: UpperRows
     public let grid: KeyGrid
     public let metrics: Metrics
     /// How many taps were learned.
@@ -23,28 +24,37 @@ public struct TapMap: Sendable {
     public var signature: String { grid.signature }
 
     /// - Returns: nil where nothing was typed yet.
-    public init?(_ touches: TouchModel, _ posture: Posture, split: Bool, spacing: Spacing, showsGlobe: Bool = true) {
+    public init?(_ touches: TouchModel, _ posture: Posture, split: Bool, rows: UpperRows = [], settings: Settings = Settings(), showsGlobe: Bool = true) {
         let width = posture.usualWidth
-        let metrics = Metrics(posture, split: split, spacing: spacing, width: width)
-        let request = KeyLayoutRequest(layer: .letters, kind: .text, showsGlobe: showsGlobe, isSplit: split)
+        // The row may have been taken away since.
+        let tools = rows.contains(.tools) ? (settings.tools.isEmpty ? KeyTool.usual : settings.tools) : []
+        let request = KeyLayoutRequest(
+            layer: .letters, kind: .text, showsGlobe: showsGlobe, isSplit: split, tools: tools, hasNumberRow: rows.contains(.numbers),
+            hasNumbersOnLetters: settings.showsNumbersOnLetters)
+        let metrics = Metrics(posture, split: split, spacing: settings.spacing, width: width, shortRows: request.shortRows)
         let grid = KeyGrid(
-            KeyLayouts.layout(request), width: width, metrics: metrics.grid(), signature: Board.signature(posture, split: split))
+            KeyLayouts.layout(request), width: width, metrics: metrics.grid(), signature: Board.signature(posture, split: split, rows: rows))
         let taps = touches.recent(on: grid)
         guard !taps.isEmpty else { return nil }
-        (self.posture, isSplit, self.grid, self.metrics) = (posture, split, grid, metrics)
+        (self.posture, isSplit, self.rows, self.grid, self.metrics) = (posture, split, rows, grid, metrics)
         self.taps = taps.map { Point(x: $0.x, y: $0.y) }
         hits = touches.hits(on: grid)
         learned = touches.signatures.first { $0.signature == grid.signature }?.taps ?? 0
         borders = Self.borders(of: KeyMap(touches, on: grid), on: grid, height: metrics.keysHeight)
     }
 
-    /// One for each way the phone was held while typing, the most used first.
-    public static func all(_ touches: TouchModel, spacing: Spacing, showsGlobe: Bool = true) -> [TapMap] {
-        let used = touches.signatures
-        return Posture.allCases.flatMap { posture in [false, true].map { (posture, $0) } }
-            .filter { posture, split in used.contains { $0.signature == Board.signature(posture, split: split) } }
-            .compactMap { TapMap(touches, $0, split: $1, spacing: spacing, showsGlobe: showsGlobe) }
-            .sorted { $0.learned > $1.learned }
+    /// One for each way the phone was held while typing, and for each arrangement of rows, the most used first.
+    public static func all(_ touches: TouchModel, settings: Settings = Settings(), showsGlobe: Bool = true) -> [TapMap] {
+        let used = Set(touches.signatures.map(\.signature))
+        var maps: [TapMap] = []
+        for posture in Posture.allCases {
+            for split in [false, true] {
+                for rows in UpperRows.all where used.contains(Board.signature(posture, split: split, rows: rows)) {
+                    TapMap(touches, posture, split: split, rows: rows, settings: settings, showsGlobe: showsGlobe).map { maps.append($0) }
+                }
+            }
+        }
+        return maps.sorted { $0.learned > $1.learned }
     }
 
     /// Asks which key each point of a lattice means and goes between those that differ, as close as a sixteenth of a point.

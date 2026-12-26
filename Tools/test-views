@@ -7,6 +7,6 @@ xcodegen generate --quiet; mkdir -p build
 xcodebuild test -project Keyboard.xcodeproj -scheme Keyboard -destination "id=$device" -derivedDataPath build/DerivedData.noindex \
   ARCHS=arm64 ENABLE_TESTABILITY=YES 'SWIFT_ACTIVE_COMPILATION_CONDITIONS=MEASURE' "$@" >build/test-views.txt 2>&1
 code=$?
-grep -aE "error:|MEASURED|recorded an issue|Test run with" build/test-views.txt | sed 's/^/views: /' | cut -c1-300 | sort -u | head -60
+grep -aE "error:|MEASURED|recorded an issue|Test run with|^Restarting after|^\s+-\[" build/test-views.txt | sed 's/^/views: /' | cut -c1-300 | sort -u | head -60
 grep -aqE "Test run with [1-9]" build/test-views.txt || { echo "views: no tests ran"; exit 1; }
 exit $code

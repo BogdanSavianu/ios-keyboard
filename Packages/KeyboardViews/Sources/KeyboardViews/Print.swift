@@ -11,6 +11,15 @@ nonisolated struct Print: Hashable, Sendable {
     var width: Double
     /// Somebody's own word in the lower right corner, instead of a sign in the middle.
     var corner: String?
+    /// The number that a top letter also has, in its upper right corner.
+    var small: Small?
+
+    struct Small: Hashable, Sendable {
+        var text: String
+        var size: Double
+        /// Its middle, from the middle of the key's flat top.
+        var at: CGPoint
+    }
 
     var isEmpty: Bool { content == .none && corner == nil }
 
@@ -20,9 +29,15 @@ nonisolated struct Print: Hashable, Sendable {
         (self.content, self.letterSize, self.labelSize, self.width) = (content, letterSize, labelSize, width)
     }
 
-    init(_ face: KeyFace, letterSize: Double, labelSize: Double, width: Double) {
+    /// - Parameter top: the size of the key's flat top.
+    init(_ face: KeyFace, letterSize: Double, labelSize: Double, top: CGSize) {
         (content, corner) = (face.content, face.corner)
-        (self.letterSize, self.labelSize, self.width) = (letterSize, labelSize, width)
+        (self.letterSize, self.labelSize, self.width) = (letterSize, labelSize, top.width)
+        small = face.hint.map {
+            // Clear of the widest capital.
+            let size = max(labelSize * 0.56, 9)
+            return Small(text: $0, size: size, at: CGPoint(x: top.width / 2 - size * 0.45, y: size * 0.62 - top.height / 2))
+        }
     }
 
     func image(_ color: UIColor) -> UIImage? {
@@ -44,14 +59,28 @@ nonisolated struct Print: Hashable, Sendable {
         }
     }
 
+    func smallImage(_ color: UIColor) -> UIImage? {
+        small.map { Self.text($0.text, size: $0.size, color: color, width: width, weight: .semibold) }
+    }
+
     /// Drawn in the middle of `room`, in the current context.
     func draw(_ color: UIColor, in room: CGRect) {
-        guard let image = image(color) else { return }
-        image.draw(at: CGPoint(x: room.midX - image.size.width / 2, y: room.midY - image.size.height / 2))
+        func draw(_ image: UIImage?, _ x: Double, _ y: Double, _ alpha: Double) {
+            guard let image else { return }
+            image.draw(at: CGPoint(x: x - image.size.width / 2, y: y - image.size.height / 2), blendMode: .normal, alpha: alpha)
+        }
+        draw(image(color), room.midX, room.midY, 1)
+        if let small { draw(smallImage(color), room.midX + small.at.x, room.midY + small.at.y - Self.lower, Self.smallAlpha) }
     }
+
+    /// How much lower a letter is that has a number above it.
+    private static let lower = 2.5
+    /// How strong the small number is beside the letter.
+    static let smallAlpha = 0.55
 
     /// Where its middle is, seen from the middle of a key's flat top of this size.
     func place(on top: CGSize) -> CGPoint {
+        if small != nil { return CGPoint(x: 0, y: Self.lower) }
         guard corner != nil, let size = image(.white)?.size else { return .zero }
         return CGPoint(x: (top.width - size.width) / 2 - 7, y: (top.height - size.height) / 2 - 3)
     }

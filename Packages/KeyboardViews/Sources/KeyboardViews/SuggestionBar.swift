@@ -74,12 +74,14 @@ final class SuggestionBar: UIView {
         for (place, line) in lines.enumerated() { line.isHidden = suggestions.count <= place + 1 }
     }
 
-    /// How much of the bar's lower edge belongs to the keys: thumbs land a little high.
-    static let edge = 8.0
+    /// How much of the bar's lower edge belongs to the letters under it: thumbs land a little high. A tool there gets less, since
+    /// opening one by mistake costs more.
+    static let (highEdge, lowEdge) = (8.0, 3.0)
+    var edge = SuggestionBar.highEdge
 
     /// Only words take touches. Between and below them, and while there are none, a tap was meant for a key.
     override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
-        bounds.contains(point) && point.y <= bounds.height - Self.edge && slot(near: point.x)?.choice != nil
+        bounds.contains(point) && point.y <= bounds.height - edge && slot(near: point.x)?.choice != nil
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {

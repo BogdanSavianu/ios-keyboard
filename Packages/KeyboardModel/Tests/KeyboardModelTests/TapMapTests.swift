@@ -6,8 +6,6 @@ import Testing
 
 /// What the app shows of the taps, and what the borders may never do.
 struct TapMapTests {
-    private static let spacing = Spacing()
-
     /// Taps on every letter, each off by this much of a key.
     private func touches(_ posture: Posture = .folded, off: (String) -> (x: Double, y: Double), times: Int = 40) throws -> (TouchModel, KeyGrid) {
         let board = Board.plain(Field(), Place(width: posture.usualWidth, isShort: posture == .foldedTurned))
@@ -30,7 +28,7 @@ struct TapMapTests {
 
     @Test(arguments: Posture.allCases) func theMapIsOfTheKeysThatWereTapped(posture: Posture) throws {
         let (touches, grid) = try touches(posture, off: { _ in (0, 0) }, times: 3)
-        let maps = TapMap.all(touches, spacing: Self.spacing)
+        let maps = TapMap.all(touches)
         let map = try #require(maps.first)
         #expect(maps.count == 1 && map.posture == posture)
         #expect(map.grid.rows.map { $0.map(\.frame) } == grid.rows.map { $0.map(\.frame) })
@@ -55,7 +53,7 @@ struct TapMapTests {
         #expect(key(n.midX) == "n")
         let hits = touches.hits(on: grid)
         #expect(hits.learned > hits.drawn)
-        let border = try #require(TapMap.all(touches, spacing: Self.spacing).first).borders.flatMap { [$0.from, $0.to] }
+        let border = try #require(TapMap.all(touches).first).borders.flatMap { [$0.from, $0.to] }
             .filter { abs($0.y - m.midY) < 4 && $0.x > n.midX && $0.x < m.midX }
         #expect(!border.isEmpty && border.allSatisfy { $0.x < between })
     }
@@ -79,15 +77,15 @@ struct TapMapTests {
         let a = try #require(open.frame(of: "a"))
         memory.touches.learn([TapSample(tap: Tap(x: a.midX, y: a.midY, key: "a"), intended: "a")], on: open)
         memory.record("casa", after: nil)
-        #expect(TapMap.all(memory.touches, spacing: Self.spacing).map(\.posture) == [.folded, .open])
+        #expect(TapMap.all(memory.touches).map(\.posture) == [.folded, .open])
         memory.forget(TypingMemory.taps("folded-letters"))
-        #expect(TapMap.all(memory.touches, spacing: Self.spacing).map(\.posture) == [.open])
+        #expect(TapMap.all(memory.touches).map(\.posture) == [.open])
         #expect(memory.touches.hits(on: open).taps == 1 && memory.count(of: "casa") == 1)
     }
 
     @Test func theHeatIsWhereTheTapsWere() throws {
         let (touches, grid) = try touches(off: { _ in (0, 0) }, times: 3)
-        let map = try #require(TapMap.all(touches, spacing: Self.spacing).first)
+        let map = try #require(TapMap.all(touches).first)
         let heat = map.heat(step: 2)
         #expect(heat.values.count == heat.columns * heat.rows && heat.values.max() == 1 && heat.values.min()! >= 0)
         let q = try #require(grid.frame(of: "q"))
@@ -98,7 +96,7 @@ struct TapMapTests {
     /// A finger that slid lifts anywhere, and with narrower margins an old tap can lie beside the keys.
     @Test(arguments: [(0.0, 1.4), (0.0, -1.4), (1.4, 0.0), (-1.4, 0.0), (1.4, 1.4)]) func tapsOutsideTheKeysAreNoTrouble(x: Double, y: Double) throws {
         let (touches, _) = try touches(off: { _ in (x, y) }, times: 3)
-        let map = try #require(TapMap.all(touches, spacing: Self.spacing).first)
+        let map = try #require(TapMap.all(touches).first)
         #expect(map.taps.contains { !(0...map.grid.width).contains($0.x) || !(0...map.metrics.keysHeight).contains($0.y) })
         #expect(map.heat().values.allSatisfy { (0...1).contains($0) })
         #expect(map.borders.allSatisfy { $0.from.x.isFinite && $0.to.y.isFinite })
@@ -111,7 +109,43 @@ struct TapMapTests {
         #expect(saved.removeValue(forKey: "hits") != nil)
         let read = try JSONDecoder().decode(TouchModel.self, from: JSONSerialization.data(withJSONObject: saved))
         #expect(read.taps(for: "a", on: grid) == 2 && read.hits(on: grid).taps == 0)
-        let map = try #require(TapMap.all(read, spacing: Self.spacing).first)
+        let map = try #require(TapMap.all(read).first)
         #expect(map.learned > 0 && map.hits.taps == 0)
+    }
+
+    /// With another row above the letters thumbs aim another way: what is learned with one arrangement moves nothing in the others, and
+    /// a new one begins with what is known already.
+    @Test func eachArrangementOfRowsLearnsAlone() throws {
+        func grid(_ rows: UpperRows) -> KeyGrid {
+            var settings = plain
+            (settings.showsTools, settings.showsNumberRow) = (rows.contains(.tools), rows.contains(.numbers))
+            return Board.plain(Field(), settings: settings).grid
+        }
+        func learn(_ touches: inout TouchModel, on grid: KeyGrid, off: Double) {
+            let e = grid.cell(of: grid.frame(of: "e")!)
+            for _ in 0..<60 {
+                touches.learn([TapSample(tap: Tap(x: e.midX, y: e.midY + off * e.height, key: "e"), intended: "e")], on: grid)
+            }
+        }
+        func aim(_ touches: TouchModel, on grid: KeyGrid) -> Double {
+            touches.center(of: "e", on: grid).y
+        }
+        let (alone, numbers, both) = (grid([]), grid(.numbers), grid([.tools, .numbers]))
+        #expect(Set([alone, numbers, both].map(\.signature)).count == 3)
+        var touches = TouchModel()
+        learn(&touches, on: alone, off: 0.3)
+        #expect(abs(aim(touches, on: alone) - 0.3) < 0.03)
+        // It begins there.
+        #expect(abs(aim(touches, on: numbers) - 0.3) < 0.05)
+        learn(&touches, on: numbers, off: -0.2)
+        #expect(aim(touches, on: numbers) < -0.12)
+        #expect(abs(aim(touches, on: alone) - 0.3) < 0.03)
+        #expect(TapMap.all(touches).map(\.rows) == [.numbers, []])
+        // Forgotten, it doesn't come back from another one, also after it was saved.
+        touches.forget(numbers.signature)
+        touches = try JSONDecoder().decode(TouchModel.self, from: JSONEncoder().encode(touches)).finite()
+        #expect(aim(touches, on: numbers) == 0)
+        #expect(abs(aim(touches, on: alone) - 0.3) < 0.03)
+        #expect(TapMap.all(touches).map(\.rows) == [[]])
     }
 }

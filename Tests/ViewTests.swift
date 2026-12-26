@@ -28,7 +28,7 @@ import UIKit
         }
     }
 
-    private final class Field: TextDocument {
+    final class Field: TextDocument {
         var text = ""
         var textBeforeInput: String? { text }
         var textAfterInput: String? { "" }
@@ -37,7 +37,7 @@ import UIKit
         func moveCursor(by offset: Int) {}
     }
 
-    private final class Finger: UITouch {
+    final class Finger: UITouch {
         var at = CGPoint.zero
         var time = ProcessInfo.processInfo.systemUptime
         override func location(in view: UIView?) -> CGPoint { at }
@@ -47,7 +47,7 @@ import UIKit
     private static let lists = WordLists()
 
     /// - Parameter words: with autocorrect, as on the phone. Without, letters come out as they are tapped.
-    private static func show(_ field: Field, width: Double, words: Bool = false, _ change: (inout Settings) -> Void = { _ in }) -> (UIWindow, KeyboardView) {
+    static func show(_ field: Field, width: Double, words: Bool = false, _ change: (inout Settings) -> Void = { _ in }) -> (UIWindow, KeyboardView) {
         var settings = Settings()
         settings.capitalizes = false
         change(&settings)
@@ -66,7 +66,7 @@ import UIKit
         return (window, view)
     }
 
-    private static func middle(_ name: String, in view: KeyboardView) -> CGPoint {
+    static func middle(_ name: String, in view: KeyboardView) -> CGPoint {
         let frame = view.board.grid.rows.joined().first { Theme.name(of: $0.key) == name }!.frame
         return CGPoint(x: frame.midX, y: view.barHeight + frame.midY)
     }
@@ -271,14 +271,15 @@ import UIKit
 
     /// Thumbs land a little high: a tap at the bar's lower edge was meant for the key under it, and so is any tap while no
     /// words are there.
-    @Test func theBarLeavesItsLowerEdgeToTheKeys() async throws {
-        let (window, view) = Self.show(Field(), width: 452, words: true)
+    /// A tool right under it gets less of the edge: one that opens by mistake costs more than a letter.
+    @Test(arguments: [(false, 4.0), (true, 2)]) func theBarLeavesItsLowerEdgeToTheKeys(_ showsTools: Bool, _ edge: Double) async throws {
+        let (window, view) = Self.show(Field(), width: 452, words: true) { $0.showsTools = showsTools }
         for letter in ["s", "t"] { Self.tap(letter, in: view) }
         try await Task.sleep(for: .milliseconds(200))
         #expect(view.bar.slots.allSatisfy { $0.suggestion != nil })
         for slot in view.bar.slots {
             #expect(view.hitTest(CGPoint(x: slot.frame.midX, y: view.barHeight / 2), with: nil) === view.bar)
-            #expect(view.hitTest(CGPoint(x: slot.frame.midX, y: view.barHeight - 4), with: nil) === view)
+            #expect(view.hitTest(CGPoint(x: slot.frame.midX, y: view.barHeight - edge), with: nil) === view)
         }
         view.bar.show([], theme: .standard(dark: true, accents: false), metrics: view.board.metrics)
         #expect(view.hitTest(CGPoint(x: view.bounds.midX, y: view.barHeight / 2), with: nil) === view)

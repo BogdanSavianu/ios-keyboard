@@ -35,6 +35,8 @@ struct StraySpace: Hashable {
 /// retyped over them; and the taps before the word in the same run, when a key that's no part of a word was hit right
 /// after a word's letters ("great@"): those letters' taps and that key's, which may have been the space.
 struct WordTaps: Hashable {
+    /// Ours: the word, or a part of it, came whole from the clipboard. It is as it was meant, and nobody aimed at its letters.
+    var isPasted = false
     var letters: [Tap] = []
     var erased: [Int: Tap] = [:]
     var retyped: [TapSample] = []
@@ -416,7 +418,7 @@ extension TypingEngine {
             typing = WordTaps()
             self.stray = nil
         }
-        guard let corrector else { return }
+        guard let corrector, !typing.isPasted else { return }
         let text = self.text.before
         let word = Words.current(in: text)
         guard !word.isEmpty else { return }
@@ -739,6 +741,8 @@ extension TypingEngine {
     /// A delete that took no letter of the word in progress may have gone back into the word before it: that word is in
     /// progress again (its taps come back to be erased and retyped), or broken, and either way no longer kept.
     mutating func eraseTap() {
+        // Ours: once all of a pasted word is gone, the next one is typed.
+        if typing.isPasted, Words.current(in: text.before).isEmpty { typing.isPasted = false }
         guard !typing.eraseLast(), let pending else { return }
         let current = Words.current(in: text.before)
         let inProgress = current == pending.word[...]

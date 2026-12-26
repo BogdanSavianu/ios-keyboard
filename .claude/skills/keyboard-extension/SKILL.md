@@ -143,6 +143,12 @@ teach, and no test of ours would see it.
 | Network | no [Apple] | yes, and we still do not use it |
 | Key clicks (`playInputClick`) | [check]: Apple's 2017 guide says no | yes |
 
+- **Clipboard**: `UIPasteboard` gives a keyboard nothing without Full Access. With it, iOS asks the person before each reading, until "Paste from
+  Other Apps" in the app's page in Settings is on Allow. The answer is noted under the app, not the extension. The number of changes, the types and
+  `hasStrings` can be read without a question. Nothing says which of the two it is, so we tell by the time: what comes back in half a second was
+  not asked. `string` stops the keyboard for as long as the question is up: load from `itemProviders` instead [ours, simulator 27.3; there the
+  question can't be shown and counts as no].
+- To see it in the simulator: `simctl pbcopy` leaves the clipboard empty, `agent-device clipboard write` works [ours].
 - `RequestsOpenAccess` is true since haptics, and since the app shows what was learned.
 - What the keyboard keeps is written to the shared container when it can be, to its own when not (`KeptFile`). The copy that was saved most often
   by the keyboard is the one that counts, never the one with the newest date: the app may have changed an old one.

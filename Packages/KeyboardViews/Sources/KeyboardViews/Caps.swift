@@ -36,6 +36,15 @@ struct Cap: Hashable {
         var print: Print
         var color: Tint
         var alpha: Double
+        var isSmall = false
+    }
+
+    /// The small number, which is the same beside a small and a large letter.
+    fileprivate var smallLegend: Legend? {
+        guard print.small != nil else { return nil }
+        var alone = print
+        (alone.content, alone.letterSize, alone.corner) = (.none, 0, nil)
+        return Legend(print: alone, color: colors.legend, alpha: Print.smallAlpha, isSmall: true)
     }
 }
 
@@ -56,10 +65,19 @@ struct Caps {
 
     /// The print, and where it is on the key.
     mutating func print(of cap: Cap) -> (picture: CGImage, frame: CGRect)? {
-        let legend = cap.legend
-        guard !legend.print.isEmpty, let picture = prints[legend] ?? draw(legend) else { return nil }
+        cap.print.isEmpty ? nil : picture(cap.legend, at: cap.print.place(on: cap.face.size), on: cap)
+    }
+
+    /// The small number, and where it is.
+    mutating func small(of cap: Cap) -> (picture: CGImage, frame: CGRect)? {
+        guard let legend = cap.smallLegend, let small = cap.print.small else { return nil }
+        return picture(legend, at: small.at, on: cap)
+    }
+
+    private mutating func picture(_ legend: Cap.Legend, at: CGPoint, on cap: Cap) -> (picture: CGImage, frame: CGRect)? {
+        guard let picture = prints[legend] ?? draw(legend) else { return nil }
         prints[legend] = picture
-        let (face, at) = (cap.face, cap.print.place(on: cap.face.size))
+        let face = cap.face
         let size = CGSize(width: Double(picture.width) / scale, height: Double(picture.height) / scale)
         // On whole dots, or the letters would be soft.
         func whole(_ value: Double) -> Double { (value * scale).rounded() / scale }
@@ -71,7 +89,7 @@ struct Caps {
 
     /// Keeps only these. The letters stay in both sizes, so shift never waits for them.
     mutating func keep(_ wanted: Set<Cap>) {
-        let (keys, legends) = (Set(wanted.map(\.blank)), Set(wanted.map(\.legend)))
+        let (keys, legends) = (Set(wanted.map(\.blank)), Set(wanted.map(\.legend) + wanted.compactMap(\.smallLegend)))
         blanks = blanks.filter { keys.contains($0.key) }
         prints = prints.filter { legends.contains($0.key) }
     }
@@ -79,7 +97,8 @@ struct Caps {
     func has(_ cap: Cap) -> Bool { blanks[cap.blank] != nil && (cap.print.isEmpty || prints[cap.legend] != nil) }
 
     private func draw(_ legend: Cap.Legend) -> CGImage? {
-        guard let image = legend.print.image(legend.color.ui.withAlphaComponent(legend.alpha)) else { return nil }
+        let color = legend.color.ui.withAlphaComponent(legend.alpha)
+        guard let image = legend.isSmall ? legend.print.smallImage(color) : legend.print.image(color) else { return nil }
         let format = UIGraphicsImageRendererFormat()
         (format.scale, format.opaque, format.preferredRange) = (scale, false, .standard)
         return UIGraphicsImageRenderer(size: image.size, format: format).image { _ in image.draw(at: .zero) }.cgImage
@@ -184,7 +203,7 @@ struct Caps {
 
     /// The soft shadow all keys throw on what is under them. It has no edge of its own, so the keyboard has none either. It goes on
     /// a little under each key, or a key held down, which is smaller, would have a light rim.
-    static func shadow(of frames: [CGRect], size: CGSize, radius: Double, isDark: Bool) -> CGImage? {
+    static func shadow(of frames: [CGRect], on plate: CGRect, size: CGSize, metrics: Metrics, isDark: Bool) -> CGImage? {
         let format = UIGraphicsImageRendererFormat()
         // Soft things need few dots.
         format.scale = 2
@@ -193,17 +212,18 @@ struct Caps {
         return UIGraphicsImageRenderer(size: size, format: format).image { context in
             let context = context.cgContext
             // Light keys have an edge of their own, and need only a breath of shadow.
-            if let plate = plate(under: frames, in: size) {
+            if !frames.isEmpty {
                 // Lighter than the board under white keys, nearly black under dark ones, where the light in the gaps shows best.
                 (isDark ? UIColor(red: 0x09 / 255, green: 0x08 / 255, blue: 0x0B / 255, alpha: 1)
                     : UIColor(red: 0xE7 / 255, green: 0xE9 / 255, blue: 0xED / 255, alpha: 1)).setFill()
-                UIBezierPath(roundedRect: plate, cornerRadius: radius + plateCorner).fill()
+                UIBezierPath(roundedRect: plate, cornerRadius: metrics.cornerRadius + plateCorner).fill()
             }
             let color = isDark ? UIColor(white: 0, alpha: 0.6) : UIColor(red: 0.36, green: 0.39, blue: 0.47, alpha: 0.12)
             // Nothing under the keys themselves: see-through ones would turn darker.
             let around = UIBezierPath(rect: CGRect(origin: .zero, size: size))
             let shapes = UIBezierPath()
             for frame in frames {
+                let radius = metrics.cornerRadius(of: frame.height)
                 around.append(UIBezierPath(roundedRect: frame.insetBy(dx: LightPlayer.sinking, dy: LightPlayer.sinking), cornerRadius: radius))
                 // The keys themselves are drawn out of sight, so that only their shadow is here.
                 shapes.append(UIBezierPath(roundedRect: frame.offsetBy(dx: size.width + 50, dy: 0), cornerRadius: radius))

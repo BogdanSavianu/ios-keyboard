@@ -220,8 +220,10 @@ public struct KeyGrid: Sendable {
             height: frame.height + metrics.rowGap)
     }
 
+    /// Where letters are written. Ours: without the lower rows above them, or what a slip costs would depend on whether they are shown.
     var bounds: Rect {
-        let cells = rows.joined().map { cell(of: $0.frame) }
+        let usual = rows.filter { ($0.first?.frame.height ?? 0) >= metrics.keyHeight - 0.5 }
+        let cells = (usual.isEmpty ? rows : usual).joined().map { cell(of: $0.frame) }
         guard let first = cells.first else { return Rect(x: 0, y: 0, width: 1, height: 1) }
         let minX = cells.map(\.x).min() ?? first.x
         let minY = cells.map(\.y).min() ?? first.y

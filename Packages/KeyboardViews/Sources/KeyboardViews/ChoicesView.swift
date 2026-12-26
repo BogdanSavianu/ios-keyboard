@@ -2,10 +2,12 @@ import KeyboardCore
 import KeyboardModel
 import UIKit
 
-/// The letters a held key offers.
+/// What a held key offers: letters, its number, and first its hotkey.
 final class ChoicesView {
     let layer = CALayer()
     private var texts: [CATextLayer] = []
+    /// The sign of a tool.
+    private let sign = CALayer()
     private let marker = CALayer()
 
     init() {
@@ -16,6 +18,9 @@ final class ChoicesView {
         layer.shadowRadius = 8
         layer.shadowOffset = CGSize(width: 0, height: 3)
         layer.addSublayer(marker)
+        sign.contentsGravity = .center
+        sign.zPosition = 1
+        layer.addSublayer(sign)
         layer.isHidden = true
     }
 
@@ -38,20 +43,23 @@ final class ChoicesView {
             layer.addSublayer(text)
         }
         let accent = theme.keys["space"] ?? KeyColors(cap: theme.letters.legend, legend: theme.letters.cap)
+        sign.isHidden = true
         for (place, text) in texts.enumerated() {
             text.isHidden = place >= choices.options.count
             guard !text.isHidden else { continue }
             let frame = frames[place].offsetBy(dx: -whole.minX, dy: -whole.minY)
             let isPicked = place == choices.selected
-            let option = choices.options[place]
-            let font = Print.font(option.count > 1 ? metrics.labelSize : metrics.letterSize)
-            text.contentsScale = scale
-            text.font = font
-            text.fontSize = font.pointSize
-            text.string = option
-            text.foregroundColor = (isPicked ? accent.legend : theme.sides.legend).cg
-            text.frame = CGRect(
-                x: frame.minX, y: frame.midY - font.lineHeight / 2, width: frame.width, height: font.lineHeight)
+            let ink = isPicked ? accent.legend : theme.sides.legend
+            switch choices.options[place] {
+            case .letter(let letter): write(letter, letter.count > 1 ? metrics.labelSize : metrics.letterSize, ink, in: frame, on: text, scale)
+            case .phrase(let phrase): write(phrase, metrics.labelSize - 1, ink, in: frame.insetBy(dx: 8, dy: 0), on: text, scale)
+            case .tool(let tool):
+                text.isHidden = true
+                sign.isHidden = false
+                sign.frame = frame
+                sign.contentsScale = scale
+                sign.contents = Self.sign(tool, metrics.labelSize + 3, ink)
+            }
             if isPicked {
                 marker.frame = frame
                 marker.cornerRadius = metrics.cornerRadius
@@ -59,5 +67,24 @@ final class ChoicesView {
             }
         }
         layer.isHidden = false
+    }
+
+    private func write(_ string: String, _ size: Double, _ ink: Tint, in frame: CGRect, on text: CATextLayer, _ scale: Double) {
+        let font = Print.font(size)
+        text.contentsScale = scale
+        text.font = font
+        text.fontSize = font.pointSize
+        text.truncationMode = .end
+        // Its first line says enough.
+        text.string = string.split(whereSeparator: \.isNewline).first.map(String.init) ?? string
+        text.foregroundColor = ink.cg
+        text.frame = CGRect(x: frame.minX, y: frame.midY - font.lineHeight / 2, width: frame.width, height: font.lineHeight)
+    }
+
+    private static func sign(_ tool: KeyTool, _ size: Double, _ ink: Tint) -> CGImage? {
+        guard let symbol = UIImage(systemName: tool.symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: size, weight: .medium))
+        else { return nil }
+        let image = symbol.withTintColor(ink.ui, renderingMode: .alwaysOriginal)
+        return UIGraphicsImageRenderer(size: image.size).image { _ in image.draw(at: .zero) }.cgImage
     }
 }

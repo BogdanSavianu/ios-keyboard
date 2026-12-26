@@ -6,7 +6,7 @@ import UIKit
 /// Joins the keyboard to the app it is in. Everything it does is in `Board` and `KeyboardView`.
 ///
 /// There is no networking code in this extension. It keeps the emoji picked last, the words it learns and where taps land, and the
-/// correction log when that is on.
+/// correction log and the clipboard's history when those are on.
 final class KeyboardViewController: UIInputViewController {
     private lazy var document = ProxyDocument { [weak self] in self?.textDocumentProxy }
     private lazy var keyboard = KeyboardView(document: document, settings: Shared.settings.read() ?? Settings())
@@ -15,11 +15,13 @@ final class KeyboardViewController: UIInputViewController {
     private var isShown = false
     private let learning = Learning.shared
     private let health = HealthKeeper.shared
+    private let clipboard = ClipboardKeeper()
     /// How much was typed when it was last saved.
     private var saved = TypingTally()
     /// Whether the last field we were told of was private.
     private var wasPrivate = false
     private var saving: Timer?
+    private var hasSplits = false
     /// A keyboard was here before in this process.
     private static var hasBegun = false
     #if DEBUG || MEASURE
@@ -51,6 +53,10 @@ final class KeyboardViewController: UIInputViewController {
         keyboard.clicks = { [weak self] in
             if self?.keyboard.board.settings.sound == true { UIDevice.current.playInputClick() }
         }
+        keyboard.board.asks = { [weak self] in self?.answer($0) }
+        clipboard.changed = { [weak self] in self?.keyboard.clips = $0 }
+        keyboard.pinClip = { [weak self] in self?.clipboard.setPinned(!$0.pinned, $0) }
+        keyboard.deleteClip = { [weak self] in self?.clipboard.remove($0) }
         #if DEBUG || MEASURE
             keyboard.measured = { [weak self, speed] in if speed.note($0), let self { speed.say(keyboard.lightReport) } }
             keyboard.openedEmoji = { [speed] in speed.say("emoji opened in", $0) }
@@ -102,6 +108,7 @@ final class KeyboardViewController: UIInputViewController {
         startHaptics()
         wasPrivate = false
         sync()
+        watchClipboard()
         if keyboard.board.engine.corrector != nil { learning.ready {} }
         // iOS can end a keyboard at any time without a word: not much may be lost.
         saving = Timer.scheduledTimer(withTimeInterval: 20, repeats: true) { [weak self] _ in
@@ -114,6 +121,32 @@ final class KeyboardViewController: UIInputViewController {
         super.viewDidAppear(animated)
         health.note(.shown)
         health.opened(showsGlobe: keyboard.showsGlobe)
+    }
+
+    /// What a key asks for that only the phone can do.
+    private func answer(_ tool: KeyTool) {
+        switch tool {
+        case .close: dismissKeyboard()
+        // Without Full Access there is no clipboard, and nothing happens.
+        case .paste:
+            // The clipboard's panel says that it needs Full Access.
+            guard hasFullAccess else { return keyboard.board.open(.clipboard) }
+            // iOS may ask first. If anything was typed meanwhile, or in another field, it would land in the wrong place.
+            let before = keyboard.board.engine.text.before
+            ClipboardKeeper.read { [weak self] in
+                guard case .text(let text, _) = $0, let self, isShown, keyboard.board.engine.text.before == before else { return }
+                keyboard.board.write(text)
+            }
+        case .clipboard: clipboard.open()
+        default: break
+        }
+    }
+
+    private func watchClipboard() {
+        clipboard.begin(keyboard.board.settings.clipboard, hasAccess: hasFullAccess) { [weak self] in
+            guard let self, isShown else { return true }
+            return keyboard.board.engine.traits.isPrivate
+        }
     }
 
     /// In a keyboard iOS plays haptics only with Full Access.
@@ -166,14 +199,16 @@ final class KeyboardViewController: UIInputViewController {
         health.drew(
             light.pictures, late: light.late, quick: light.quick, quickTime: light.quickTime, passed: light.passed)
         keyboard.leave()
+        clipboard.end()
         isShown = false
         saving?.invalidate()
         saving = nil
         save(last: true)
         health.left()
-        guard memory.emoji != keyboard.board.emojiHistory else { return }
+        let before = memory
         memory.emoji = keyboard.board.emojiHistory
-        Own.memory.write(memory)
+        memory.keep(keyboard.board.splits, under: keyboard.board.settings)
+        if memory != before { Own.memory.write(memory) }
     }
 
     override func textDidChange(_ textInput: (any UITextInput)?) { sync() }
@@ -196,8 +231,14 @@ final class KeyboardViewController: UIInputViewController {
 
     private func readSettings() {
         guard isShown, let settings = Shared.settings.read() else { return }
-        let feel = (keyboard.board.settings.feel, keyboard.board.settings.feelStrength)
+        let before = keyboard.board.settings
+        let feel = (before.feel, before.feelStrength)
         keyboard.board.settings = settings
+        if before.split != settings.split || !hasSplits {
+            keyboard.board.splits = memory.splits(under: settings)
+            hasSplits = true
+        }
+        if before.clipboard != settings.clipboard, saving != nil { watchClipboard() }
         if feel != (settings.feel, settings.feelStrength) { startHaptics() }
         learning.obey(settings)
         if memory.forgetsLog(settings) {

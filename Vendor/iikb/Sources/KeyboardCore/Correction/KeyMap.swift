@@ -10,7 +10,8 @@ public struct KeyMap: Sendable {
     }
 
     /// `next` is how likely each key is next, by its label.
-    init(grid: KeyGrid, touches: TouchModel.Layout, next: [String: Double]?) {
+    /// - Parameter digit: how likely each digit is, where words are expected.
+    init(grid: KeyGrid, touches: TouchModel.Layout, next: [String: Double]?, digit: Double = 1) {
         signature = grid.signature
         var keys: [String: Entry] = [:]
         for row in grid.rows {
@@ -18,11 +19,16 @@ public struct KeyMap: Sendable {
                 guard let label = item.key.label, keys[label] == nil else { continue }
                 keys[label] = Entry(
                     posterior: touches.posterior(label),
-                    logOdds: next?[label.lowercased()].map(Math.log) ?? 0)
+                    logOdds: next.flatMap { ($0[label.lowercased()] ?? (Self.isDigit(label) ? digit : nil)).map(Math.log) } ?? 0)
             }
         }
         self.keys = keys
     }
+
+    /// Ours: how likely each digit is to come next after a space, and inside a word, in the row above the letters. Counted as sure, as
+    /// every key without odds is, the digits took the taps that land high on the top letters, and one word in five came out wrong.
+    nonisolated(unsafe) public static var digitOdds = (first: 0.0005, inside: 0.00001)
+    private static func isDigit(_ label: String) -> Bool { label.count == 1 && label.first?.isNumber == true }
 
     /// The borders as they rest, wherever nothing is known of the next letter.
     public init(_ touches: TouchModel, on grid: KeyGrid) { self.init(grid: grid, touches: touches.layout(grid), next: nil) }
@@ -57,6 +63,7 @@ extension Corrector {
         let next = prefix.flatMap { prefix in
             lexicon.map { letters($0).keyOdds(languageModel($0).next(after: prefix.lowercased())) }
         }
-        return KeyMap(grid: grid, touches: memory.touches.layout(grid), next: next)
+        let digit = prefix?.isEmpty == true ? KeyMap.digitOdds.first : KeyMap.digitOdds.inside
+        return KeyMap(grid: grid, touches: memory.touches.layout(grid), next: next, digit: digit)
     }
 }

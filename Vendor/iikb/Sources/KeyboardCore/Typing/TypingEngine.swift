@@ -24,6 +24,8 @@ public struct TypingEngine {
     public var defersSuggestions = false
     /// Ours: delete right after a correction brings back what was typed, instead of offering it.
     public var undoesWithDelete = false
+    /// Ours: what comes before a number's fraction, whatever the languages are.
+    public var ownDecimalMark: Character?
     /// Ours: with Auto-Correction off, no letter near the space bar is read as a space either.
     public var correctsOnlyWhenAsked = false
     /// Ours: the time in seconds. With it, nothing is replaced while the app shows another text than we think.
@@ -148,7 +150,7 @@ public struct TypingEngine {
             layer = target
             suggestionsChanged()
             return
-        case .nextKeyboard, .globeSpacer, .dictate, .dismiss, .emoji:
+        case .nextKeyboard, .globeSpacer, .dictate, .dismiss, .emoji, .tool:
             return
         case .undo:
             guard panel == nil, canUndo else { return }
@@ -406,7 +408,7 @@ public struct TypingEngine {
             tally.emoji += 1
             insertWhole(emoji, in: document)
         case .paste(let text):
-            insertWhole(text, in: document)
+            paste(text, in: document)
         case .rewrite(let rewrite):
             self.rewrite(rewrite, in: document)
         case .dictated(let heard, let plain, let rawID):
@@ -526,6 +528,20 @@ public struct TypingEngine {
         history.close()
         write(string(text), in: document)
         history.close()
+        refreshShift()
+        suggestionsChanged()
+    }
+
+    /// Ours: what is pasted neither ends the word before it, which could correct it, nor is corrected itself.
+    mutating func paste(_ string: String, in document: some TextDocument) {
+        attach(document)
+        makeSure(of: document)
+        (lastSpace, pending, stray, revert) = (nil, nil, nil, nil)
+        typing = WordTaps()
+        history.close()
+        write(string, in: document)
+        history.close()
+        typing.isPasted = !Words.current(in: text.before).isEmpty
         refreshShift()
         suggestionsChanged()
     }

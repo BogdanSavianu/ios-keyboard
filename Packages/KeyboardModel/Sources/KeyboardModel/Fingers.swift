@@ -26,6 +26,9 @@ public final class Fingers {
         public var shiftTap = 0.2
         /// How far a finger moves, in keys, before it means another key than the one it landed on.
         public var slide = 0.65
+        /// How far down a top letter is pulled, in its height, before it gives its number, and how far back before it doesn't.
+        public var pull = 0.5
+        public var pullBack = 0.35
         /// How far a finger moves the cursor one place.
         public var cursorStep = 9.0
 
@@ -41,15 +44,19 @@ public final class Fingers {
         case choices(Choices?)
         case cursor(Bool)
         case deleted
+        /// A tool that is held did its work once more.
+        case repeated
     }
 
     public typealias ID = Int
 
     /// Which key a touch means. The engine's answer moves the borders with what it learned.
     public var resolve: (Double, Double) -> (row: Int, key: Int)? = { _, _ in nil }
-    /// What a held key offers, as it will be typed.
-    public var offer: (Key) -> [String] = { $0.alternates }
+    /// What a held key offers, as it will be typed. Nothing, and holding it does nothing.
+    public var offer: (Key) -> [Held] = { $0.alternates.map(Held.letter) }
     public var send: (KeyboardEvent) -> Void = { _ in }
+    /// Something else than a letter was picked from under a held key.
+    public var act: (Held) -> Void = { _ in }
     public var deleteWord: () -> Void = {}
     public var feedback: (Feedback) -> Void = { _ in }
     public var timing = Timing()
@@ -60,6 +67,8 @@ public final class Fingers {
     private enum State: Equatable {
         case down
         case choosing(Choices)
+        /// A top letter that was pulled down, for the number on it.
+        case pulled(Choices)
         case cursor(sent: Int, from: Double, moved: Bool)
         /// Typed or given up already; its lifting means nothing.
         case done
@@ -111,7 +120,10 @@ public final class Fingers {
     public func dropLetters(before time: Double) {
         for finger in fingers where finger.held == nil && finger.time < time && Self.isLetter(finger.key) {
             guard end(finger.id) != nil else { continue }
-            if case .choosing = finger.state { feedback(.choices(nil)) }
+            switch finger.state {
+            case .choosing, .pulled: feedback(.choices(nil))
+            default: break
+            }
         }
     }
 
@@ -121,6 +133,11 @@ public final class Fingers {
             finish(finger.id)
         }
     }
+
+    /// When the last letter that was typed came down.
+    private var lastTyped = -Double.infinity
+    /// Whether somebody is in the middle of typing.
+    var typedLately: Bool { now - lastTyped < 1 }
 
     private static func isLetter(_ key: Key) -> Bool {
         if case .character(let value) = key.action { value.allSatisfy(\.isLetter) } else { false }
@@ -149,7 +166,9 @@ public final class Fingers {
         case .space:
             finger.due = time + timing.cursorHold
         case .character:
-            if !key.alternates.isEmpty { finger.due = time + timing.hold }
+            if !offer(key).isEmpty { finger.due = time + timing.hold }
+        case .tool:
+            if KeyTool(key)?.repeats == true { finger.due = time + timing.repeatDelay }
         default: break
         }
         if key.action != .shift { lastShift = -.infinity }
@@ -174,9 +193,26 @@ public final class Fingers {
             fingers[i].state = .cursor(sent: steps, from: from, moved: true)
             fingers[i].due = nil
             send(.cursor(offset: steps - sent))
+        case .pulled:
+            guard fingers[i].at.y - fingers[i].landed.y < timing.pullBack * fingers[i].frame.height else { return }
+            fingers[i].state = .down
+            feedback(.choices(nil))
         case .down:
-            slide(i)
+            if !pull(i) { slide(i) }
         }
+    }
+
+    /// Down from a top letter is the number on it, never the letter below.
+    private func pull(_ i: Int) -> Bool {
+        let finger = fingers[i]
+        guard let number = finger.key.secondary, finger.held == nil, !finger.slid else { return false }
+        let (x, y) = (finger.at.x - finger.landed.x, finger.at.y - finger.landed.y)
+        guard y > timing.pull * finger.frame.height, abs(x) < y else { return false }
+        let choices = Choices([.letter(number)], over: finger.frame, width: grid.width, room: roomAbove, landedAt: finger.landed.x)
+        fingers[i].state = .pulled(choices)
+        fingers[i].due = nil
+        feedback(.choices(choices))
+        return true
     }
 
     /// A finger that goes clearly past its key means the one it is on now. Up to then a rolling thumb stays on its key.
@@ -191,7 +227,7 @@ public final class Fingers {
         fingers[i].slid = true
         fingers[i].key = key
         fingers[i].frame = frame
-        fingers[i].due = key.alternates.isEmpty ? nil : now + timing.hold
+        fingers[i].due = offer(key).isEmpty ? nil : now + timing.hold
         feedback(.moved(row: spot.row, key: spot.key))
     }
 
@@ -220,7 +256,8 @@ public final class Fingers {
         guard finger.key.isInput, finger.held == nil else { return false }
         switch finger.state {
         case .cursor, .done: return false
-        case .choosing: return true
+        case .choosing(let choices): return choices.picked.letter != nil
+        case .pulled: return true
         case .down:
             let isLast = finger.frame.y >= grid.rows.last?.first?.frame.y ?? .infinity
             let goesHome = isLast && finger.at.y < finger.landed.y - 8
@@ -258,9 +295,16 @@ public final class Fingers {
                 feedback(.cursor(true))
             case .character:
                 let finger = fingers[i]
-                let choices = Choices(offer(finger.key), over: finger.frame, width: grid.width, room: roomAbove, landedAt: finger.at.x)
+                let offered = offer(finger.key)
+                guard !offered.isEmpty else { break }
+                let choices = Choices(offered, over: finger.frame, width: grid.width, room: roomAbove, landedAt: finger.at.x)
                 fingers[i].state = .choosing(choices)
                 feedback(.choices(choices))
+            case .tool:
+                fingers[i].repeats += 1
+                fingers[i].due = time + timing.repeatEvery
+                send(.trigger(fingers[i].key))
+                feedback(.repeated)
             default: break
             }
         }
@@ -271,7 +315,10 @@ public final class Fingers {
             guard let i = fingers.firstIndex(where: { $0.id == id }) else { continue }
             if fingers[i].held?.action == .delete { fingers[i].due = nil }
             guard fingers[i].held == nil else { continue }
-            if fingers[i].key.isInput || andReturn && fingers[i].key.action == .return { finish(id) }
+            let key = fingers[i].key
+            // What moves the cursor or takes something back comes before the letter, too.
+            let isOrdered = [.left, .right, .undo, .redo].contains(KeyTool(key))
+            if key.isInput || andReturn && (key.action == .return || isOrdered) { finish(id, hurried: true) }
         }
     }
 
@@ -300,7 +347,9 @@ public final class Fingers {
     }
 
     /// Does what lifting the finger means.
-    private func finish(_ id: ID) {
+    /// - Parameter hurried: it did not lift, another finger landed. Somebody is typing, and a letter held a little long is still that
+    /// letter, whatever holding it would do.
+    private func finish(_ id: ID, hurried: Bool = false) {
         guard let finger = end(id) else { return }
         switch finger.state {
         case .done: break
@@ -310,7 +359,16 @@ public final class Fingers {
             if !moved, now - finger.time < timing.slowSpace { type(finger, as: " ", opened: false) }
         case .choosing(let choices):
             feedback(.choices(nil))
-            type(finger, as: choices.options[choices.selected], opened: true)
+            if let letter = choices.picked.letter {
+                type(finger, as: letter, opened: true)
+            } else if !hurried {
+                act(choices.picked)
+            } else if case .character(let value) = finger.key.action {
+                type(finger, as: value, opened: false)
+            }
+        case .pulled(let choices):
+            feedback(.choices(nil))
+            choices.picked.letter.map { type(finger, as: $0, opened: true) }
         case .down:
             if finger.held != nil, !finger.slid { break }
             if finger.held?.action == .shift { isCapital = true }
@@ -319,6 +377,7 @@ public final class Fingers {
             case .character(let value): type(finger, as: value, opened: false)
             case .space: type(finger, as: " ", opened: false)
             case .shift, .delete, .layer: break
+            case .tool where finger.repeats > 0: break
             default:
                 // Return and the rest act where the finger lifts, so sliding off takes the press back. Rolling does not, even
                 // past the lower edge.
@@ -333,6 +392,7 @@ public final class Fingers {
 
     private func type(_ finger: Finger, as text: String, opened: Bool) {
         if case .layer = finger.held?.action { return send(.slide(text)) }
+        lastTyped = finger.time
         let point = finger.slid ? finger.at : finger.landed
         var key = finger.key
         // The engine reads a tap's letter as what was aimed at. A letter picked from under the key was not aimed: it is
@@ -344,8 +404,11 @@ public final class Fingers {
     /// Ends the finger without what lifting it means.
     private func letGo(_ id: ID) {
         guard let finger = end(id) else { return }
-        if case .choosing = finger.state { feedback(.choices(nil)) }
-        if case .cursor = finger.state { feedback(.cursor(false)) }
+        switch finger.state {
+        case .choosing, .pulled: feedback(.choices(nil))
+        case .cursor: feedback(.cursor(false))
+        case .down, .done: break
+        }
         if let held = finger.held { release(held, of: finger, cutShort: true) }
     }
 }

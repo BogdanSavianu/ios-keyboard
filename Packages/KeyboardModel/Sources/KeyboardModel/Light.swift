@@ -64,7 +64,8 @@ public struct LightField: Sendable {
         let items = grid.rows.flatMap { $0 }
         let letter = items.filter { $0.key.label != nil && $0.key.action != .space }.map(\.frame)
         let width = letter.map(\.width).min() ?? items.map(\.frame.width).min() ?? 1
-        let height = items.first?.frame.height ?? 1
+        // The upper rows may be lower.
+        let height = items.last?.frame.height ?? 1
         let unit = (width + height) / 2 + 7
         keys = items.map {
             LightKey(x: $0.frame.midX / unit, y: $0.frame.midY / unit, half: max($0.frame.width - width, 0) / 2 / unit)

@@ -12,12 +12,13 @@ struct LayoutTests {
             let posture = Posture(width: place.width, isShort: place.isShort)
             for split in [false, true] where !split || place.width > 600 {
                 for space in [Spacing(margin: 0, gaps: 0), Spacing(), Spacing(margin: 2, gaps: 1)] {
-                    let metrics = Metrics(posture, split: split, spacing: space, width: place.width)
                     for layer in KeyboardLayer.allCases {
                         for kind in Self.kinds {
-                            for pad in [nil, Pad.digits, .decimal(mark: ",")] {
-                                let layout = KeyLayouts.layout(KeyLayoutRequest(layer: layer, kind: kind, pad: pad, isSplit: split))
-                                check(KeyGrid(layout, width: place.width, metrics: metrics.grid()), place, metrics, "\(layer) \(kind) \(space)")
+                            for request in Self.requests(KeyLayoutRequest(layer: layer, kind: kind, isSplit: split)) {
+                                let metrics = Metrics(
+                                    posture, split: split, spacing: space, width: place.width, shortRows: request.shortRows)
+                                let grid = KeyGrid(KeyLayouts.layout(request), width: place.width, metrics: metrics.grid())
+                                check(grid, request, place, metrics, "\(layer) \(kind) \(space)")
                             }
                         }
                     }
@@ -26,9 +27,24 @@ struct LayoutTests {
         }
     }
 
-    private func check(_ grid: KeyGrid, _ place: Place, _ metrics: Metrics, _ name: String) {
-        #expect(grid.rows.count == Metrics.rows)
-        for row in grid.rows {
+    /// For digits only, with each of the upper rows, and as a calculator.
+    private static func requests(_ plain: KeyLayoutRequest) -> [KeyLayoutRequest] {
+        func with(_ change: (inout KeyLayoutRequest) -> Void) -> KeyLayoutRequest {
+            var request = plain
+            change(&request)
+            return request
+        }
+        let most = Array(KeyTool.allCases.prefix(KeyTool.most))
+        return [
+            plain, with { $0.pad = .digits }, with { ($0.pad, $0.tools) = (.decimal(mark: ","), most) }, with { $0.tools = most },
+            with { $0.hasNumberRow = true }, with { ($0.tools, $0.hasNumberRow) = ([.close], true) },
+            with { ($0.tools, $0.panel) = (most, .calculator) }, with { ($0.tools, $0.panel) = (most, .clipboard) },
+        ]
+    }
+
+    private func check(_ grid: KeyGrid, _ request: KeyLayoutRequest, _ place: Place, _ metrics: Metrics, _ name: String) {
+        #expect(grid.rows.count == Metrics.rows + request.shortRows)
+        for row in grid.rows where !row.isEmpty {
             for (one, next) in zip(row, row.dropFirst()) {
                 #expect(one.frame.x + one.frame.width <= next.frame.x + 0.01, "\(place) \(name)")
             }

@@ -26,12 +26,12 @@ public final class KeyboardView: UIView {
     private let light = LightPlayer()
     private let choices = ChoicesView()
     let bar = SuggestionBar()
-    private var keys: [(layer: CALayer, print: CALayer, cap: Cap?)] = []
+    private var keys: [(layer: CALayer, print: CALayer, small: CALayer, cap: Cap?)] = []
     private let flash = CALayer()
     private var caps = Caps()
     private var theme = Theme.standard(dark: true, accents: false)
     /// The letters and the numbers lie differently: both shadows are kept.
-    private var shadows: [(frames: [CGRect], isDark: Bool, picture: CGImage?)] = []
+    private var shadows: [(frames: [CGRect], plate: CGRect, isDark: Bool, picture: CGImage?)] = []
     private var height: NSLayoutConstraint!
     private var touches: [UITouch: (id: Int, key: Int?)] = [:]
     private var lastTouch = 0
@@ -45,6 +45,12 @@ public final class KeyboardView: UIView {
     private var elements: (shown: Shown, top: Double, keys: [KeyElement])?
     private var emoji: EmojiPanel?
     private var searchBar: EmojiSearchBar?
+    private var panelBar: PanelBar?
+    private var clipboard: ClipboardPanel?
+    /// What was copied, for the clipboard's panel.
+    public var clips = Clips.isOff { didSet { if clips != oldValue, board.panel == .clipboard { render() } } }
+    public var pinClip: (ClipboardHistory.Item) -> Void = { _ in }
+    public var deleteClip: (ClipboardHistory.Item) -> Void = { _ in }
     private var kept: (shown: Shown, theme: Theme)?
 
     public init(document: any TextDocument, settings: Settings) {
@@ -93,7 +99,9 @@ public final class KeyboardView: UIView {
         render()
     }
 
-    var barHeight: Double { board.searchesEmoji || allowsBar && pad == nil && board.showsSuggestions ? board.metrics.barHeight : 0 }
+    var barHeight: Double {
+        board.searchesEmoji || board.panel != nil || allowsBar && pad == nil && board.showsSuggestions ? board.metrics.barHeight : 0
+    }
 
     private var isDark: Bool {
         switch board.settings.appearance {
@@ -124,10 +132,11 @@ public final class KeyboardView: UIView {
         keysLayer.frame = CGRect(x: 0, y: barHeight, width: bounds.width, height: metrics.keysHeight)
         let items = grid.rows.flatMap { $0 }
         while keys.count < items.count {
-            let (layer, print) = (CALayer(), CALayer())
+            let (layer, print, small) = (CALayer(), CALayer(), CALayer())
             layer.addSublayer(print)
+            layer.addSublayer(small)
             keysLayer.addSublayer(layer)
-            keys.append((layer, print, nil))
+            keys.append((layer, print, small, nil))
         }
         var prints: [Print] = []
         for (place, key) in keys.enumerated() {
@@ -146,13 +155,18 @@ public final class KeyboardView: UIView {
                 let print = caps.print(of: cap)
                 key.print.contents = print?.picture
                 key.print.frame = print?.frame ?? .zero
+                let small = caps.small(of: cap)
+                key.small.contents = small?.picture
+                key.small.frame = small?.frame ?? .zero
                 keys[place].cap = cap
             }
         }
-        layShadow(under: items.map { CGRect($0.frame) })
+        let plate = plate(under: items.map { CGRect($0.frame) })
+        shadow.frame = keysLayer.frame
+        shadow.contents = shadowPicture(under: items.map { CGRect($0.frame) }, on: plate)
         light.shrinks = !UIAccessibility.isReduceMotionEnabled
         light.use(
-            grid, shown, prints: prints, theme: theme, material: board.settings.material, metrics: metrics,
+            grid, shown, prints: prints, plate: plate, theme: theme, material: board.settings.material, metrics: metrics,
             settings: board.settings.light.played(
                 reduceMotion: UIAccessibility.isReduceMotionEnabled, lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled),
             size: CGSize(width: bounds.width, height: barHeight + metrics.keysHeight), top: barHeight, scale: caps.scale)
@@ -171,14 +185,65 @@ public final class KeyboardView: UIView {
 
     // MARK: Suggestions
 
+    /// Words above the keys lie on what iOS draws, not on our keys: a dark keyboard in a light app needs dark ones.
+    private var reads: Theme { drawsBoard || theme.isDark == panelIsDark ? theme : Theme.standard(dark: panelIsDark, accents: false) }
+
     private func showBar() {
         showSearch()
-        bar.isHidden = barHeight == 0 || board.showsEmoji || board.searchesEmoji
+        showPanel()
+        bar.isHidden = barHeight == 0 || board.showsEmoji || board.searchesEmoji || board.panel != nil
         guard !bar.isHidden else { return }
         bar.frame = CGRect(x: 0, y: 0, width: bounds.width, height: barHeight)
-        // The words lie on what iOS draws, not on our keys: a dark keyboard in a light app needs dark ones.
-        let reads = drawsBoard || theme.isDark == panelIsDark ? theme : Theme.standard(dark: panelIsDark, accents: false)
+        bar.edge = barEdge
         bar.show(board.suggestions, undo: board.undoable, theme: reads, metrics: board.metrics)
+    }
+
+    private var barEdge: Double { board.showsTools ? SuggestionBar.lowEdge : SuggestionBar.highEdge }
+
+    /// The bar and the list of an open panel. The calculator's keys are keys like all others.
+    private func showPanel() {
+        guard let panel = board.panel, !board.showsEmoji else {
+            panelBar?.removeFromSuperview()
+            clipboard?.removeFromSuperview()
+            (panelBar, clipboard) = (nil, nil)
+            return
+        }
+        let bar = panelBar ?? PanelBar()
+        if panelBar == nil {
+            bar.close = { [weak self] in
+                self?.clicks()
+                self?.board.open(nil)
+            }
+            bar.pick = { [weak self] in self?.write($0) }
+            addSubview(bar)
+            panelBar = bar
+        }
+        bar.frame = CGRect(x: 0, y: 0, width: bounds.width, height: barHeight)
+        bar.show(panel, board.calculator, theme: reads, metrics: board.metrics)
+        guard panel == .clipboard else {
+            clipboard?.removeFromSuperview()
+            clipboard = nil
+            return
+        }
+        let list = clipboard ?? ClipboardPanel()
+        if clipboard == nil {
+            list.pick = { [weak self] in self?.write($0) }
+            list.pin = { [weak self] in self?.pinClip($0) }
+            list.delete = { [weak self] in self?.deleteClip($0) }
+            addSubview(list)
+            clipboard = list
+        }
+        // The cards have room above and below, so that they begin and end where keys would.
+        list.frame = clipboardFrame.offsetBy(dx: 0, dy: barHeight).insetBy(dx: 0, dy: -ClipboardPanel.apart)
+        list.show(clips, theme: theme, metrics: board.metrics)
+    }
+
+    private func write(_ text: String) {
+        guard isActive else { return }
+        clicks()
+        haptics?.press(.character(""))
+        board.write(text)
+        schedule()
     }
 
     private func pick(_ choice: SuggestionBar.Choice, at time: Double) {
@@ -236,27 +301,48 @@ public final class KeyboardView: UIView {
         }
     }
 
-    private func layShadow(under frames: [CGRect]) {
-        shadow.frame = keysLayer.frame
-        shadow.contents = shadowPicture(under: frames)
+    /// What the keys stand on. It goes on under the list of what was copied, where there are no keys.
+    private func plate(under frames: [CGRect]) -> CGRect {
+        let room = board.panel == .clipboard ? [clipboardFrame] : []
+        return Caps.plate(under: frames + room, in: keysLayer.bounds.size) ?? .zero
     }
 
-    private func shadowPicture(under frames: [CGRect]) -> CGImage? {
-        if let made = shadows.first(where: { $0.frames == frames && $0.isDark == theme.isDark }) { return made.picture }
-        let picture = Caps.shadow(of: frames, size: shadow.bounds.size, radius: board.metrics.cornerRadius, isDark: theme.isDark)
-        shadows = shadows.suffix(2) + [(frames, theme.isDark, picture)]
+    /// From under the tools to the end of the last row, seen from the first of the keys.
+    private var clipboardFrame: CGRect {
+        let metrics = board.metrics
+        let above = metrics.topInset + (board.showsTools ? metrics.shortHeight + metrics.rowGap : 0)
+        return CGRect(
+            x: metrics.sideInset, y: above, width: bounds.width - 2 * metrics.sideInset,
+            height: metrics.keysHeight - above - metrics.bottomInset)
+    }
+
+    private func shadowPicture(under frames: [CGRect], on plate: CGRect) -> CGImage? {
+        if let made = shadows.first(where: { $0.frames == frames && $0.plate == plate && $0.isDark == theme.isDark }) { return made.picture }
+        let picture = Caps.shadow(of: frames, on: plate, size: shadow.bounds.size, metrics: board.metrics, isDark: theme.isDark)
+        shadows = shadows.suffix(2) + [(frames, plate, theme.isDark, picture)]
         return picture
     }
 
     private func cap(for face: KeyFace, key: Key, frame: Rect, on layer: KeyboardLayer) -> Cap {
         let (material, metrics) = (board.settings.material, board.metrics)
         let (shape, opacity) = (Look.shape(material, metrics), Look.opacity(material))
+        let share = metrics.share(frame.height)
         return Cap(
             size: CGSize(width: frame.width, height: frame.height),
-            print: Print(face, letterSize: metrics.letterSize, labelSize: metrics.labelSize, width: frame.width - 2 * shape.side),
-            isDimmed: face.isDimmed, colors: theme.colors(of: key, on: layer), opacity: opacity,
+            print: Print(
+                face, letterSize: metrics.letterSize * share, labelSize: metrics.labelSize * (1 + share) / 2,
+                top: CGSize(width: frame.width - 2 * shape.side, height: frame.height - shape.top - shape.bottom)),
+            isDimmed: face.isDimmed, colors: colors(of: key, on: layer), opacity: opacity,
             ground: opacity < 1 && !drawsBoard && theme.isDark != panelIsDark ? theme.board : nil, shape: shape,
-            isDark: theme.isDark, radius: metrics.cornerRadius)
+            isDark: theme.isDark, radius: metrics.cornerRadius(of: frame.height))
+    }
+
+    /// The tool whose panel is open, and the equals sign, stand out.
+    private func colors(of key: Key, on layer: KeyboardLayer) -> KeyColors {
+        guard board.openTool.map({ KeyTool(key) == $0 }) ?? false || board.panel != nil && key.action == .character("=") else {
+            return theme.colors(of: key, on: layer)
+        }
+        return theme.keys["return"] ?? KeyColors(cap: theme.letters.legend.mixed(with: theme.letters.cap, 0.08), legend: theme.letters.cap)
     }
 
     /// Prepares the emoji once in the life of the process, off the main thread, so that their key never waits.
@@ -288,10 +374,14 @@ public final class KeyboardView: UIView {
                 }
             }
         }
-        for layer in [KeyboardLayer.letters, .numbers] { _ = shadowPicture(under: board.keys(on: layer).map { CGRect($0.frame) }) }
+        for layer in [KeyboardLayer.letters, .numbers] {
+            let frames = board.keys(on: layer).map { CGRect($0.frame) }
+            if board.panel == nil, !frames.isEmpty { _ = shadowPicture(under: frames, on: plate(under: frames)) }
+        }
         for cap in wanted where !caps.has(cap) {
             _ = caps.blank(of: cap)
             _ = caps.print(of: cap)
+            _ = caps.small(of: cap)
             // A few at a time: a finger may land any moment.
             if CACurrentMediaTime() - start > 0.004 { return trimLater(after: 0.02) }
         }
@@ -323,6 +413,9 @@ public final class KeyboardView: UIView {
         case .deleted:
             clicks()
             haptics?.press(.delete)
+        case .repeated:
+            clicks()
+            haptics?.press(.emoji)
         }
     }
 
@@ -347,7 +440,7 @@ public final class KeyboardView: UIView {
             }
             guard board.settings.light.press == .off || board.settings.light.strength <= 0 else { return }
             flash.frame = layer.frame
-            flash.cornerRadius = board.metrics.cornerRadius
+            flash.cornerRadius = board.metrics.cornerRadius(of: layer.bounds.height)
             flash.backgroundColor = (theme.isDark ? UIColor.white : .black).cgColor
         }
         guard board.settings.light.press == .off || board.settings.light.strength <= 0 else { return }
@@ -382,7 +475,7 @@ public final class KeyboardView: UIView {
         for touch in new.sorted(by: { $0.timestamp < $1.timestamp }) {
             let at = touch.location(in: self)
             // The bar above the keys is not theirs, apart from its lowest part: thumbs land a little high.
-            guard at.y > barHeight - SuggestionBar.edge else { continue }
+            guard at.y > barHeight - barEdge else { continue }
             lastTouch += 1
             touches[touch] = (lastTouch, nil)
             board.fingers.land(lastTouch, x: at.x, y: at.y - barHeight, at: touch.timestamp)
@@ -590,7 +683,6 @@ public final class KeyboardView: UIView {
             searchBar = search
         }
         search.frame = CGRect(x: 0, y: 0, width: bounds.width, height: barHeight)
-        let reads = drawsBoard || theme.isDark == panelIsDark ? theme : Theme.standard(dark: panelIsDark, accents: false)
         search.show(board.emojiQuery, history: board.emojiHistory, theme: reads, metrics: board.metrics)
     }
 
@@ -608,7 +700,7 @@ public final class KeyboardView: UIView {
                 elements = (shown, barHeight, keys)
             }
             let words: [Any] = bar.isHidden ? [] : ([bar.undo] + bar.slots).filter { $0.choice != nil }
-            return words + [searchBar].compactMap(\.self) + (elements?.keys ?? []) + [globeButton].compactMap { $0?.isHidden == false ? $0 : nil }
+            return words + [searchBar, panelBar].compactMap(\.self) + (elements?.keys ?? []) + [clipboard].compactMap(\.self) + [globeButton].compactMap { $0?.isHidden == false ? $0 : nil }
         }
         set {}
     }

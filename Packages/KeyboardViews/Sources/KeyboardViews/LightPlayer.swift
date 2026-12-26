@@ -30,6 +30,7 @@ final class LightPlayer {
         var settings: LightSettings
         var theme: Theme
         var prints: [Print]
+        var plate: CGRect
         var size: CGSize
         var scale: Double
     }
@@ -48,13 +49,14 @@ final class LightPlayer {
 
     isolated deinit { loop.finish() }
 
+    /// - Parameter plate: what the keys stand on, seen from the first of them.
     /// - Parameter top: where the keys begin.
     func use(
-        _ grid: KeyGrid, _ shown: Shown, prints: [Print], theme: Theme, material: Settings.Material, metrics: Metrics,
+        _ grid: KeyGrid, _ shown: Shown, prints: [Print], plate: CGRect, theme: Theme, material: Settings.Material, metrics: Metrics,
         settings: LightSettings, size: CGSize, top: Double, scale: Double
     ) {
         let scale = Self.scale(of: size, on: scale)
-        let made = Made(shown: shown, settings: settings, theme: theme, prints: prints, size: size, scale: scale)
+        let made = Made(shown: shown, settings: settings, theme: theme, prints: prints, plate: plate, size: size, scale: scale)
         guard made != self.made else { return }
         let (sameKeys, sameLight) = (made.shown == self.made?.shown, settings == self.made?.settings)
         self.made = made
@@ -69,21 +71,18 @@ final class LightPlayer {
                 shine: Look.shine(
                     material, isDark: theme.isDark, isColored: theme.isColored(item.key, on: shown.request.layer),
                     isRing: settings.press == .ring),
-                print: print)
-            if print.corner != nil {
-                // Somebody's own word is there for the light, on a colored key too.
-                key.shine.print = 1
-                key.place = print.place(
-                    on: CGSize(width: item.frame.width - 2 * shape.side, height: item.frame.height - shape.top - shape.bottom))
-            }
+                print: print, radius: metrics.cornerRadius(of: item.frame.height))
+            // Somebody's own word is there for the light, on a colored key too.
+            if print.corner != nil { key.shine.print = 1 }
+            key.place = print.place(
+                on: CGSize(width: item.frame.width - 2 * shape.side, height: item.frame.height - shape.top - shape.bottom))
             return key
         }
-        let plate = Caps.plate(under: items.map { CGRect($0.frame) }, in: CGSize(width: size.width, height: size.height - top)) ?? .zero
         loop.use(
             LitKeys(
                 keys: keys, field: LightField(settings, on: grid), size: size, plate: plate.offsetBy(dx: 0, dy: top),
                 plateRadius: metrics.cornerRadius + Caps.plateCorner, shape: shape,
-                radius: metrics.cornerRadius, isDark: theme.isDark), sameKeys: sameKeys)
+                isDark: theme.isDark), sameKeys: sameKeys)
         // A light just chosen is to be seen.
         if !sameLight { keepMoving() }
     }

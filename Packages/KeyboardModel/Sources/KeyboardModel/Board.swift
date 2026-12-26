@@ -45,6 +45,57 @@ public final class Board {
         }
     }
 
+    /// What lies where the letters were.
+    public private(set) var panel: ToolPanel?
+    public private(set) var calculator = Calculator()
+    /// What only the phone can do: paste, close, and what the clipboard needs when it opens.
+    public var asks: (KeyTool) -> Void = { _ in }
+    /// Whether the keys are split now, for each posture somebody changed it in with the key for it.
+    public var splits: [Posture: Bool] = [:] { didSet { if splits != oldValue { layOut() } } }
+
+    public func open(_ panel: ToolPanel?) {
+        guard panel != self.panel else { return }
+        fingers.cancelAll()
+        if panel != nil { endSearch() }
+        showsEmoji = false
+        self.panel = panel
+        if panel == .calculator { calculator = Calculator(mark: calculator.mark) }
+        if panel == .clipboard { asks(.clipboard) }
+        layOut()
+    }
+
+    /// Does what a key of the upper row says, or a letter that was held.
+    public func perform(_ tool: KeyTool) {
+        switch tool {
+        case .calculator: open(panel == .calculator ? nil : .calculator)
+        case .clipboard: open(panel == .clipboard ? nil : .clipboard)
+        case .emoji:
+            open(nil)
+            showsEmoji = true
+        case .undo, .redo:
+            engine.handle(.trigger(Key(tool == .undo ? .undo : .redo)), in: document)
+            changed()
+        case .left, .right:
+            engine.handle(.cursor(offset: tool == .left ? -1 : 1), in: document)
+            changed()
+        case .split:
+            fingers.cancelAll()
+            splits[posture] = !isSplit
+        case .paste, .close: asks(tool)
+        }
+    }
+
+    /// Writes a text as it is: from the clipboard, the calculator, or one of somebody's own.
+    public func write(_ text: String) {
+        guard !text.isEmpty else { return }
+        endSearch()
+        open(nil)
+        engine.handle(.paste(text), in: document)
+        changed()
+    }
+
+    private var isSplit: Bool { place?.pad == nil && (splits[posture] ?? settings.isSplit(posture)) }
+
     /// The keys write what to look for among the emoji, and nothing in the app.
     public var searchesEmoji: Bool { engine.panel == .emoji }
     public var emojiQuery: String { engine.query }
@@ -139,19 +190,68 @@ public final class Board {
         self.settings = settings
         engine = TypingEngine()
         engine.undoesWithDelete = true
+        if let mark = Locale.current.decimalSeparator?.first { use(mark: mark) }
         engine.correctsOnlyWhenAsked = true
         engine.clock = clock
         engine.corrector = corrector
         apply()
         fingers.resolve = { [unowned self] x, y in key(atX: x, y: y) }
-        fingers.offer = { [unowned self] key in
-            let isCapital = engine.layer == .letters && (engine.shift.isUppercase || fingers.holdsShift)
-            return key.alternates.map { isCapital ? Accents.capital($0) : $0 }
-        }
+        fingers.offer = { [unowned self] in offer($0) }
         fingers.send = { [unowned self] in send($0) }
+        fingers.act = { [unowned self] held in
+            switch held {
+            case .tool(let tool): perform(tool)
+            case .phrase(let text): write(text)
+            case .letter: break
+            }
+        }
         fingers.deleteWord = { [unowned self] in
+            // Held down in the calculator, delete must never reach the app.
+            guard panel == nil else { return calculate(.down(Key(.delete), tapCount: 1)) }
             engine.deleteWord(in: self.document)
             layOut()
+        }
+    }
+
+    /// What comes before a number's fraction, where somebody lives.
+    public func use(mark: Character) {
+        engine.ownDecimalMark = mark
+        calculator = Calculator(mark: mark)
+    }
+
+    private func offer(_ key: Key) -> [Held] {
+        guard panel == nil, case .character(let value) = key.action else { return [] }
+        let isLetters = engine.layer == .letters && place?.pad == nil
+        let isCapital = isLetters && (engine.shift.isUppercase || fingers.holdsShift)
+        var letters = key.alternates
+        if isLetters, let number = key.secondary {
+            // Behind the letter itself, so that a slow thumb types what it would have typed quickly.
+            if letters.isEmpty { letters = [value] }
+            letters.insert(number, at: (letters.firstIndex(of: value) ?? 0) + 1)
+        }
+        var held = letters.map { Held.letter(isCapital ? Accents.capital($0) : $0) }
+        guard let hotkey = hotkey(of: key) else { return held }
+        if held.isEmpty { held = [.letter(isCapital ? Accents.capital(value) : value)] }
+        return [hotkey.held] + held
+    }
+
+    /// What holding this key does now, apart from letters.
+    public func hotkey(of key: Key) -> Hotkey? {
+        guard panel == nil, engine.layer == .letters, place?.pad == nil, !searchesEmoji, case .character(let value) = key.action
+        else { return nil }
+        return settings.hotkeys[value].flatMap { $0.isEmpty ? nil : $0 }
+    }
+
+    public func run(_ hotkey: Hotkey) { fingers.act(hotkey.held) }
+
+    /// The row of tools is shown, right above the letters.
+    public var showsTools: Bool { grid.rows.first?.first.map { KeyTool($0.key) != nil } == true }
+    /// The tool whose panel is open.
+    public var openTool: KeyTool? {
+        switch panel {
+        case .calculator: .calculator
+        case .clipboard: .clipboard
+        case nil: nil
         }
     }
 
@@ -169,16 +269,24 @@ public final class Board {
         layOut()
     }
 
-    /// Taps are learned apart for each way of holding the phone.
-    static func signature(_ posture: Posture, split: Bool, _ layer: KeyboardLayer = .letters) -> String {
-        "\(posture.rawValue)\(split ? "-split" : "")-\(layer)"
+    /// Taps are learned apart for each way of holding the phone, and for each arrangement of rows above the letters.
+    static func signature(_ posture: Posture, split: Bool, rows: UpperRows = [], _ layer: KeyboardLayer = .letters) -> String {
+        "\(posture.rawValue)\(split ? "-split" : "")\(rows.name)-\(layer)"
     }
 
     /// The key a touch means. What was learned moves the borders between keys, never past a key's middle: a tap there is
     /// always that key.
     public func key(atX x: Double, y: Double) -> (row: Int, key: Int)? {
-        engine.key(atX: x, y: y, in: grid)
+        guard panel == nil else { return grid.index(atX: x, y: y) }
+        guard showsTools, let frame = grid.rows[0].first?.frame, grid.rows.count > 1, let below = grid.rows[1].first?.frame else { return engine.key(atX: x, y: y, in: grid) }
+        // Thumbs land high on the top letters, and a tool in the middle of a word is nearly always a letter that was missed. It costs
+        // more than a tool tapped twice.
+        let border = frame.y + frame.height * (1 - (fingers.typedLately ? Self.toolEdge.typing : Self.toolEdge.usual))
+        return engine.key(atX: x, y: y > border ? max(y, below.y) : y, in: grid)
     }
+
+    /// How much of a tool's height, from its lower end, belongs to the letters under it: right after a letter, and otherwise.
+    nonisolated(unsafe) static var toolEdge = (typing: 0.25, usual: 0.1)
 
     public func layOut(_ place: Place) {
         guard place.width > 0, place != self.place else { return }
@@ -190,18 +298,23 @@ public final class Board {
     private func layOut() {
         guard let place else { return }
         posture = Posture(width: place.width, isShort: place.isShort)
-        let split = settings.isSplit(posture) && place.pad == nil
-        metrics = Metrics(posture, split: split, spacing: settings.spacing, width: place.width)
+        let split = isSplit && panel == nil
         let request = KeyLayoutRequest(
             layer: engine.layer, kind: searchesEmoji ? .text : engine.traits.kind, pad: place.pad,
-            showsGlobe: place.showsGlobe, isSplit: split)
+            showsGlobe: place.showsGlobe, isSplit: split,
+            tools: settings.tools(in: posture),
+            hasNumberRow: settings.showsNumberRow, hasNumbersOnLetters: settings.showsNumbersOnLetters,
+            panel: place.pad == nil ? panel : nil, mark: calculator.mark)
+        metrics = Metrics(posture, split: split, spacing: settings.spacing, width: place.width, shortRows: request.shortRows)
         let shown = Shown(request: request, metrics: metrics, width: place.width)
         guard shown != self.shown else { return changed() }
         self.shown = shown
-        let signature = Self.signature(posture, split: split, engine.layer)
-        grid = KeyGrid(KeyLayouts.layout(request), width: place.width, metrics: metrics.grid(), signature: signature)
+        let signature = Self.signature(posture, split: split, rows: request.upperRows, engine.layer)
+        grid = KeyGrid(
+            KeyLayouts.layout(request), width: place.width, metrics: metrics.grid(), signature: request.panel == nil ? signature : "")
         fingers.use(grid)
-        engine.use(grid)
+        // A panel's keys are not letters, and teach nothing.
+        if request.panel == nil { engine.use(grid) }
         changed()
     }
 
@@ -209,6 +322,8 @@ public final class Board {
     private var endsCapsLock = false
 
     private func send(_ event: KeyboardEvent) {
+        if case .trigger(let key) = event, let tool = KeyTool(key) { return perform(tool) }
+        if panel != nil { return calculate(event) }
         if case .trigger(let key) = event {
             if key.action == .emoji {
                 if searchesEmoji { searchEmoji(false) } else { showsEmoji = true }
@@ -233,12 +348,26 @@ public final class Board {
         }
     }
 
+    /// What is pressed while a panel is open, which never reaches the app.
+    private func calculate(_ event: KeyboardEvent) {
+        switch event {
+        case .type(let key, _): if case .character(let sign) = key.action { calculator.press(sign) }
+        case .down(let key, _) where key.action == .delete: calculator.delete()
+        case .down(let key, _) where key.action == .layer(.letters): return open(nil)
+        default: return
+        }
+        changed()
+    }
+
     /// The field the keyboard is in, and its text. Called whenever the app reports a change, ours or its own.
     public func sync(_ traits: InputTraits) {
         let (layer, kind) = (engine.layer, engine.traits.kind)
         if traits.isPrivate, beforePrivate == nil { beforePrivate = engine.tally }
         // The keys must never write a search while another field waits for them.
-        if engine.traits != traits { endSearch() }
+        if engine.traits != traits {
+            endSearch()
+            if panel != nil { open(nil) }
+        }
         engine.update(traits)
         if !traits.isPrivate, let before = beforePrivate {
             counted = counted + (engine.tally - before)
@@ -275,7 +404,7 @@ public final class Board {
     public func keys(on layer: KeyboardLayer) -> [(key: Key, frame: Rect)] {
         guard var shown else { return [] }
         if shown.request.layer == layer { return Array(grid.rows.joined()) }
-        guard shown.request.pad == nil else { return [] }
+        guard shown.request.pad == nil, shown.request.panel == nil else { return [] }
         shown.request.layer = layer
         return Array(KeyGrid(KeyLayouts.layout(shown.request), width: shown.width, metrics: metrics.grid(), signature: "").rows.joined())
     }
@@ -291,6 +420,11 @@ public final class Board {
                 // It only closes the search.
                 returnKind: searchesEmoji ? .default : traits.returnKind,
                 returnEnabled: searchesEmoji || !traits.returnRequiresText || hasText))
+        if let tool = KeyTool(key) {
+            face.content = .symbol(tool.symbol)
+            face.isDimmed = tool == .undo && !engine.canUndo || tool == .redo && !engine.canRedo
+        }
+        if key.action == .character("( )") { face.content = .text("( )") }
         let text = settings.spaceText.trimmingCharacters(in: .whitespaces)
         if key.action == .space, !text.isEmpty { face.corner = text }
         return face
@@ -301,6 +435,7 @@ public final class Board {
         fingers.cancelAll()
         endSearch()
         showsEmoji = false
+        open(nil)
         engine.endSession()
     }
 }

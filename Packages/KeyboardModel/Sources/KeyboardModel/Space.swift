@@ -64,8 +64,21 @@ public struct Metrics: Hashable, Sendable {
         var corner, letter, label: Double
     }
 
+    /// How round a key of this height is: a lower one less, or it would be a pill.
+    public func cornerRadius(of height: Double) -> Double { cornerRadius * share(height) }
+    /// How large the print is on a key of this height, beside that of the others.
+    public func share(_ height: Double) -> Double { min(height / keyHeight, 1) }
+
+    /// How high the keys of a lower row are: the tools and the numbers.
+    public private(set) var shortHeight: Double
+    /// How much the lower rows take above the four usual ones.
+    public private(set) var shortRowsHeight: Double
+
     /// - Parameter width: on a narrow phone, the widest margin leaves room for the keys.
-    public init(_ posture: Posture, split: Bool, spacing: Spacing = Spacing(), width: Double = .infinity) {
+    /// - Parameter shortRows: how many lower rows there are above the usual ones.
+    public init(
+        _ posture: Posture, split: Bool, spacing: Spacing = Spacing(), width: Double = .infinity, shortRows: Int = 0
+    ) {
         // iOS leaves a margin of its own beside our view: 7 points on the folded Duo, much more on the open one turned.
         let sizes =
             switch posture {
@@ -85,10 +98,12 @@ public struct Metrics: Hashable, Sendable {
             at(spacing.gaps, in: Spacing.allGaps, usual: Spacing.usualGaps, size)
         }
         barHeight = sizes.bar
-        keysHeight = 2 * sizes.edge + Double(Self.rows) * sizes.row
+        shortRowsHeight = Double(shortRows) * (sizes.row * 0.8).rounded()
+        keysHeight = 2 * sizes.edge + Double(Self.rows) * sizes.row + shortRowsHeight
         keyGap = gap(sizes.keyGap)
         rowGap = gap(sizes.rowGap)
         keyHeight = sizes.row - rowGap
+        shortHeight = (sizes.row * 0.8).rounded() - rowGap
         sideInset = min(at(spacing.margin, in: Spacing.margins, usual: Spacing.usualMargin, sizes.side), width * 0.06)
         topInset = sizes.edge + rowGap / 2
         bottomInset = topInset
@@ -105,6 +120,6 @@ public struct Metrics: Hashable, Sendable {
     func grid(rowShare: Double = 0) -> GridMetrics {
         GridMetrics(
             columns: columns, sideInset: sideInset, keyGap: keyGap, rowGap: rowGap, keyHeight: keyHeight + rowShare,
-            numberRowHeight: keyHeight, topInset: topInset)
+            numberRowHeight: shortHeight, topInset: topInset)
     }
 }

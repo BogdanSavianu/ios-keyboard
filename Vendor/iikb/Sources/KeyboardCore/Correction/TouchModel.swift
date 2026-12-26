@@ -63,7 +63,8 @@ public struct TouchModel: Codable, Hashable, Sendable {
     /// falls back to the nearest key and the decoder reads nothing.
     public func finite() -> TouchModel {
         var model = self
-        model.layouts = layouts.mapValues { $0.filter { $0.value.isFinite } }.filter { !$0.value.isEmpty }
+        // Ours: one that was forgotten stays there, empty.
+        model.layouts = layouts.mapValues { $0.filter { $0.value.isFinite } }.filter { !$0.value.isEmpty || layouts[$0.key]?.isEmpty == true }
         model.recent = recent.mapValues { $0.mapValues { $0.filter { $0.x.isFinite && $0.y.isFinite } } }
         return model
     }
@@ -81,9 +82,28 @@ public struct TouchModel: Codable, Hashable, Sendable {
         }
     }
 
-    /// Ours: everything learned on one layout goes.
+    /// Ours: everything learned on one layout goes. It begins anew, not with what another arrangement of rows learned.
     public mutating func forget(_ signature: String) {
-        (layouts[signature], recent[signature], hits[signature]) = (nil, nil, nil)
+        (layouts[signature], recent[signature], hits[signature]) = ([:], nil, nil)
+    }
+
+    /// Ours: the same letters with other rows above them are tapped another way, and each arrangement learns alone (`folded+numbers-letters`).
+    /// One that is new begins with what the most used other one learned.
+    private func keys(_ signature: String) -> [String: KeyTouches] {
+        if let own = layouts[signature] { return own }
+        guard !signature.isEmpty else { return [:] }
+        let letters = Self.withoutRows(signature)
+        let others = layouts.filter { Self.withoutRows($0.key) == letters }
+        func taps(_ keys: [String: KeyTouches]) -> Double { keys.values.reduce(0) { $0 + $1.count } }
+        // By name where they are equal, so that it is always the same one.
+        return (others.max { (taps($0.value), $1.key) < (taps($1.value), $0.key) }?.value ?? [:]).mapValues { $0.hint(Self.fromOthers) }
+    }
+
+    /// How many taps of its own weigh as much as what another arrangement knows of a key.
+    static let fromOthers = 10.0
+
+    private static func withoutRows(_ signature: String) -> String {
+        signature.split(separator: "-", omittingEmptySubsequences: false).map { String($0.prefix { $0 != "+" }) }.joined(separator: "-")
     }
 
     public func taps(for label: String, on grid: KeyGrid) -> Int {
@@ -107,12 +127,12 @@ public struct TouchModel: Codable, Hashable, Sendable {
 
     /// The layouts you've typed on, most taps first.
     public var signatures: [(signature: String, taps: Int)] {
-        layouts.map { ($0.key, Int($0.value.values.reduce(0) { $0 + $1.count })) }.sorted { $0.taps > $1.taps }
+        layouts.filter { !$0.value.isEmpty }.map { ($0.key, Int($0.value.values.reduce(0) { $0 + $1.count })) }.sorted { $0.taps > $1.taps }
     }
 
     /// The model for one keyboard layout, with the shared spreads worked out once.
     public func layout(_ grid: KeyGrid) -> Layout {
-        Layout(grid: grid, keys: layouts[grid.signature] ?? [:])
+        Layout(grid: grid, keys: keys(grid.signature))
     }
 
     public func logLikelihood(x: Double, y: Double, for label: String, on grid: KeyGrid) -> Double? {
@@ -246,6 +266,15 @@ struct KeyTouches: Codable, Hashable, Sendable {
         all.add(u, v)
     }
 
+    /// Ours: the same aim, but as sure of it as after this many taps.
+    func hint(_ most: Double) -> KeyTouches {
+        var hint = self
+        hint.all = all.fewer(most)
+        // The drifts begin where all its taps center, as for a key saved before there were any.
+        (hint.lately, hint.now) = (Drift(hint.all, memory: TouchModel.lately), Drift(hint.all, memory: TouchModel.now))
+        return hint
+    }
+
     /// Reweighs each memory by how well it predicted this tap, keeping a share for each so any can take over, then
     /// learns the tap.
     mutating func add(_ u: Double, _ v: Double, spread: Spread) {
@@ -307,6 +336,15 @@ struct Touches: Codable, Hashable, Sendable {
     private(set) var count = 0.0
     private(set) var meanX = 0.0, meanY = 0.0
     private(set) var scatterXX = 0.0, scatterXY = 0.0, scatterYY = 0.0
+
+    func fewer(_ most: Double) -> Touches {
+        guard count > most else { return self }
+        var fewer = self
+        let share = most / count
+        fewer.count = most
+        (fewer.scatterXX, fewer.scatterXY, fewer.scatterYY) = (scatterXX * share, scatterXY * share, scatterYY * share)
+        return fewer
+    }
 
     mutating func add(_ x: Double, _ y: Double) {
         count += 1

@@ -51,6 +51,8 @@ extension TypingEngine {
 
     /// What the languages typed put before a number's fraction, unless they differ (`Calculation`).
     private var decimalMark: Character? {
+        // Ours: somebody who types two languages writes numbers one way, the region's.
+        if let ownDecimalMark { return ownDecimalMark }
         let marks = Set(settings.languages.map(\.decimalMark))
         return marks.count == 1 ? marks.first : nil
     }

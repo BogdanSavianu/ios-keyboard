@@ -163,7 +163,7 @@ final class EmojiSearchBar: UIView, UICollectionViewDataSource, UICollectionView
 
     /// Thumbs land a little high: the lower edge belongs to the keys.
     override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
-        bounds.contains(point) && point.y <= bounds.height - SuggestionBar.edge
+        bounds.contains(point) && point.y <= bounds.height - SuggestionBar.highEdge
     }
 
     func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int { found.count }

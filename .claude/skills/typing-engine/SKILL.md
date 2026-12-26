@@ -29,7 +29,10 @@ Most bad fixes come from changing one stage to repair another. Say which stage f
 - Per key, a 2D normal distribution of where its taps land, measured in key widths and heights, starting at the key's center and a
   spread everybody shares. Few taps: stay near the start. Many: trust them. iikb does this with a Normal-Inverse-Wishart prior and
   three memories (all taps, about the last 30, about the last 3), so a new grip is learned within a few taps.
-- Separate models for each layout: folded, open, open and turned, split, one-handed. A thumb lands elsewhere in each.
+- Separate models for each layout: folded, open, open and turned, split, one-handed, and for each choice of rows above the letters. A thumb lands
+  elsewhere in each. A new choice of rows begins with a hint of what the others learned, worth ten taps.
+- `ROWS=none|tools|numbers Tools/bench …` types under other rows. A few percent up or down in one suite of 1,000 words is chance.
+- A key beside the letters needs odds of its own. The digits above the letters had none, counted as sure, and took one word in five.
 - Limits, so learning can never make a key unusable [Hex]: a center moves at most about a third of a key, two neighbors never swap,
   and **a tap in the middle of a key always types that key**.
 - What the next letter is likely to be may shift the borders a little, never past that middle.

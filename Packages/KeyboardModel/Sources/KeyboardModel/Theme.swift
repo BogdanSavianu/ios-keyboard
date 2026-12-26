@@ -87,6 +87,7 @@ public struct Theme: Codable, Hashable, Sendable {
         case .layer(.symbols): "symbols"
         case .nextKeyboard, .globeSpacer: "globe"
         case .emoji: "emoji"
+        case .tool(let name): name + " tool"
         default: "other"
         }
     }

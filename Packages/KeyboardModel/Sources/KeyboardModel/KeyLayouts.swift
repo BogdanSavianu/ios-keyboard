@@ -14,35 +14,100 @@ public struct KeyLayoutRequest: Hashable, Sendable {
     public var pad: Pad?
     public var showsGlobe: Bool
     public var isSplit: Bool
+    /// The row above the letters.
+    public var tools: [KeyTool]
+    public var hasNumberRow: Bool
+    /// The numbers small on the top letters, which give them when they are pulled down.
+    public var hasNumbersOnLetters: Bool
+    public var panel: ToolPanel?
+    /// Before a number's fraction, on the calculator.
+    public var mark: Character
 
     public init(
         layer: KeyboardLayer = .letters, kind: InputKind = .text, pad: Pad? = nil, showsGlobe: Bool = true,
-        isSplit: Bool = false
+        isSplit: Bool = false, tools: [KeyTool] = [], hasNumberRow: Bool = false, hasNumbersOnLetters: Bool = false,
+        panel: ToolPanel? = nil, mark: Character = "."
     ) {
+        (self.tools, self.hasNumberRow, self.hasNumbersOnLetters) = (tools, hasNumberRow, hasNumbersOnLetters)
+        (self.panel, self.mark) = (panel, mark)
         self.layer = layer
         self.kind = kind
         self.pad = pad
         self.showsGlobe = showsGlobe
         self.isSplit = isSplit
     }
+
+    public var upperRows: UpperRows {
+        guard pad == nil else { return [] }
+        return UpperRows(hasTools: !tools.isEmpty, hasNumbers: hasNumberRow)
+    }
+    /// How many lower rows there are above the four usual ones.
+    public var shortRows: Int { upperRows.count }
+}
+
+/// Which rows are above the letters. With each arrangement the thumbs learn to aim another way.
+public struct UpperRows: OptionSet, Hashable, Sendable {
+    public let rawValue: Int
+    public init(rawValue: Int) { self.rawValue = rawValue }
+    public static let tools = UpperRows(rawValue: 1)
+    public static let numbers = UpperRows(rawValue: 2)
+    public static let all: [UpperRows] = [[], .tools, .numbers, [.tools, .numbers]]
+
+    init(hasTools: Bool, hasNumbers: Bool) {
+        self = []
+        if hasTools { insert(.tools) }
+        if hasNumbers { insert(.numbers) }
+    }
+
+    var count: Int { (contains(.tools) ? 1 : 0) + (contains(.numbers) ? 1 : 0) }
+    /// In the name taps are learned under.
+    var name: String { (contains(.tools) ? "+tools" : "") + (contains(.numbers) ? "+numbers" : "") }
 }
 
 public enum KeyLayouts {
     public static func layout(_ request: KeyLayoutRequest) -> KeyboardLayout {
         if let pad = request.pad { return self.pad(pad, showsGlobe: request.showsGlobe) }
+        var above: [[RowItem]] = request.tools.isEmpty ? [] : [request.tools.map { .key($0.key) }]
+        switch request.panel {
+        case .calculator:
+            // The place of the number row stays free, so that nothing jumps.
+            if request.hasNumberRow { above.append([gap]) }
+            return KeyboardLayout(rows: above + calculator(request.mark), shortRows: request.shortRows)
+        case .clipboard:
+            if request.hasNumberRow { above.append([gap]) }
+            return KeyboardLayout(rows: above + Array(repeating: [gap], count: Metrics.rows), shortRows: request.shortRows)
+        case nil: break
+        }
+        let digits = "1234567890"
+        if request.hasNumberRow { above.append(request.isSplit ? split(digits) : centered(digits)) }
         let rows: [String] =
             switch request.layer {
             case .letters: ["qwertyuiop", "asdfghjkl", "zxcvbnm"]
-            case .numbers: ["1234567890", "-/:;()$&@\"", ".,?!'"]
+            // With the numbers in a row of their own, their place is for more signs.
+            case .numbers: [request.hasNumberRow ? "[]{}#%^*+=" : digits, "-/:;()$&@\"", ".,?!'"]
             case .symbols: ["[]{}#%^*+=", "_\\|~<>€£¥•", ".,?!'"]
             }
-        return KeyboardLayout(
-            rows: request.isSplit
-                ? [
-                    split(rows[0]), split(rows[1]), splitThird(rows[2], layer: request.layer),
-                    splitBottom(request),
-                ]
-                : [centered(rows[0]), centered(rows[1]), third(rows[2], layer: request.layer), bottom(request)])
+        var keys =
+            request.isSplit
+            ? [split(rows[0]), split(rows[1]), splitThird(rows[2], layer: request.layer), splitBottom(request)]
+            : [centered(rows[0]), centered(rows[1]), third(rows[2], layer: request.layer), bottom(request)]
+        if request.layer == .letters, request.hasNumbersOnLetters, !request.hasNumberRow {
+            var digits = digits.map(String.init)[...]
+            keys[0] = keys[0].map { item in
+                guard case .key(var key) = item else { return item }
+                key.secondary = digits.popFirst()
+                return .key(key)
+            }
+        }
+        return KeyboardLayout(rows: above + keys, shortRows: request.shortRows)
+    }
+
+    /// Delete is where it is above the letters' return, and the way back to the letters where 123 is.
+    private static func calculator(_ mark: Character) -> [[RowItem]] {
+        var rows = Calculator.rows(mark: mark).map { $0.map { RowItem.key(Key(.character($0), width: .fill)) } }
+        rows[0].append(.key(Key(.delete, width: .fill)))
+        rows[3].insert(.key(Key(.layer(.letters), width: .fill)), at: 0)
+        return rows
     }
 
     private static func key(_ character: Character, _ width: KeyWidth = .input) -> RowItem {

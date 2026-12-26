@@ -113,6 +113,8 @@ extension KeyFace {
             self.init(content: .symbol("face.smiling"), alignment: edge)
         case .snippetPrefix(let prefix):
             self.init(content: prefix.count == 1 ? .letter(prefix) : .text(prefix))
+        case .tool:
+            self.init(content: .none)
         case .undo:
             self.init(content: .symbol("arrow.uturn.backward"), alignment: edge)
             isDimmed = !context.canUndo

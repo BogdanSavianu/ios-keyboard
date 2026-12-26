@@ -51,7 +51,7 @@ struct TapsView: View {
         }
         .navigationTitle("Where you tap")
         .navigationBarTitleDisplayMode(.inline)
-        .task { maps = await Self.maps(of: Kept.memory.read(after: model.settings.learningClears), model.settings.spacing) }
+        .task { maps = await Self.maps(of: Kept.memory.read(after: model.settings.learningClears), model.settings) }
     }
 
     private func picker(_ maps: [TapMap], _ map: TapMap) -> some View {
@@ -66,11 +66,11 @@ struct TapsView: View {
 
     private func forget(_ map: TapMap) {
         let left = Kept.memory.delete([TypingMemory.taps(map.signature)], after: model.settings.learningClears)
-        Task { maps = await Self.maps(of: left, model.settings.spacing) }
+        Task { maps = await Self.maps(of: left, model.settings) }
     }
 
-    @concurrent private static func maps(of memory: TypingMemory?, _ spacing: Spacing) async -> [TapMap] {
-        memory.map { TapMap.all($0.touches, spacing: spacing, showsGlobe: Kept.health.read()?.showsGlobe ?? true) } ?? []
+    @concurrent private static func maps(of memory: TypingMemory?, _ settings: KeyboardModel.Settings) async -> [TapMap] {
+        memory.map { TapMap.all($0.touches, settings: settings, showsGlobe: Kept.health.read()?.showsGlobe ?? true) } ?? []
     }
 }
 
@@ -134,11 +134,14 @@ struct TapPicture: View {
 
 private extension TapMap {
     var title: String {
-        switch posture {
-        case .folded: isSplit ? "Folded, split" : "Folded"
-        case .foldedTurned: isSplit ? "Turned, split" : "Turned"
-        case .open: isSplit ? "Open, split" : "Open"
-        case .openTurned: isSplit ? "Open turned, split" : "Open turned"
-        }
+        let phone =
+            switch posture {
+            case .folded: "Folded"
+            case .foldedTurned: "Turned"
+            case .open: "Open"
+            case .openTurned: "Open turned"
+            }
+        let parts = [isSplit ? "split" : nil, rows.contains(.tools) ? "action keys" : nil, rows.contains(.numbers) ? "number row" : nil]
+        return ([phone] + parts.compactMap(\.self)).joined(separator: ", ")
     }
 }

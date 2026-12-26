@@ -60,6 +60,9 @@ public enum Own {
         /// The last clearing in the app that was carried out.
         public var emojiClears = 0
         public var logClears: Int?
+        /// The keys split or joined with the key for it, by posture, and what was chosen in the app then.
+        private var splits: [String: Bool]?
+        private var splitChoice: Settings.Split?
 
         public init() {}
 
@@ -75,6 +78,17 @@ public enum Own {
             guard settings.logClears != logClears ?? 0 else { return false }
             logClears = settings.logClears
             return true
+        }
+
+        /// A choice made in the app since counts more than the key.
+        public func splits(under settings: Settings) -> [Posture: Bool] {
+            guard splitChoice == settings.split, let splits else { return [:] }
+            return Dictionary(uniqueKeysWithValues: splits.compactMap { name, isSplit in Posture(rawValue: name).map { ($0, isSplit) } })
+        }
+
+        public mutating func keep(_ splits: [Posture: Bool], under settings: Settings) {
+            self.splits = splits.isEmpty ? nil : Dictionary(uniqueKeysWithValues: splits.map { ($0.key.rawValue, $0.value) })
+            splitChoice = settings.split
         }
     }
 }

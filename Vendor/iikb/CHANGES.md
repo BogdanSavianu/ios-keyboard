@@ -62,4 +62,13 @@ For everybody:
   the next letter, for the app's picture of them.
 - `TouchModel.Hits`: how many taps were on the right key as drawn, and with the borders as they were just before each was learned. `recent(on:)`
   gives the last taps to the app, and `forget(_:)` forgets those of one layout. Files saved before have no hits and are read as they are.
+- `Key.swift`: `.tool`, a key of our row of actions. The engine does nothing with it.
+- `KeyMap.digitOdds`: with the row of numbers on, a digit is unlikely where words are written. It had counted as sure, and took the high taps
+  meant for the top letters.
+- `TouchModel`: the same letters under other rows learn alone (`folded+tools+numbers-letters`). One that is new begins with a hint from the most
+  used other one (`keys(_:)`, `hint`), and one that was forgotten with nothing.
+- `TypingEngine.paste`, `WordTaps.isPasted`: what is pasted doesn't end the word before it, which would correct it, and is not corrected by the
+  space after it.
+- `KeyGrid.bounds` leaves out the lower rows above the letters: what a slip costs depended on whether they were shown.
+- `TypingEngine.ownDecimalMark`: the region's, whichever of the two languages is being written.
 - `NetworkTests.swift`: two casts, since `expected(after:)` now gives either kind of prediction.

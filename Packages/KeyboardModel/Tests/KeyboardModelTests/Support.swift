@@ -48,9 +48,11 @@ let places = [
     Place(width: 801, isShort: false),
 ]
 
-/// Types as written: no capitals, no smart quotes, no period for two spaces.
+/// Types as written: no capitals, no smart quotes, no period for two spaces. Only the four usual rows.
 var plain: Settings {
     var settings = Settings()
+    settings.showsTools = false
+    settings.showsNumbersOnLetters = false
     settings.capitalizes = false
     settings.doubleSpacePeriod = false
     settings.smartPunctuation = false

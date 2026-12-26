@@ -264,7 +264,7 @@ struct OrderTests {
                 let to = frame.midX + first.frames[place].midX - first.frames[0].midX
                 board.fingers.move(2, x: to, y: frame.midY, at: time + 0.6)
                 board.fingers.lift(2, x: to, y: frame.midY, at: time + 0.7)
-                #expect(field.string == first.options[place])
+                #expect(field.string == first.options[place].letter)
                 #expect(field.string.count == 1 && field.string == field.string.uppercased())
             }
         }
