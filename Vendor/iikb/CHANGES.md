@@ -51,6 +51,8 @@ For everybody:
   and is not corrected into the same thing again. `TypingMemory.fixes` keeps it. So does picking another word from the bar for one that was
   finished before: for a word of ours the bar offers what was typed, and the likeliest other reading of its taps (`insteadOf`).
 - Delete held down in the panel's search stops when the search is empty. Our repeats come as one press after another, and each had begun anew.
+- `TypingMemory.habitualFix`: a word fixed by hand twice is written that way from then on, whatever the taps say, until it is taken back or left as
+  it was as often.
 - `TypingMemory`: words with digits are never kept (where there are `WordPairs`), and a full memory lets a tenth go at once (`makeRoom`) instead
   of going through all 20,000 words for every new one. One test in `MemoryCodingTests` follows this.
 - `Corrector.mayOffer`: a few known words are never offered or written for another, unless they are used.

@@ -210,6 +210,10 @@ With the last step of the training, on the reporting half, simulated typing with
 
 ### Learning from what is changed by hand
 
+- **A word fixed by hand twice is fixed from then on.** Going back over two later words and writing it again was noted, but often without effect:
+  the surer the keyboard is of the taps, the less a slip looks like one, and a word far from the keys that were hit was not reached however often
+  it was taught ("acaswe" after three times). Now the second time makes it a rule of its own. Once is not enough, as it may have been meant. Taking
+  it back, or leaving it as typed, counts against it, and a word that is one is never replaced this way.
 - **A word of ours that is gone back into and changed teaches at once**, also when another is picked from the bar. That case had taught nothing: a
   real word replaced by another counted as a change of mind, and what we write is nearly always a real word. The bar now offers there what was
   typed, and the next best reading of its taps.

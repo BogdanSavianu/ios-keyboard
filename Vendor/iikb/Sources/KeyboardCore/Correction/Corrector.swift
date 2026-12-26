@@ -247,6 +247,10 @@ public final class Corrector {
         }
         // Ours: an apostrophe after a word closes a quotation, or is meant.
         guard guessing, pairs == nil || word.text.last != "'" else { return nil }
+        // Ours: it needs no look at the taps. The surer we are of those, the less a slip looks like one.
+        if let lexicon, !isKnown(word), let fix = memory.habitualFix(of: Words.plain(lower)), !isForm(fix, of: word.text, on: letters(lexicon)) {
+            return Words.matchCase(lexicon.canonical(fix) ?? fix, to: text)
+        }
         if let (head, rest) = elided(word) {
             return correction(for: rest, context: context, guessing: guessing).map { head + $0 }
         }

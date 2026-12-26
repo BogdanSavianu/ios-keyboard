@@ -528,6 +528,59 @@ struct RewritingTests {
         #expect(board.takeLog().outcomes.first?.taps.isEmpty == true)
     }
 
+    /// The mistake is seen two words later: all of it is deleted, by the letter or with delete held, and written again. Once may
+    /// have been a whim. From the second time on the word is fixed for you, until you take that back.
+    @Test(arguments: [("mwrgem", "mergem", "mergem"), ("acaswe", "acasa", "acasă"), ("zgubix", "zgubic", "zgubic")], [false, true])
+    func aMistakeSeenTwoWordsLaterTeaches(_ words: (wrong: String, right: String, written: String), _ holds: Bool) {
+        let (board, field) = start(keepsLog: true)
+        var time = 0.0
+        func sync(corrects: Bool) {
+            board.settings.corrects = corrects
+            board.sync(InputTraits(autocapitalization: .none, smartPunctuation: false))
+        }
+        for lesson in 1...2 {
+            board.type("azi ", at: &time)
+            let kept = field.string.count
+            // As if it was not caught by itself.
+            sync(corrects: false)
+            board.type("\(words.wrong) la mare ", at: &time)
+            #expect(field.string.hasSuffix("\(words.wrong) la mare "), "\(field.string)")
+            sync(corrects: true)
+            if holds {
+                while field.string.count > kept { board.fingers.deleteWord() }
+            } else {
+                while field.string.count > kept { board.tap("delete", at: &time) }
+            }
+            #expect(field.string.count == kept && field.string.hasSuffix("azi "))
+            board.type("\(words.right) la mare ", at: &time)
+            #expect(field.string.hasSuffix("azi \(words.written) la mare "), "\(field.string)")
+            #expect(board.engine.corrector!.memory.fix(words.wrong, words.written) == lesson)
+        }
+        board.type("\(words.wrong) ", at: &time)
+        #expect(field.string.hasSuffix(" la mare \(words.written) "), "\(field.string)")
+        // One tap on delete, and it is no habit any more.
+        board.tap("delete", at: &time)
+        #expect(field.string.hasSuffix(" la mare \(words.wrong) "), "\(field.string)")
+        board.type("si ", at: &time)
+        #expect(board.engine.corrector!.memory.habitualFix(of: words.wrong) == nil)
+    }
+
+    /// Whoever writes a word that way on purpose at other times is asked for more, and a real word is never replaced.
+    @Test func aWordMeantAtOtherTimesIsLeftAlone() {
+        var memory = TypingMemory()
+        for _ in 0..<2 { memory.recordFix("frt", "frate", by: 1) }
+        #expect(memory.habitualFix(of: "frt") == "frate")
+        memory.record("frt", after: nil)
+        #expect(memory.habitualFix(of: "frt") == nil)
+        memory.recordFix("frt", "frate", by: 1)
+        #expect(memory.habitualFix(of: "frt") == "frate")
+        let corrector = WordTests.lists.corrector()
+        for _ in 0..<4 { corrector.recordFix("casa", to: "masa") }
+        #expect(corrector.memory.fixes == nil)
+        corrector.changeMemory { for _ in 0..<4 { $0.recordFix("casa", "masa", by: 1) } }
+        #expect(corrector.correction(for: TypedWord("casa", previous: "o"), context: "o ") != "masa")
+    }
+
     /// A real word replaced by another was a change of mind, not a slip.
     @Test func aChangeOfMindTeachesNothingWrong() {
         let (board, field) = start()

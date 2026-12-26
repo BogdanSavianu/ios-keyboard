@@ -59,6 +59,13 @@ public struct TypingMemory: Codable, Hashable, Sendable {
 
     func fix(_ typed: String, _ word: String) -> Int { fixes?[typed]?[word] ?? 0 }
 
+    /// What somebody has put in place of `typed` by hand, twice more often than they took it back or left it as it was. Once says little:
+    /// it may have been meant the other times.
+    func habitualFix(of typed: String) -> String? {
+        guard let found = fixes?[typed]?.max(by: { ($0.value, $1.key) < ($1.value, $0.key) }), found.value >= 2 + count(of: typed) else { return nil }
+        return found.key
+    }
+
     public mutating func forgetFixes(of typed: String) { fixes?[typed] = nil }
 
     static let capacity = 20_000
