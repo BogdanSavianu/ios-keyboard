@@ -32,7 +32,7 @@ struct CustomizeView: View {
             layout {
                 KeyboardPreview(settings: settings, highest: isWide ? .infinity : size.height * 0.52, picking: picking, picked: pick)
                     .frame(maxWidth: isWide ? size.width * 0.56 : .infinity)
-                    .padding(.leading, isWide ? 20 : 8)
+                    .padding(isWide ? .leading : .horizontal, isWide ? 20 : 8)
                 VStack(spacing: 12) {
                     Picker("Part", selection: $part) {
                         ForEach(Style.Part.allCases, id: \.self) { Text($0.title) }

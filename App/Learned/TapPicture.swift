@@ -33,7 +33,11 @@ struct TapPicture: View {
             for item in keys { context.fill(outline(item.frame), with: .color(Color(white: 0.965))) }
             if let picture = pictures.area { context.draw(Image(decorative: picture, scale: 1).interpolation(.high), in: area) }
             if let picture = pictures.heat { context.draw(Image(decorative: picture, scale: 1).interpolation(.high), in: area) }
-            if let picture = pictures.overlap { context.draw(Image(decorative: picture, scale: 1).interpolation(.high), in: area) }
+            if let picture = pictures.overlap {
+                var onKeys = context
+                onKeys.clip(to: keys.reduce(into: Path()) { $0.addPath(outline($1.frame)) })
+                onKeys.draw(Image(decorative: picture, scale: 1).interpolation(.high), in: area)
+            }
             for (place, item) in keys.enumerated() {
                 context.stroke(outline(item.frame), with: .color(Self.key), lineWidth: (place == chosen ? 2.2 : 1.2) / scale)
                 guard let label = item.label, label != " " else { continue }
