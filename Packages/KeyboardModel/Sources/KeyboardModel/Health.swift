@@ -69,8 +69,93 @@ public struct Health: Codable, Hashable, Sendable {
         public var megabytes: Double
         /// The part that iOS counts as graphics. The simulator counts none.
         public var graphics: Double
+        /// What it is used for, in megabytes, by the names in `Health.kind(_:)`.
+        public var kinds: [String: Double]?
 
-        public init(megabytes: Double, graphics: Double) { (self.megabytes, self.graphics) = (megabytes, graphics) }
+        public init(megabytes: Double, graphics: Double, kinds: [String: Double]? = nil) {
+            (self.megabytes, self.graphics, self.kinds) = (megabytes, graphics, kinds)
+        }
+
+        /// The largest kinds here, with how much each had before.
+        public func growth(since before: Memory, most: Int = 5) -> [(kind: String, from: Double, to: Double)] {
+            let old = before.kinds ?? [:]
+            return (kinds ?? [:]).map { ($0.key, old[$0.key] ?? 0, $0.value) }.sorted { ($0.2 - $0.1, $0.0) > ($1.2 - $1.1, $1.0) }
+                .prefix(most).filter { $0.2 - $0.1 >= 1 }
+        }
+    }
+
+    /// What can be open besides the keys.
+    public enum Part: String, Codable, CaseIterable, Sendable {
+        case light, emoji, clipboard, calculator, volume
+    }
+
+    /// iOS warned that memory is short. It writes nothing down when it ends a keyboard for that, so this is ours to do.
+    public struct Shortage: Codable, Hashable, Sendable {
+        public var process: String
+        public var date: Date
+        /// At the first warning, and the most since.
+        public var first, most: Memory
+        /// What iOS still allowed, in megabytes, at the most.
+        public var left: Double
+        public var warnings: Int
+        public var open: Set<Part>
+        /// Keyboards that iOS kept, and those of them that had their pictures.
+        public var keyboards, awake: Int
+        /// How often something for the light to be drawn on was made.
+        public var lights: Int
+
+        public init(
+            process: String, date: Date = .now, now: Memory, left: Double, warnings: Int, open: Set<Part>, keyboards: Int, awake: Int, lights: Int = 0
+        ) {
+            self.lights = lights
+            (self.process, self.date, first, most, self.left, self.warnings) = (process, date, now, now, left, warnings)
+            (self.open, self.keyboards, self.awake) = (open, keyboards, awake)
+        }
+
+        fileprivate mutating func add(_ next: Shortage) {
+            warnings += next.warnings
+            guard next.most.megabytes > most.megabytes else { return }
+            (date, most, left, open, keyboards, awake, lights) = (next.date, next.most, next.left, next.open, next.keyboards, next.awake, next.lights)
+        }
+    }
+
+    /// The worst one. The phone itself can be short of memory while the keyboard has little: that says nothing about us.
+    public private(set) var shortage: Shortage?
+
+    public mutating func ranShort(_ now: Shortage) {
+        memoryWarnings += now.warnings
+        if shortage?.process == now.process {
+            shortage?.add(now)
+        } else if now.most.megabytes >= shortage?.most.megabytes ?? 0 {
+            shortage = now
+        }
+    }
+
+    /// - Parameter process: whose note it is. The worst one may be another's.
+    public mutating func explainShortage(of process: String, _ kinds: [String: Double]) {
+        guard shortage?.process == process, shortage?.most.kinds == nil else { return }
+        shortage?.most.kinds = kinds
+    }
+
+    /// What iOS counts and lists nowhere.
+    public static let unlisted = "Not listed"
+
+    /// iOS marks each piece of memory with a number for what it is used for (`VM_MEMORY_…`).
+    public static func kind(_ tag: UInt32) -> String {
+        switch tag {
+        case 1, 2, 6, 7, 10...13: "Small pieces"
+        case 3, 4, 8, 9: "Large pieces"
+        case 21, 100: "Metal"
+        case 30: "Threads"
+        case 33, 34, 60, 61, 73, 82, 83: "Code"
+        case 42, 52, 54...58, 70: "Pictures"
+        case 51: "Layers"
+        case 88: "Surfaces"
+        case 90, 94: "Sound"
+        case 109: "Neural engine"
+        case 0: "Unnamed"
+        default: "Kind \(tag)"
+        }
     }
 
     /// The memory of one keyboard each time it came up. iOS keeps it running between fields, so what isn't let go adds up.
@@ -185,8 +270,6 @@ public struct Health: Codable, Hashable, Sendable {
     public mutating func open() { opened += 1 }
 
     public mutating func started(_ start: Start) { starts = (starts + [start]).suffix(Self.capacity) }
-
-    public mutating func warned(_ times: Int = 1) { memoryWarnings += times }
 
     public mutating func mark(_ mark: Mark) {
         marks.removeAll { $0.process == mark.process }

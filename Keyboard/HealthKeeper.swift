@@ -16,6 +16,7 @@ final class HealthKeeper {
     /// Not written down yet.
     private var warnings = 0
     private var isCounting = false
+    private var heard = -Double.infinity
 
     private func change(last: Bool = false, _ change: @escaping @Sendable (inout Health) -> Void) {
         Kept.later(last: last) { [build] in
@@ -56,6 +57,8 @@ final class HealthKeeper {
         isStarted = true
         change { [process, now = Self.used, alive = KeyboardView.alive] in
             if !again {
+                var now = now
+                now.kinds = Self.kinds()
                 $0.open()
                 $0.opened(with: now, isNew: start != nil, keyboards: alive)
             }
@@ -85,18 +88,28 @@ final class HealthKeeper {
 
     /// iOS can warn a hundred times a second. Writing that down each time would take memory too.
     func warned() {
-        warnings += 1
+        // The keyboards of all apps hear of the same warning.
+        let now = ProcessInfo.processInfo.systemUptime
+        defer { heard = now }
+        if now - heard > 0.002 { warnings += 1 }
         guard !isCounting else { return }
         isCounting = true
+        // The first at once: iOS may end us within the second. And before anything is let go.
+        noteShortage()
         Task {
-            // The first at once: iOS may end us within the second.
-            while warnings > 0 {
-                change { [warnings] in $0.warned(warnings) }
-                warnings = 0
-                try? await Task.sleep(for: .seconds(1))
-            }
+            while (try? await Task.sleep(for: .seconds(1))) != nil, warnings > 0 { noteShortage() }
             isCounting = false
         }
+    }
+
+    private func noteShortage() {
+        let shortage = Health.Shortage(
+            process: process, now: Self.used, left: Double(os_proc_available_memory()) / 1_048_576, warnings: warnings, open: KeyboardView.openNow,
+            keyboards: KeyboardView.alive, awake: KeyboardView.awake, lights: KeyboardView.lightsMade)
+        warnings = 0
+        change(last: true) { $0.ranShort(shortage) }
+        // What it was used for takes longer to find out, so it is written after the rest.
+        change { $0.explainShortage(of: shortage.process, Self.kinds()) }
     }
 
     nonisolated static func haptics(_ problem: String?) {
@@ -133,7 +146,34 @@ final class HealthKeeper {
 
     static var memory: Double { used.megabytes }
 
-    static var used: Health.Memory {
+    /// What the memory is used for, in megabytes: iOS lists every piece. Not on the main thread. Pictures that only the graphics chip sees are in no
+    /// list, but they count: they are what is missing from the sum.
+    nonisolated static func kinds() -> [String: Double] {
+        var (address, depth) = (vm_address_t(0), natural_t(0))
+        var kinds: [String: Double] = [:]
+        while true {
+            var (size, info) = (vm_size_t(0), vm_region_submap_info_64())
+            var count = mach_msg_type_number_t(MemoryLayout<vm_region_submap_info_64>.size / MemoryLayout<natural_t>.size)
+            let result = withUnsafeMutablePointer(to: &info) {
+                $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) { vm_region_recurse_64(mach_task_self_, &address, &size, &depth, $0, &count) }
+            }
+            guard result == KERN_SUCCESS else { break }
+            if info.is_submap != 0 {
+                depth += 1
+                continue
+            }
+            // What the graphics chip shares with us is never marked as changed.
+            let isShared = [21, 88, 100].contains(info.user_tag)
+            let mine = info.pages_dirtied - min(info.pages_reusable, info.pages_dirtied)
+            let pages = (isShared ? info.pages_resident : mine) + info.pages_swapped_out
+            if pages > 0 { kinds[Health.kind(info.user_tag), default: 0] += Double(pages) * Double(getpagesize()) / 1_048_576 }
+            address += size
+        }
+        kinds[Health.unlisted] = used.megabytes - kinds.values.reduce(0, +)
+        return kinds.filter { $0.value >= 0.5 }.mapValues { ($0 * 10).rounded() / 10 }
+    }
+
+    nonisolated static var used: Health.Memory {
         var info = task_vm_info_data_t()
         var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
         _ = withUnsafeMutablePointer(to: &info) {

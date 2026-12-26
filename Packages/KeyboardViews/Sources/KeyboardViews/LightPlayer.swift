@@ -18,6 +18,10 @@ final class LightPlayer {
     private var leaving: Task<Void, Never>?
     /// Whether a held key gets smaller.
     var shrinks = true
+    /// How many megabytes iOS still allows us.
+    var memoryLeft: () -> Double = LightPlayer.left
+    /// There was no room for the light when it was last wanted. Typing matters more: at the limit iOS ends the keyboard.
+    private(set) var isShort = false
 
     /// How long the background goes on after the last key.
     nonisolated static let rest = 10.0
@@ -43,10 +47,29 @@ final class LightPlayer {
         var isColored: Bool
     }
 
-    /// How long after the last light its pictures are let go of, in seconds.
-    private static let patience = 3.0
+    /// How long after the last light its pictures are let go of, in seconds. Not after each pause: what iOS keeps of them each time isn't known.
+    var patience = 30.0
+    /// How often this process made something to draw on.
+    private(set) static var canvasesMade = 0
     /// How many pictures the screen and the drawing pass to each other: 3, or 2 to save one.
     static let pictures = 2
+
+    /// The light begins only with this much left, and goes when a warning finds less than the second. Its pictures take up to 8 MB,
+    /// and iOS warns at about 35 left.
+    static let room = (begins: 36.0, goes: 28.0)
+
+    /// The simulator limits nothing and says 0. On a phone that is a keyboard over its limit.
+    nonisolated static func left() -> Double {
+        #if targetEnvironment(simulator)
+            .infinity
+        #else
+            Double(os_proc_available_memory()) / 1_048_576
+        #endif
+    }
+
+    /// When a warning took it away. It doesn't come back at the next key, or it would flicker at the limit.
+    private var wentAt = -Double.infinity
+    private static let pause = 10.0
 
     init() {
         layer.actions = ["bounds": NSNull(), "position": NSNull(), "hidden": NSNull(), "sublayers": NSNull()]
@@ -103,7 +126,10 @@ final class LightPlayer {
         leaving?.cancel()
         leaving = nil
         guard canvas == nil, made != nil else { return }
+        isShort = memoryLeft() < Self.room.begins || CACurrentMediaTime() - wentAt < Self.pause
+        guard !isShort else { return }
         let canvas = CAMetalLayer()
+        Self.canvasesMade += 1
         canvas.isOpaque = false
         canvas.pixelFormat = LightDrawing.format
         canvas.colorspace = CGColorSpace(name: CGColorSpace.displayP3)
@@ -138,13 +164,17 @@ final class LightPlayer {
     private func leaveSoon() {
         guard canvas != nil, leaving == nil else { return }
         leaving = Task { [weak self] in
-            guard (try? await Task.sleep(for: .seconds(Self.patience))) != nil, let self, !Task.isCancelled else { return }
+            guard (try? await Task.sleep(for: .seconds(self?.patience ?? 0))) != nil, let self, !Task.isCancelled else { return }
             leaving = nil
             if loop.isDark { close() }
         }
     }
 
+    /// Hardly anything is left, and it still has its pictures.
+    var mustGo: Bool { canvas != nil && memoryLeft() < Self.room.goes }
     var hasCanvas: Bool { canvas != nil }
+    /// For tests.
+    var shownCanvas: AnyObject? { canvas }
 
     /// The pictures of the light count as the keyboard's memory: each at most 4 MB. Folded that is every dot of the screen, open
     /// five in six of them across.
@@ -153,7 +183,7 @@ final class LightPlayer {
     }
 
     func press(_ key: Int, at now: Double = CACurrentMediaTime()) {
-        if let light = made?.settings, light.press != .off, light.strength > 0 { open() }
+        if let light = made?.settings, light.press != .off || light.background != .off, light.strength > 0 { open() }
         phase = (phase + 0.618_034).truncatingRemainder(dividingBy: 1)
         loop.press(Press(key: key, time: now, phase: phase), shrinks: shrinks)
     }
@@ -174,9 +204,10 @@ final class LightPlayer {
         loop.rest()
     }
 
-    /// Memory is short: what it is drawn on goes when nothing shines, and pictures of keys that are not there.
+    /// Memory is short: what it is drawn on goes when nothing shines or hardly anything is left, and pictures of keys that are not there.
     func trimMemory() {
-        if loop.isDark { close() }
+        if mustGo { (isShort, wentAt) = (true, CACurrentMediaTime()) }
+        if loop.isDark || isShort { close() }
         loop.trimMemory()
     }
 
@@ -388,7 +419,8 @@ private nonisolated final class LightLoop: NSObject, CAMetalDisplayLinkDelegate,
         RunLoop.current.add(NSMachPort(), forMode: .default)
         // Without Metal there is no light, and the keys work as ever.
         go()
-        while !state.withLock({ $0.isDone }) { RunLoop.current.run(mode: .default, before: .distantFuture) }
+        // On a thread of our own nobody else empties the pool, and what Metal and iOS leave to be let go can stay, pictures of the light among it.
+        while !state.withLock({ $0.isDone }) { autoreleasepool { _ = RunLoop.current.run(mode: .default, before: .distantFuture) } }
         link?.invalidate()
         (link, canvas) = (nil, nil)
         drawing?.giveBack()
@@ -416,7 +448,9 @@ private nonisolated final class LightLoop: NSObject, CAMetalDisplayLinkDelegate,
     private static let fast = CAFrameRateRange(minimum: 80, maximum: 120, preferred: 120)
     private static let slow = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
 
-    @objc private func go() {
+    @objc private func go() { autoreleasepool { prepare() } }
+
+    private func prepare() {
         if state.withLock({ $0.rests }) {
             link?.invalidate()
             (link, canvas) = (nil, nil)
@@ -441,6 +475,10 @@ private nonisolated final class LightLoop: NSObject, CAMetalDisplayLinkDelegate,
     }
 
     func metalDisplayLink(_ link: CAMetalDisplayLink, needsUpdate update: CAMetalDisplayLink.Update) {
+        autoreleasepool { draw(update, for: link) }
+    }
+
+    private func draw(_ update: CAMetalDisplayLink.Update, for link: CAMetalDisplayLink) {
         let (time, start) = (update.targetPresentationTimestamp, CACurrentMediaTime())
         let now = state.withLock { state in
             state.isNew = false

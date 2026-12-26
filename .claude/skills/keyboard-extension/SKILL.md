@@ -137,7 +137,14 @@ teach, and no test of ours would see it.
 - What connects to a part of the phone (haptics engine, `MPVolumeView`, Metal's queue and pipelines) is made once for the process and handed on, never by
   the controller. The simulator has no haptics and doesn't count graphics. The health page has the memory at the first and the last opening, and how
   many keyboards there are: read it after each install.
-- iOS can warn a hundred times a second. Write nothing to a file for each.
+- iOS can warn a hundred times a second. Write nothing to a file for each, and answer once a second at most: what is dropped and drawn again
+  each time takes more memory than it gives.
+- **iOS writes no report when it ends a keyboard for its memory.** So the keyboard writes a note at the first warning (`Health.Shortage`): how much, for
+  what (`vm_region_recurse_64`, by kind), what was open. Ask for the health page first, not for the phone's logs.
+- **Never end the process ourselves, not even hidden.** When it ended twice within seconds while nobody saw it, iOS showed Apple's keyboard from then
+  on [ours, simulator, iOS 27.3]. An own process that is killed while hidden may be why Apple's keyboard sometimes comes up instead.
+- A thread with a run loop of its own needs an `autoreleasepool` around each turn and each callback, or what Metal leaves there can stay.
+- With less than 36 MB left the light doesn't start, and a warning with less than 28 takes it away: a pressed key brightens instead.
 - **Emoji drawn as text stay in memory**, 112 KB each, with a font nobody can empty: scrolling through them took us to 102 MB. Draw them with a
   copy of the font and let it go after a few [Hex, ours, simulator].
 - Word lists are memory-mapped files, never parsed into dictionaries. No large images. Core ML with `.cpuAndNeuralEngine`; a model's

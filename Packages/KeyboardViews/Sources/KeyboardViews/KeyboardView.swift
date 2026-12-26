@@ -799,7 +799,8 @@ public final class KeyboardView: UIView {
         guard !rests else { return }
         let start = CACurrentMediaTime()
         var wanted = keys.filter { !$0.layer.isHidden }.compactMap(\.cap)
-        for layer in [KeyboardLayer.letters, .numbers] {
+        // With little memory left, what is made ahead would only be taken away again.
+        for layer in light.memoryLeft() > LightPlayer.room.begins ? [KeyboardLayer.letters, .numbers] : [] {
             let area = Area(board.keys(on: layer).map(\.frame), board.metrics)
             for item in board.keys(on: layer) {
                 var face = board.face(of: item.key, on: layer)
@@ -872,6 +873,8 @@ public final class KeyboardView: UIView {
         sink(place)
     }
 
+    private var isUnlit: Bool { theme.style.light.press == .off || theme.style.light.strength <= 0 || light.isShort }
+
     /// The key goes down at once, and without light it brightens instead.
     private func sink(_ place: Int) {
         let layer = keys[place].layer
@@ -883,12 +886,12 @@ public final class KeyboardView: UIView {
                     ? CATransform3DMakeTranslation(0, LightPlayer.sinking * LightPlayer.travel, 0)
                     : CATransform3DMakeScale(1 - 2 * LightPlayer.sinking / width, 1 - 2 * LightPlayer.sinking / height, 1)
             }
-            guard theme.style.light.press == .off || theme.style.light.strength <= 0 else { return }
+            guard isUnlit else { return }
             flash.frame = layer.frame
             flash.cornerRadius = keys[place].cap?.radius ?? 0
             flash.backgroundColor = (theme.isDark ? UIColor.white : .black).cgColor
         }
-        guard theme.style.light.press == .off || theme.style.light.strength <= 0 else { return }
+        guard isUnlit else { return }
         let fade = CABasicAnimation(keyPath: "opacity")
         (fade.fromValue, fade.toValue, fade.duration) = (0.24, 0, 0.25)
         flash.add(fade, forKey: "flash")
@@ -915,9 +918,10 @@ public final class KeyboardView: UIView {
 
     override public func touchesBegan(_ new: Set<UITouch>, with event: UIEvent?) {
         // Going away takes a moment, and the field must not be touched any more. Between the buttons of the emoji there are no keys.
-        guard isActive, !board.showsEmoji else { return }
+        guard isActive else { return }
         // Whatever iOS said about the app, a keyboard that is touched is seen.
-        if isAway || rests { come() }
+        if isAway || rests { come() } else { isNewest() }
+        guard !board.showsEmoji else { return }
         if picking != nil { return new.first.map { pick(at: $0.location(in: self)) } ?? () }
         let start = CACurrentMediaTime()
         for touch in new.sorted(by: { $0.timestamp < $1.timestamp }) {
@@ -1179,8 +1183,18 @@ public final class KeyboardView: UIView {
     /// Those that came up and are still there. iOS keeps one keyboard for each app somebody typed in, all in one process.
     private static let living = NSHashTable<KeyboardView>.weakObjects()
     public static var alive: Int { living.allObjects.count }
+    /// Those that still have their pictures. More than one: iOS didn't say that the others went.
+    public static var awake: Int { living.allObjects.count { !$0.rests } }
+    /// How often this process made something for the light to be drawn on.
+    public static var lightsMade: Int { LightPlayer.canvasesMade }
     /// Its app went away with the keyboard open: nobody sees it.
-    public var isAway = false { didSet { if isAway { restSoon() } } }
+    public var isAway = false {
+        didSet {
+            guard isAway else { return }
+            wakeTheOneBefore()
+            restSoon()
+        }
+    }
     /// It has given back all its pictures, until it comes again.
     private(set) var rests = false
 
@@ -1206,6 +1220,7 @@ public final class KeyboardView: UIView {
             light.layer.opacity = 1
         }
         isActive = false
+        wakeTheOneBefore()
         restSoon()
     }
 
@@ -1221,10 +1236,54 @@ public final class KeyboardView: UIView {
     public func come() {
         (isActive, isAway, rests) = (true, false, false)
         Self.living.add(self)
+        isNewest()
         // Only the one that is seen has pictures. With those of every app, iOS ended the keyboard in the middle of a word.
         for other in Self.living.allObjects where other !== self && !other.isSeen { other.rest() }
+        restOthers()
         setNeedsLayout()
         light.keepMoving()
+    }
+
+    /// iOS may not say that a keyboard went. When little memory is left, those that came before this one rest too, a moment later, as they
+    /// may still be on their way out. A touch, or their app, wakes them.
+    private func restOthers() {
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(1))
+            guard let self, isSeen, light.memoryLeft() < Self.fewLeft else { return }
+            for other in Self.living.allObjects where other.came < came { other.rest() }
+        }
+    }
+
+    /// In megabytes. All keyboards usually have 130 left.
+    private static let fewLeft = 60.0
+    private func isNewest() {
+        guard came != Self.comings || came == 0 else { return }
+        Self.comings += 1
+        came = Self.comings
+    }
+
+    /// The newest one went. Another that iOS never said had gone may be the one that is seen now, and it must not be blank.
+    private func wakeTheOneBefore() {
+        guard came == Self.comings, let next = Self.living.allObjects.filter(\.isSeen).max(by: { $0.came < $1.came }), next.rests else { return }
+        next.come()
+    }
+
+    /// The order in which they came.
+    private static var comings = 0
+    private var came = 0
+    private var trimmed = -Double.infinity
+
+    /// What takes memory besides the keys, for the note about it: in the one that is seen.
+    public static var openNow: Set<Health.Part> { living.allObjects.filter(\.isSeen).max { $0.came < $1.came }?.openParts ?? [] }
+
+    var openParts: Set<Health.Part> {
+        var parts: Set<Health.Part> = []
+        if light.hasCanvas { parts.insert(.light) }
+        if board.showsEmoji || board.searchesEmoji { parts.insert(.emoji) }
+        if board.panel == .clipboard { parts.insert(.clipboard) }
+        if board.panel == .calculator { parts.insert(.calculator) }
+        if knobStage != nil { parts.insert(.volume) }
+        return parts
     }
 
     private var isSeen: Bool { isActive && !isAway }
@@ -1254,9 +1313,15 @@ public final class KeyboardView: UIView {
     /// Memory is short: whatever can be drawn again goes.
     public func trimMemory() {
         guard isSeen else { return rest() }
+        // iOS can warn a hundred times a second.
+        let now = CACurrentMediaTime()
+        guard now - trimmed >= 1 || light.mustGo else { return }
+        trimmed = now
         caps.keep(Set(keys.filter { !$0.layer.isHidden }.compactMap(\.cap)))
-        shadows = []
+        // The one that is seen stays: to draw it again would take more.
+        shadows = shadows.filter { $0.picture === shadow.contents as AnyObject? }
         light.trimMemory()
+        restOthers()
     }
 
     /// How many keys show what they do.
@@ -1271,6 +1336,17 @@ public final class KeyboardView: UIView {
         return caps.bytes + whole.compactMap(\.self).reduce(0) { $0 + $1.bytesPerRow * $1.height }
     }
     var lightHasCanvas: Bool { light.hasCanvas }
+    var lightCanvas: AnyObject? { light.shownCanvas }
+    /// For tests: how long its pictures stay after the last light.
+    var lightPatience: Double {
+        get { light.patience }
+        set { light.patience = newValue }
+    }
+    /// For tests: how much iOS would still allow.
+    var memoryLeft: () -> Double {
+        get { light.memoryLeft }
+        set { light.memoryLeft = newValue }
+    }
     var shownHoles: Holes? { pierced?.holes }
     var shownKnob: KnobView? { knob }
     var shownScrews: [CGRect] { screws.filter { !$0.isHidden }.map(\.frame) }

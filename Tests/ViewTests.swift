@@ -1,6 +1,7 @@
 import KeyboardCore
 import KeyboardModel
 import KeyboardWords
+import Metal
 import Testing
 import UIKit
 
@@ -108,6 +109,7 @@ import UIKit
         // Without its window the view is on no screen, and nothing is drawn.
         let (window, view) = Self.show(Field(), width: 452) { ($0.style.light.press, $0.style.light.background) = (.ring, .off) }
         defer { window.isHidden = true }
+        view.lightPatience = 3
         view.come()
         #expect(!view.lightHasCanvas)
         Self.tap("g", in: view)
@@ -653,6 +655,141 @@ import UIKit
         view.touchesBegan([finger], with: nil)
         #expect(view.lightHasCanvas)
         view.touchesEnded([finger], with: nil)
+    }
+
+    /// Near the limit iOS ends the keyboard in the middle of a word, so the light has to do without. Typing goes on, and it comes back.
+    @Test func withLittleMemoryLeftTheLightGoesFirst() throws {
+        let field = Field()
+        let (window, view) = Self.show(field, width: 452) { _ in }
+        defer { window.isHidden = true }
+        func type(_ name: String) {
+            let finger = Finger()
+            finger.at = Self.middle(name, in: view)
+            view.touchesBegan([finger], with: nil)
+            view.touchesEnded([finger], with: nil)
+        }
+        type("a")
+        #expect(view.lightHasCanvas && view.openParts == [.light])
+        // A warning with enough left, or one about the whole phone.
+        view.memoryLeft = { 33 }
+        view.trimMemory()
+        #expect(view.lightHasCanvas)
+        view.leave()
+        view.come()
+        view.layoutIfNeeded()
+        type("s")
+        #expect(!view.lightHasCanvas && view.openParts.isEmpty)
+        view.memoryLeft = { 130 }
+        type("d")
+        #expect(view.lightHasCanvas)
+        view.leave()
+        view.come()
+        view.layoutIfNeeded()
+        type("f")
+        view.memoryLeft = { 20 }
+        view.trimMemory()
+        #expect(!view.lightHasCanvas)
+        type("g")
+        #expect(!view.lightHasCanvas)
+        #expect(field.text.lowercased() == "asdfg")
+    }
+
+    /// iOS didn't say that the other keyboard went.
+    @Test func withLittleMemoryLeftOnlyTheNewestKeyboardHasPictures() async throws {
+        let shown = (0..<2).map { _ in Self.show(Field(), width: 452) { _ in } }
+        defer { for (window, _) in shown { window.isHidden = true } }
+        let (old, new) = (shown[0].1, shown[1].1)
+        for left in [130.0, 50] {
+            for view in [old, new] { view.memoryLeft = { left } }
+            old.come()
+            new.come()
+            try await Task.sleep(for: .seconds(1.5))
+            #expect(old.rests == (left == 50) && !new.rests)
+        }
+    }
+
+    /// A keyboard that gave its pictures back although it is seen must not stay blank.
+    @Test func aRestedKeyboardThatIsSeenComesBack() async throws {
+        let shown = (0..<2).map { _ in Self.show(Field(), width: 452) { _ in } }
+        defer { for (window, _) in shown { window.isHidden = true } }
+        let (old, new) = (shown[0].1, shown[1].1)
+        for view in [old, new] { view.memoryLeft = { 50 } }
+        old.come()
+        old.board.showsEmoji = true
+        new.come()
+        try await Task.sleep(for: .seconds(1.5))
+        #expect(old.rests)
+        // The one in front goes, and iOS doesn't tell the other that it is seen again.
+        new.leave()
+        old.layoutIfNeeded()
+        #expect(!old.rests)
+
+        // It is touched while the emoji are open.
+        new.come()
+        try await Task.sleep(for: .seconds(1.5))
+        #expect(old.rests)
+        old.touchesBegan([Finger()], with: nil)
+        #expect(!old.rests)
+        // And from then on it is the newest: a warning doesn't blank it for the other.
+        old.trimMemory()
+        new.trimMemory()
+        try await Task.sleep(for: .seconds(1.5))
+        #expect(!old.rests && new.rests)
+    }
+
+    /// With only a background there is no light under the finger, but a key brings the background back.
+    @Test func aBackgroundComesBackWithTheMemory() {
+        let (window, view) = Self.show(Field(), width: 452) { ($0.style.light.press, $0.style.light.background) = (.off, .wave) }
+        defer { window.isHidden = true }
+        view.leave()
+        view.memoryLeft = { 30 }
+        view.come()
+        view.layoutIfNeeded()
+        #expect(!view.lightHasCanvas)
+        view.memoryLeft = { 130 }
+        let finger = Finger()
+        finger.at = Self.middle("a", in: view)
+        view.touchesBegan([finger], with: nil)
+        view.touchesEnded([finger], with: nil)
+        #expect(view.lightHasCanvas)
+    }
+
+    /// Each picture of the light takes up to 4 MB, and iOS keeps the keyboard for days.
+    @Test func whatTheLightWasDrawnOnIsLetGo() async throws {
+        let (window, view) = Self.show(Field(), width: 452) { _ in }
+        defer { window.isHidden = true }
+        let canvases = NSHashTable<AnyObject>.weakObjects()
+        for _ in 0..<6 {
+            let finger = Finger()
+            finger.at = Self.middle("g", in: view)
+            view.touchesBegan([finger], with: nil)
+            view.touchesEnded([finger], with: nil)
+            try autoreleasepool { canvases.add(try #require(view.lightCanvas)) }
+            try await Task.sleep(for: .milliseconds(150))
+            view.leave()
+            view.come()
+            view.layoutIfNeeded()
+        }
+        view.leave()
+        for _ in 0..<20 where !canvases.allObjects.isEmpty { try await Task.sleep(for: .milliseconds(100)) }
+        #expect(canvases.allObjects.isEmpty)
+    }
+
+    /// The chip is given the same few pieces of memory again and again.
+    @Test func theLightsMemoryIsUsedAgain() throws {
+        let device = try #require(MTLCreateSystemDefaultDevice())
+        let (queue, buffers) = (try #require(device.makeCommandQueue()), Buffers(device: device))
+        for value in 0..<50 {
+            let picture = try #require(queue.makeCommandBuffer())
+            for length in [2_000, 9_000] {
+                let bytes = [UInt8](repeating: UInt8(value), count: length)
+                let buffer = try #require(buffers.take(bytes, length: length, for: picture))
+                #expect(buffer.length >= length && buffer.contents().load(fromByteOffset: length - 1, as: UInt8.self) == UInt8(value))
+            }
+            picture.commit()
+            picture.waitUntilCompleted()
+        }
+        #expect((2...6).contains(buffers.count))
     }
 
     private static func time(_ work: () -> Void) -> Double {

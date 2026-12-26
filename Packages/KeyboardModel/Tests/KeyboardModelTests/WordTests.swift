@@ -245,8 +245,29 @@ struct KeptTests {
         let (now, before) = (try #require(kept.openings), try #require(kept.openingsBefore))
         #expect((now.count, now.first.megabytes, now.last.megabytes) == (1, 45, 45))
         #expect((before.count, before.first.megabytes, before.last.megabytes) == (3, 46, 119))
-        health.warned(3)
-        #expect(health.memoryWarnings == 3)
+    }
+
+    /// iOS writes nothing down when it ends a keyboard for its memory, so our own note has to say what took it.
+    @Test func whatTookTheMemoryIsKept() throws {
+        func short(_ megabytes: Double, _ process: String = "a", graphics: Double = 5, warnings: Int = 1, open: Set<Health.Part> = []) -> Health.Shortage {
+            let now = Health.Memory(megabytes: megabytes, graphics: graphics, kinds: ["Surfaces": graphics, "Small pieces": megabytes - graphics, "Code": 3])
+            return Health.Shortage(process: process, now: now, left: 176 - megabytes, warnings: warnings, open: open, keyboards: 2, awake: 1)
+        }
+        var health = Health()
+        health.ranShort(short(141, graphics: 40, open: [.light]))
+        health.ranShort(short(160, graphics: 59, warnings: 90, open: [.emoji]))
+        health.ranShort(short(120, warnings: 9))
+        // Another one, later: the phone was short, not we.
+        health.ranShort(short(40, "b", warnings: 2))
+        let kept = try JSONDecoder().decode(Health.self, from: JSONEncoder().encode(health))
+        let worst = try #require(kept.shortage)
+        #expect((worst.first.megabytes, worst.most.megabytes, worst.left, worst.warnings) == (141, 160, 16, 100))
+        #expect(worst.open == [.emoji] && worst.keyboards == 2 && worst.awake == 1)
+        #expect(kept.memoryWarnings == 102)
+        let growth = worst.most.growth(since: Health.Memory(megabytes: 16, graphics: 1, kinds: ["Surfaces": 1, "Small pieces": 100, "Code": 3]))
+        #expect(growth.map(\.kind) == ["Surfaces", "Small pieces"])
+        #expect(growth.first?.from == 1 && growth.first?.to == 59)
+        #expect((Health.kind(88), Health.kind(100), Health.kind(7), Health.kind(200)) == ("Surfaces", "Metal", "Small pieces", "Kind 200"))
     }
 
     /// iOS got it ready right after an install, and it was shown four minutes later.

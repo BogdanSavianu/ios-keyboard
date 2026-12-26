@@ -237,8 +237,9 @@ final class KeyboardViewController: UIInputViewController {
 
     override func didReceiveMemoryWarning() {
         super.didReceiveMemoryWarning()
-        keyboard.trimMemory()
+        // Before anything is let go.
         health.warned()
+        keyboard.trimMemory()
     }
 
     private func sync() {

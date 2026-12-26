@@ -42,6 +42,36 @@ nonisolated struct Beside: Sendable {
     var isDark: Bool { !lamps.contains { $0.w > 0 } }
 }
 
+/// What the graphics chip reads for each picture. The same few are filled again and again: a new one 120 times a second is work, and memory
+/// that iOS lets go of when it likes.
+nonisolated final class Buffers: Sendable {
+    private struct Free: @unchecked Sendable { var buffers: [any MTLBuffer] = [] }
+    private struct Used: @unchecked Sendable { var buffer: any MTLBuffer }
+
+    private let device: any MTLDevice
+    private let free = Mutex(Free())
+    /// Two for each of the pictures on their way.
+    private static let most = 6
+
+    init(device: any MTLDevice) { self.device = device }
+
+    var count: Int { free.withLock { $0.buffers.count } }
+
+    /// It is given back when the chip is done with this picture.
+    func take(_ bytes: UnsafeRawPointer, length: Int, for picture: any MTLCommandBuffer) -> (any MTLBuffer)? {
+        let kept = free.withLock { free in
+            free.buffers.firstIndex { $0.length >= length }.map { Used(buffer: free.buffers.remove(at: $0)) }
+        }
+        guard length > 0, let buffer = kept?.buffer ?? device.makeBuffer(length: max(length, 4096)) else { return nil }
+        buffer.contents().copyMemory(from: bytes, byteCount: length)
+        let used = Used(buffer: buffer)
+        picture.addCompletedHandler { [weak self] _ in
+            self?.free.withLock { if $0.buffers.count < Self.most { $0.buffers.append(used.buffer) } }
+        }
+        return buffer
+    }
+}
+
 /// Draws one picture of the light with Metal. Used from one thread at a time.
 nonisolated final class LightDrawing {
     let device: any MTLDevice
@@ -49,6 +79,7 @@ nonisolated final class LightDrawing {
     private let holes, gaps, hide, taken, hideFigure, takenFigure: any MTLRenderPipelineState
     private let prints: any MTLTexture
     private var places: [Print: Int] = [:]
+    private let buffers: Buffers
 
     static let format = MTLPixelFormat.bgra8Unorm
     /// The room for one key's print, and the dots per point it is kept with. Its light is soft, so few are enough.
@@ -134,7 +165,7 @@ nonisolated final class LightDrawing {
             let prints = device.makeTexture(descriptor: texture)
         else { return nil }
         (self.device, self.queue, self.gaps, self.hide, self.taken, self.prints) = (device, queue, gaps, hide, taken, prints)
-        (self.hideFigure, self.takenFigure, self.holes) = (hideFigure, takenFigure, holes)
+        (self.hideFigure, self.takenFigure, self.holes, buffers) = (hideFigure, takenFigure, holes, Buffers(device: device))
     }
 
     /// One that nobody draws with. A new keyboard takes over the one of the keyboard before: what Metal sets up for each takes time and memory.
@@ -184,7 +215,7 @@ nonisolated final class LightDrawing {
             even: keys.field.settings.press == .ring ? 1 : 0, plateRadius: Float(keys.plateRadius),
             plate: SIMD4(Float(keys.plate.midX), Float(keys.plate.midY), Float(keys.plate.width / 2), Float(keys.plate.height / 2)),
             room: SIMD4(Float(Artisan.room.beside), Float(Artisan.room.above), Float(Artisan.room.below), Float(LightPlayer.travel)))
-        if let holes = keys.holes, !beside.isDark { draw(holes, beside, &board, with: encoder) }
+        if let holes = keys.holes, !beside.isDark { draw(holes, beside, &board, with: encoder, for: buffer) }
         guard isLit else { return }
         let items = zip(keys.keys, glow).enumerated().map { place, item in
             let (key, light) = item
@@ -196,7 +227,7 @@ nonisolated final class LightDrawing {
                 figure: Figure(key).flatMap { figures[$0] } == nil ? -1 : 0)
         }
         let length = MemoryLayout<Key>.stride * items.count
-        guard let data = device.makeBuffer(bytes: items, length: length) else { return }
+        guard let data = buffers.take(items, length: length, for: buffer) else { return }
         for stage in [MTLRenderStages.vertex, .fragment] {
             if stage == .vertex {
                 encoder.setVertexBytes(&board, length: MemoryLayout<Board>.stride, index: 0)
@@ -221,10 +252,10 @@ nonisolated final class LightDrawing {
         }
     }
 
-    private func draw(_ holes: Holes, _ beside: Beside, _ board: inout Board, with encoder: any MTLRenderCommandEncoder) {
+    private func draw(_ holes: Holes, _ beside: Beside, _ board: inout Board, with encoder: any MTLRenderCommandEncoder, for buffer: any MTLCommandBuffer) {
         let net = holes.net
         guard beside.lamps.count == net.columns * net.rows,
-            let lamps = device.makeBuffer(bytes: beside.lamps, length: MemoryLayout<Glow>.stride * beside.lamps.count)
+            let lamps = buffers.take(beside.lamps, length: MemoryLayout<Glow>.stride * beside.lamps.count, for: buffer)
         else { return }
         var made = HoleBoard(
             size: SIMD2(Float(holes.size.width), Float(holes.size.height)), radius: Float(holes.radius), isDark: holes.isDark ? 1 : 0,

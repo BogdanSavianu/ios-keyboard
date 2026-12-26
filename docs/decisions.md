@@ -101,6 +101,12 @@ warnings, and Apple's took its place. iOS keeps one keyboard for each app in the
 only the one that is seen does, the others draw themselves again when they come back (26 ms on the Mac, measured in the simulator). Going back and forth
 between two apps stays at 34 MB there; the phone has to show it too.
 
+**And again**, with 24,968 warnings: 16 to 149 MB over 22 openings on the phone, 59 of them for graphics, ended two seconds after it came up. The
+simulator stays at 39 to 42 MB whatever is done there, so the cause isn't proven. Closed off since: the light's thread never emptied its pool, two pieces
+of memory were made anew for each of 120 pictures a second, each warning was answered in full, and a keyboard that iOS didn't say had gone kept its
+pictures. Near the limit the light goes first, as nothing else gives back as much at once. And the health page now says what the memory was used for, at each
+opening and when it ran short: whatever still grows will have a name.
+
 ## Step 2: words
 
 - **One list of words for both languages, and one of pairs for each** (`Tools/words`). Counted in 735 million words of Romanian web pages

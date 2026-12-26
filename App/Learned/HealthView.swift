@@ -38,6 +38,25 @@ struct HealthView: View {
                         if let before = health.openingsBefore { LabeledContent("Before that, \(before.count) times", value: growth(before)) }
                     }
                 }
+                let grown = [health.openingsBefore, health.openings].compactMap(\.self).max { size($0) < size($1) }
+                if let grown, case let kinds = grown.last.growth(since: grown.first), !kinds.isEmpty {
+                    Readings("What grew over \(grown.count) openings") {
+                        ForEach(kinds, id: \.kind) { LabeledContent($0.kind, value: "\(Int($0.from)) to \(Int($0.to)) MB") }
+                    }
+                }
+                if let short = health.shortage {
+                    Readings("When memory ran short") {
+                        LabeledContent("At", value: short.date, format: .dateTime)
+                        LabeledContent("First warning", value: "\(Int(short.first.megabytes)) MB, \(Int(short.first.graphics)) for graphics")
+                        LabeledContent("Most", value: "\(Int(short.most.megabytes)) MB, \(Int(short.most.graphics)) for graphics")
+                        LabeledContent("Memory left", value: "\(Int(short.left)) MB")
+                        LabeledContent("Warnings", value: short.warnings, format: .number)
+                        LabeledContent("Open", value: Health.Part.allCases.filter(short.open.contains).map(\.rawValue).joined(separator: ", ").ifEmpty("only the keys"))
+                        LabeledContent("Keyboards", value: "\(short.keyboards), \(short.awake) with pictures")
+                        LabeledContent("Light started", value: short.lights, format: .number)
+                        ForEach(short.most.growth(since: Health.Memory(megabytes: 0, graphics: 0), most: 8), id: \.kind) { LabeledContent($0.kind, value: "\(Int($0.to)) MB") }
+                    }
+                }
                 if let light = health.light(passed: 2) {
                     Readings("Light") {
                         if let rate = light.rate { LabeledContent("Frames a second", value: "\(Int(rate.rounded()))") }
@@ -78,11 +97,17 @@ struct HealthView: View {
         .task { health = Kept.health.read() }
     }
 
+    private func size(_ openings: Health.Openings) -> Double { openings.last.megabytes - openings.first.megabytes }
+
     private func growth(_ openings: Health.Openings) -> String {
         "\(Int(openings.first.megabytes)) to \(Int(openings.last.megabytes)) MB, \(Int(openings.first.graphics)) to \(Int(openings.last.graphics)) for graphics"
     }
 
     private func seconds(_ value: Double) -> String { Measurement(value: value, unit: UnitDuration.seconds).formatted(.measurement(width: .abbreviated, numberFormatStyle: .number.precision(.fractionLength(2)))) }
+}
+
+private extension String {
+    func ifEmpty(_ other: String) -> String { isEmpty ? other : self }
 }
 
 /// A display with a few numbers, and what they are about.
