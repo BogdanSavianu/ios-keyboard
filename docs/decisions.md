@@ -317,5 +317,8 @@ With the last step of the training, on the reporting half, simulated typing with
 - **The light keeps off the letters.** Each key takes only as much of a color as leaves its letter readable: 4.25 to 1, or 2.5 to 1 where it is
   printed in white on a color, as real keys are. `everyKeyStaysReadableInEveryLight` tries every look, palette and key.
 - **Circus shows another look each time the keyboard opens**, another than the last one, as long as iOS keeps the
-  extension running. Night opens in 7 ms, the looks with a case in 17 to
-  30 ms (simulator, before anything is seen).
+  extension running. Night opens in 7 ms, the looks with a case in 17 to 30 ms (simulator, before anything is seen).
+- **Artisan keys are pictures, everything else is drawn.** They are modeled from nothing in Blender (`Tools/Artisans`, `Tools/draw-artisans`) after
+  photos of real ones; where a photo showed somebody's character or sculpture there is one of our own. Three widths of each, 1 MB in all as JPEG:
+  the corners are cut by the keyboard, and transparent PNGs were 13 times as large. The letter stays, small in a corner, and can be switched off.
+  The space bar is too long for one.

@@ -14,6 +14,8 @@ nonisolated struct Print: Hashable, Sendable {
     /// The number that a top letter also has, in its upper right corner.
     var small: Small?
     var lettering = Lettering.rounded
+    /// Small in the upper left corner, on a key that is a picture.
+    var isBadge = false
 
     struct Small: Hashable, Sendable {
         var text: String
@@ -31,10 +33,11 @@ nonisolated struct Print: Hashable, Sendable {
     }
 
     /// - Parameter top: the size of the key's flat top.
-    init(_ face: KeyFace, letterSize: Double, labelSize: Double, top: CGSize, style: Style) {
+    init(_ face: KeyFace, letterSize: Double, labelSize: Double, top: CGSize, style: Style, isBadge: Bool = false) {
         (content, corner, lettering) = (face.content, face.corner, style.lettering)
         if style.isCapital, case .letter(let letter) = content { content = .letter(letter.uppercased()) }
-        (self.letterSize, self.labelSize, self.width) = (letterSize, labelSize, top.width)
+        (self.letterSize, self.labelSize, self.width, self.isBadge) = (letterSize, labelSize, top.width, isBadge)
+        if isBadge { (self.letterSize, self.labelSize) = (max(letterSize * 0.56, 11), max(labelSize * 0.66, 9)) }
         small = face.hint.map {
             // Clear of the widest capital.
             let size = max(labelSize * 0.56, 9)
@@ -52,14 +55,14 @@ nonisolated struct Print: Hashable, Sendable {
         switch content {
         case .none: return nil
         case .symbol(let name):
-            let size = UIImage.SymbolConfiguration(pointSize: labelSize + 1.5, weight: .medium)
+            let size = UIImage.SymbolConfiguration(pointSize: labelSize + 1.5, weight: isBadge ? .heavy : .medium)
             // Some signs, the smile among them, have another drawing in the dark. Ours stays one.
             let traits = UITraitCollection(userInterfaceStyle: .light)
             return UIImage(systemName: name, compatibleWith: traits)?
                 .applyingSymbolConfiguration(size.applying(UIImage.SymbolConfiguration(paletteColors: [color])))
-        case .letter(let letter): return text(letter, size: letterSize, color: color, width: width - 4)
-        case .text(let label): return text(label, size: labelSize, color: color, width: width - 6)
-        case .smallText(let label): return text(label, size: labelSize - 1, color: color, width: width - 6)
+        case .letter(let letter): return text(letter, size: letterSize, color: color, width: width - 4, weight: isBadge ? .bold : .medium)
+        case .text(let label): return text(label, size: labelSize, color: color, width: width - 6, weight: isBadge ? .bold : .medium)
+        case .smallText(let label): return text(label, size: labelSize - 1, color: color, width: width - 6, weight: isBadge ? .bold : .medium)
         }
     }
 
@@ -84,6 +87,7 @@ nonisolated struct Print: Hashable, Sendable {
 
     /// Where its middle is, seen from the middle of a key's flat top of this size.
     func place(on top: CGSize) -> CGPoint {
+        if isBadge, let size = image(.white)?.size { return CGPoint(x: (size.width - top.width) / 2, y: (size.height - top.height) / 2) }
         if small != nil { return CGPoint(x: 0, y: Self.lower) }
         guard corner != nil, let size = image(.white)?.size else { return .zero }
         return CGPoint(x: (top.width - size.width) / 2 - 7, y: (top.height - size.height) / 2 - 3)

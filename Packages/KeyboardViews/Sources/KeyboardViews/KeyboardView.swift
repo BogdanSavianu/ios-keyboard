@@ -201,7 +201,8 @@ public final class KeyboardView: UIView {
         }
         let area = Area(items.map(\.frame), metrics)
         var shownCaps: [Cap] = []
-        let drawn = items.map { theme.style.form.drawn($0.frame, metrics, narrowest: area.narrowest) }
+        let outlines = outlines(of: items.map { ($0.key, $0.frame) }, in: area, on: board.engine.layer)
+        let drawn = outlines.map(\.frame)
         for (place, key) in keys.enumerated() {
             key.layer.isHidden = place >= items.count
             guard place < items.count else { continue }
@@ -226,7 +227,7 @@ public final class KeyboardView: UIView {
         }
         let plate = plate(under: items.map(\.frame), in: area)
         shadow.frame = keysLayer.frame
-        shadow.contents = shadowPicture(under: drawn, on: plate, in: area)
+        shadow.contents = shadowPicture(under: outlines, on: plate)
         showCase(around: plate, height: wanted)
         light.shrinks = !UIAccessibility.isReduceMotionEnabled
         light.use(
@@ -490,28 +491,50 @@ public final class KeyboardView: UIView {
             height: metrics.keysHeight - above - metrics.bottomInset)
     }
 
-    private func shadowPicture(under drawn: [Rect], on plate: Case.Plate, in area: Area) -> CGImage? {
-        let frames = drawn.map(CGRect.init)
+    /// What is drawn for each key, and how round it is.
+    private struct Outline: Equatable {
+        var frame: Rect
+        var radius: Double
+    }
+
+    private func outlines(of keys: [(key: Key, frame: Rect)], in area: Area, on layer: KeyboardLayer) -> [Outline] {
+        keys.map { outline(of: Theme.name(of: $0.key, on: layer), $0.frame, in: area) }
+    }
+
+    private func outline(of name: String, _ frame: Rect, in area: Area) -> Outline {
+        let form = theme.style.form(of: name)
+        let drawn = form.drawn(frame, board.metrics, narrowest: area.narrowest)
+        let radius = form.radius(drawn.height, usual: area.usual(form), board.metrics)
+        return Outline(frame: drawn, radius: theme.style.artisans[name] == nil ? radius : max(radius, Artisan.radius(drawn.height)))
+    }
+
+    private func shadowPicture(under outlines: [Outline], on plate: Case.Plate) -> CGImage? {
+        let frames = outlines.map { CGRect($0.frame) }
         if let made = shadows.first(where: { $0.frames == frames && $0.plate == plate && $0.theme == theme }) { return made.picture }
-        let form = theme.style.form
-        let usual = area.usual(form)
         let picture = Case.shadow(
-            of: frames.map { ($0, form.radius($0.height, usual: usual, board.metrics)) }, on: plate, size: shadow.bounds.size, theme: theme)
+            of: outlines.map { (CGRect($0.frame), $0.radius) }, on: plate, size: shadow.bounds.size, theme: theme)
         shadows = shadows.suffix(2).filter { $0.theme == theme } + [(frames, plate, theme, picture)]
         return picture
     }
 
     private func cap(for face: KeyFace, key: Key, frame: Rect, in area: Area, on layer: KeyboardLayer) -> Cap {
         let (style, metrics) = (theme.style, board.metrics)
-        let (shape, share) = (style.form.shape(style.material, metrics), metrics.share(frame.height))
-        let drawn = style.form.drawn(frame, metrics, narrowest: area.narrowest)
+        let name = Theme.name(of: key, on: layer)
+        let (form, artisan) = (style.form(of: name), style.artisans[name])
+        let (shape, share) = (form.shape(style.material, metrics), metrics.share(frame.height))
+        let outline = outline(of: name, frame, in: area)
+        let drawn = outline.frame
+        var face = face
+        if artisan != nil, !style.labelsArtisans { (face.content, face.hint) = (.none, nil) }
+        var colors = colors(of: key, on: layer, at: area.place(frame))
+        if let artisan { colors.legend = artisan.ink }
         return Cap(
             size: CGSize(width: drawn.width, height: drawn.height),
             print: Print(
-                face, letterSize: metrics.letterSize * share * style.form.printSize, labelSize: metrics.labelSize * (1 + share) / 2 * (1 + style.form.printSize) / 2,
-                top: CGSize(width: drawn.width - 2 * shape.side, height: drawn.height - shape.top - shape.bottom), style: style),
-            isDimmed: face.isDimmed, colors: colors(of: key, on: layer, at: area.place(frame)), opacity: Look.opacity(style.material), form: style.form,
-            shape: shape, isDark: theme.isDark, radius: style.form.radius(drawn.height, usual: area.usual(style.form), metrics),
+                face, letterSize: metrics.letterSize * share * form.printSize, labelSize: metrics.labelSize * (1 + share) / 2 * (1 + form.printSize) / 2,
+                top: CGSize(width: drawn.width - 2 * shape.side, height: drawn.height - shape.top - shape.bottom), style: style, isBadge: artisan != nil),
+            isDimmed: face.isDimmed, colors: colors, opacity: Look.opacity(style.material), form: form,
+            shape: shape, isDark: theme.isDark, radius: outline.radius, artisan: artisan,
             smiles: key.action == .space && style.housing?.smiles == true && face.corner == nil)
     }
 
@@ -554,11 +577,12 @@ public final class KeyboardView: UIView {
             }
         }
         for layer in [KeyboardLayer.letters, .numbers] {
-            let frames = board.keys(on: layer).map(\.frame)
+            let items = board.keys(on: layer)
+            let frames = items.map(\.frame)
             guard board.panel == nil, !frames.isEmpty else { continue }
             let area = Area(frames, board.metrics)
-            let drawn = frames.map { theme.style.form.drawn($0, board.metrics, narrowest: area.narrowest) }
-            _ = shadowPicture(under: drawn, on: plate(under: frames, in: area), in: area)
+            let outlines = outlines(of: items.map { ($0.key, $0.frame) }, in: area, on: layer)
+            _ = shadowPicture(under: outlines, on: plate(under: frames, in: area))
         }
         for cap in wanted where !caps.has(cap) {
             _ = caps.blank(of: cap)

@@ -93,6 +93,69 @@ extension ViewTests {
             }
         }
 
+        /// Artisan keys in every look: Tools/look <simulator id> <folder> drawArtisans.
+        @Test(.enabled(if: folder != nil)) func drawArtisans() throws {
+            let folder = try #require(Self.folder)
+            let wanted = ProcessInfo.processInfo.environment["LOOK_STYLES"]?.split(separator: ",").map(String.init)
+            for style in Style.made where wanted?.contains(style.id) ?? true {
+                for (name, width) in [("folded", 452.0), ("open", 669), ("turned", 801)] {
+                    var settings = Settings()
+                    settings.capitalizes = false
+                    settings.wear(style.id)
+                    settings.style.artisans = Self.everywhere
+                    settings.style.light.press = .ring
+                    let view = KeyboardView(document: Nowhere(), settings: settings)
+                    view.overrideUserInterfaceStyle = style.id == "day" ? .light : .dark
+                    view.frame = CGRect(x: 0, y: 0, width: width, height: 200)
+                    view.layoutIfNeeded()
+                    view.fitItsKeys()
+                    var pictures = [view.picture(scale: 2)]
+                    if name == "folded" {
+                        pictures += [view.picture(pressed: ["g"], age: 0.13, scale: 2)]
+                        settings.style.labelsArtisans = false
+                        view.board.settings = settings
+                        view.setNeedsLayout()
+                        pictures += [view.picture(scale: 2)]
+                    }
+                    for (place, picture) in pictures.enumerated() {
+                        try #require(picture?.pngData()).write(to: URL(filePath: "\(folder)/artisans-\(style.id)-\(name)-\(place).png"))
+                    }
+                }
+            }
+        }
+
+        /// One of each, on letters and on wider keys.
+        private static let everywhere: [String: Artisan] = [
+            "q": .coral, "t": .fireCoral, "p": .axolotl, "d": .river, "h": .dusk, "l": .guardian, "v": .violetRiver, "b": .sunsetCoral, "m": .blueRiver,
+            "shift": .axolotl, "delete": .river, "return": .dusk, "layer": .guardian, "emoji": .coral, "calculator tool": .violetRiver, "close tool": .fireCoral,
+        ]
+
+        @Test func everyArtisanHasItsPictures() throws {
+            for artisan in Artisan.allCases {
+                for width in Artisan.widths {
+                    let picture = try #require(Caps.picture(of: artisan, for: CGSize(width: 50 * width, height: 50)), "\(artisan) \(width)")
+                    #expect(abs(picture.size.width / picture.size.height - width) < 0.02, "\(artisan) \(width)")
+                    #expect(picture.size.height * picture.scale >= 280)
+                }
+            }
+        }
+
+        /// An artisan key is a picture on the same key: it types what the key did, and VoiceOver says so.
+        @Test(arguments: ["night", "taffy", "typewriter"], [true, false]) func artisanKeysType(_ look: String, _ labels: Bool) throws {
+            let field = Field()
+            let (window, view) = ViewTests.show(field, width: 452) {
+                $0.wear(look)
+                ($0.suggests, $0.corrects, $0.capitalizes) = (false, false, false)
+                ($0.style.artisans, $0.style.labelsArtisans) = (Self.everywhere, labels)
+            }
+            defer { window.isHidden = true }
+            for letter in ["q", "p", "h", "v"] { ViewTests.tap(letter, in: view) }
+            ViewTests.tap("delete", in: view)
+            #expect(field.text == "qph")
+            let names = view.accessibilityElements?.compactMap { ($0 as? UIAccessibilityElement)?.accessibilityLabel } ?? []
+            #expect(names.contains("q") && names.contains("Shift") && names.contains("Return"), "\(names)")
+        }
+
         /// A case moves the keys down, and the picture of a key may be larger than the key: a tap still lands on the right one.
         @Test(arguments: Style.made.map(\.id), [452.0, 669, 801]) func everyKeyTakesItsTaps(_ look: String, _ width: Double) throws {
             for suggests in [true, false] {
@@ -147,11 +210,14 @@ extension ViewTests {
             window.isHidden = true
         }
 
-        /// What the pictures of a look take, with the numbers' keys and both sizes of letters: iOS ends a keyboard that takes too much.
+        /// What the pictures of a look take, with the numbers' keys, both sizes of letters and 16 different artisan keys, which are 1 MB of it: iOS ends a keyboard that takes too much.
         @Test(arguments: [452.0, 669]) func noLookTakesMuchMemory(_ width: Double) async throws {
             var report: [String] = []
             for style in Style.made {
-                let (window, view) = ViewTests.show(Field(), width: width) { $0.wear(style.id) }
+                let (window, view) = ViewTests.show(Field(), width: width) {
+                    $0.wear(style.id)
+                    $0.style.artisans = Self.everywhere
+                }
                 for _ in 0..<2 {
                     try await Task.sleep(for: .seconds(0.6))
                     ViewTests.tap("layer", in: view)
@@ -159,7 +225,7 @@ extension ViewTests {
                 try await Task.sleep(for: .seconds(0.6))
                 let each = Double(view.pictureBytes) / 1_048_576
                 report.append("\(style.id) \(String(format: "%.1f", each)) MB")
-                #expect(each > 1 && each < 16, "\(style.id)")
+                #expect(each > 1 && each < 17, "\(style.id)")
                 window.isHidden = true
             }
             print("MEASURED \(Int(width)) pt pictures: " + report.joined(separator: ", "))

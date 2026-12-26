@@ -13,6 +13,8 @@ struct Cap: Hashable {
     var shape: Look.Shape
     var isDark: Bool
     var radius: Double
+    /// Made by hand, in place of what the colors and the form say.
+    var artisan: Artisan?
     /// Pressed into the cap, as on the space bar of a keyboard that is happy to see you.
     var smiles = false
 
@@ -22,11 +24,13 @@ struct Cap: Hashable {
         (blank.print, blank.isDimmed) = (.none, false)
         // The ring around a round key is of the print's color.
         if form != .circle { blank.colors.legend = colors.cap }
+        // An artisan key looks the same wherever it is.
+        if artisan != nil { blank.colors = KeyColors(cap: .black, legend: .black) }
         return blank
     }
 
     fileprivate var legend: Legend {
-        Legend(print: print, color: colors.legend, alpha: isDimmed ? 0.4 : print.corner != nil ? 0.5 : 1)
+        Legend(print: print, color: colors.legend, alpha: isDimmed ? 0.4 : print.corner != nil ? 0.5 : 1, isRaised: artisan != nil)
     }
 
     /// The flat top, where the print is.
@@ -40,6 +44,8 @@ struct Cap: Hashable {
         var color: Tint
         var alpha: Double
         var isSmall = false
+        /// With a shadow around it, to be read on a picture.
+        var isRaised = false
     }
 
     /// The small number, which is the same beside a small and a large letter.
@@ -47,7 +53,7 @@ struct Cap: Hashable {
         guard print.small != nil else { return nil }
         var alone = print
         (alone.content, alone.letterSize, alone.corner) = (.none, 0, nil)
-        return Legend(print: alone, color: colors.legend, alpha: Print.smallAlpha, isSmall: true)
+        return Legend(print: alone, color: colors.legend, alpha: artisan == nil ? Print.smallAlpha : 1, isSmall: true, isRaised: artisan != nil)
     }
 }
 
@@ -107,7 +113,15 @@ struct Caps {
         guard let image = legend.isSmall ? legend.print.smallImage(color) : legend.print.image(color) else { return nil }
         let format = UIGraphicsImageRendererFormat()
         (format.scale, format.opaque, format.preferredRange) = (scale, false, .standard)
-        return UIGraphicsImageRenderer(size: image.size, format: format).image { _ in image.draw(at: .zero) }.cgImage
+        guard legend.isRaised else { return UIGraphicsImageRenderer(size: image.size, format: format).image { _ in image.draw(at: .zero) }.cgImage }
+        let room = 3.0
+        return UIGraphicsImageRenderer(size: CGSize(width: image.size.width + 2 * room, height: image.size.height + 2 * room), format: format).image { context in
+            let behind = legend.color.luminance > 0.4 ? UIColor(white: 0, alpha: 0.9) : UIColor(white: 1, alpha: 0.8)
+            for blur in [1.0, 1.6, 2.8] {
+                context.cgContext.setShadow(offset: CGSize(width: 0, height: 0.3), blur: blur, color: behind.cgColor)
+                image.draw(at: CGPoint(x: room, y: room))
+            }
+        }.cgImage
     }
 
     private func draw(_ cap: Cap) -> CGImage? {
@@ -119,6 +133,11 @@ struct Caps {
         let (shape, colors, face) = (cap.shape, cap.colors, cap.face)
         return UIGraphicsImageRenderer(size: cap.size, format: format).image { context in
             let context = context.cgContext
+            if let artisan = cap.artisan {
+                UIBezierPath(roundedRect: bounds, cornerRadius: cap.radius).addClip()
+                context.interpolationQuality = .high
+                return Self.picture(of: artisan, for: cap.size)?.draw(in: bounds) ?? ()
+            }
             // The sides fall away from the top, darkest at the foot.
             let foot = 1 - (shape.bottom + 1) / cap.size.height
             // White keys are shaded with a cool gray, all others with black.
@@ -177,6 +196,12 @@ struct Caps {
             }
             context.restoreGState()
         }.cgImage
+    }
+
+    /// - Parameter size: of the key it is for.
+    static func picture(of artisan: Artisan, for size: CGSize) -> UIImage? {
+        let name = "Artisans/\(artisan.rawValue)-\(Artisan.width(for: (size.width, size.height)))"
+        return Bundle.module.path(forResource: name, ofType: "jpg").flatMap(UIImage.init(contentsOfFile:))
     }
 
     /// What white keys turn to in the shade.

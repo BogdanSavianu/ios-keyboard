@@ -114,6 +114,26 @@ import Testing
 
     // MARK: In the settings
 
+    /// One a newer version has made is a usual key here, and the others stay.
+    @Test func artisanKeysAreKept() throws {
+        var settings = Settings()
+        var style = Style.taffy
+        (style.artisans, style.labelsArtisans) = (["q": .fireCoral, "delete": .axolotl], false)
+        settings.keep(style)
+        let data = try JSONEncoder().encode(settings)
+        #expect(try JSONDecoder().decode(Settings.self, from: data) == settings)
+        let newer = try #require(String(data: data, encoding: .utf8)).replacing("coral-fire", with: "comet")
+        let read = try #require(try read(newer).style("taffy"))
+        #expect(read.artisans == ["delete": .axolotl] && read.name == style.name)
+    }
+
+    @Test func anArtisanIsStretchedLittle() {
+        for (size, width) in [((41.0, 51.0), 0.83), ((60, 51), 1.2), ((68, 51), 1.2), ((87, 51), 1.9), ((112, 51), 1.9)] {
+            #expect(Artisan.width(for: size) == width)
+            #expect(abs(log(size.0 / size.1 / width)) < 0.2)
+        }
+    }
+
     /// Whoever had chosen something before there were looks still has it.
     @Test func oldChoicesStay() throws {
         let old = #"{"light":{"press":"ring","palette":"cool","strength":0.7},"material":"clear","appearance":"dark","accentKeys":true}"#

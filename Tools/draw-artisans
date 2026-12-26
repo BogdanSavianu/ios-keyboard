@@ -1,0 +1,5 @@
+#!/bin/zsh
+# Draws the artisan keys with Blender: Tools/draw-artisans [name …] [--wide 0.83,1.2] [--high 512] [--samples 200] [--out folder]
+set -eu
+cd "$(dirname "$0")/.."
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P Tools/Artisans/artisans.py -- "$@" 2>&1 | grep -E "Error|error|line [0-9]|Saved:|Traceback" || true

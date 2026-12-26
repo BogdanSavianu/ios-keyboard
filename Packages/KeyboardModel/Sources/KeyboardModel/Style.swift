@@ -22,6 +22,10 @@ public struct Style: Codable, Hashable, Sendable, Identifiable {
     public var paint: Paint?
     /// Single keys, by name (`Theme.name(of:on:)`).
     public var keys: [String: KeyColors] = [:]
+    /// Keys made by hand, by the same names, in place of a cap.
+    public var artisans: [String: Artisan] = [:]
+    /// Whether those still say, small in a corner, what they type.
+    public var labelsArtisans = true
     public var light = LightSettings()
 
     public init(id: String, name: String, letters: KeyColors, sides: KeyColors) {
@@ -49,11 +53,16 @@ public struct Style: Codable, Hashable, Sendable, Identifiable {
         sides = read(.sides, standard.sides)
         paint = try? values.decodeIfPresent(Paint.self, forKey: .paint)
         keys = read(.keys, standard.keys)
+        artisans = read(.artisans, [:] as [String: String]).compactMapValues(Artisan.init(rawValue:))
+        labelsArtisans = read(.labelsArtisans, standard.labelsArtisans)
         light = read(.light, standard.light)
     }
 
     /// Whether light falls on it, or has to shine through it.
     public var isDark: Bool { plate.map { $0.luminance < 0.18 } ?? isNight }
+
+    /// Among round keys an artisan key is still a whole one.
+    public func form(of name: String) -> KeyForm { form == .circle && artisans[name] != nil ? .sculpted : form }
 }
 
 /// The shape of a key's cap.
