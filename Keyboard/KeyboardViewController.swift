@@ -68,9 +68,14 @@ final class KeyboardViewController: UIInputViewController {
             health.note(.words)
         }
         // iOS answers on a thread of its own: without `@Sendable` that ends the keyboard, and Apple's takes its place.
-        requestSupplementaryLexicon { @Sendable lexicon in
-            let entries = lexicon.entries.map { ($0.userInput, $0.documentText) }
-            Task { @MainActor in Learning.shared.use(entries) }
+        requestSupplementaryLexicon { @Sendable [weak self] lexicon in
+            let entries = lexicon.entries.map { Shortcut(typed: $0.userInput, text: $0.documentText) }
+            Task { @MainActor in
+                // "Ana" for "ana" is a name. All others are text replacements from the Settings of iOS.
+                let isName = { (entry: Shortcut) in entry.typed.lowercased() == entry.text.lowercased() }
+                Learning.shared.use(entries.filter(isName).map(\.text))
+                self?.keyboard.board.systemShortcuts = entries.filter { !isName($0) }
+            }
         }
         for (name, action) in [
             (Notification.Name.NSExtensionHostDidEnterBackground, #selector(hostLeft)),

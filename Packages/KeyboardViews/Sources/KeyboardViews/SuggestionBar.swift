@@ -140,7 +140,7 @@ final class SuggestionBar: UIView {
         var choice: Choice? {
             didSet {
                 guard choice != oldValue else { return }
-                label.text = suggestion.map { $0.kind == .literal ? "“\($0.text)”" : $0.text }
+                label.text = suggestion.map { $0.kind == .literal ? "“\($0.text)”" : $0.text.replacing("\n", with: " ") }
                 if case .undo = choice { arrow.isHidden = false } else { arrow.isHidden = true }
                 ground()
             }
@@ -178,7 +178,7 @@ final class SuggestionBar: UIView {
         }
 
         private func ground() {
-            let strength = isPressed ? 0.2 : suggestion?.kind == .correction ? 0.09 : 0
+            let strength = isPressed ? 0.2 : [.correction, .shortcut].contains(suggestion?.kind) ? 0.09 : 0
             layer.backgroundColor = colors.legend.ui.withAlphaComponent(strength).cgColor
         }
 

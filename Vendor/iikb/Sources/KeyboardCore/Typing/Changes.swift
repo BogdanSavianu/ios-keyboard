@@ -65,7 +65,7 @@ extension TypingEngine {
         }
         let head = String(text.before.dropLast(tail.count))
         let word = Words.current(in: head)
-        let context = Words.context(before: word, in: head)
+        let context = text.context(before: word, in: head)
         if word == change.original[...] { count(change.original, after: context, trailing: tail.count) }
         for (place, var next) in later.enumerated() {
             next.end += shift

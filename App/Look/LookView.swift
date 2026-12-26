@@ -17,6 +17,9 @@ struct LookView: View {
         var id: String { style.id }
     }
 
+    @State private var scroll = ScrollPosition()
+    @FocusState private var isTrying: Bool
+
     var body: some View {
         @Bindable var model = model
         NavigationStack {
@@ -42,6 +45,7 @@ struct LookView: View {
                     }
                     TextField("Try it here", text: $trial, axis: .vertical)
                         .lineLimit(1...4)
+                        .focused($isTrying)
                         .padding(.horizontal, 20)
                         .padding(.vertical, 14)
                         .background(.fill.tertiary, in: .rect(cornerRadius: 25))
@@ -53,6 +57,11 @@ struct LookView: View {
                 .frame(maxWidth: .infinity)
             }
             .scrollDismissesKeyboard(.interactively)
+            .scrollPosition($scroll)
+            // iOS only brings the line of text in sight, and the keyboard would cover the lower edge of its field.
+            .onScrollGeometryChange(for: CGFloat.self, of: \.contentInsets.bottom) { before, now in
+                if isTrying, now > before { withAnimation { scroll.scrollTo(edge: .bottom) } }
+            }
             .background { Stage(style: worn) }
             .navigationTitle("Firefly")
             .navigationBarTitleDisplayMode(.inline)

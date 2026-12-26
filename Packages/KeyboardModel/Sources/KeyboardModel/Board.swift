@@ -34,6 +34,9 @@ public final class Board {
     public private(set) var shown: Shown?
     public let fingers = Fingers()
     public var settings: Settings { didSet { if settings != oldValue { apply() } } }
+    /// The text replacements in the Settings of iOS. One's own go before them.
+    public var systemShortcuts: [Shortcut] = [] { didSet { if systemShortcuts != oldValue { apply() } } }
+    private var shortcuts: [Shortcut] = []
     /// The space around the keys, which the look has. When it changes, a letter that is held stays the one that was touched.
     public var spacing = Spacing() {
         didSet {
@@ -284,6 +287,8 @@ public final class Board {
         own.slideToType = false
         own.snippetPrefix = ""
         if engine.settings != own { engine.settings = own }
+        let all = settings.shortcuts + (settings.usesSystemShortcuts ? systemShortcuts : [])
+        if all != shortcuts { (shortcuts, _) = (all, engine.use(all)) }
         if engine.keepsOutcomes != settings.keepsLog { engine.keepsOutcomes = settings.keepsLog }
         layOut()
     }

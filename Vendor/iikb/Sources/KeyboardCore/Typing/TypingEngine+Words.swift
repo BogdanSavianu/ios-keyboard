@@ -9,6 +9,8 @@ struct Revert: Hashable {
     var between = " "
     /// Ours: the sentence model's change.
     var isRevised = false
+    /// Ours: no correction, but a shortcut's text.
+    var isShortcut = false
 
     var offeredText: String { original + ((typedFollowing ?? following).map { between + $0 } ?? "") }
     var suffix: String { following.map { between + $0 } ?? "" }
@@ -35,8 +37,6 @@ struct StraySpace: Hashable {
 /// retyped over them; and the taps before the word in the same run, when a key that's no part of a word was hit right
 /// after a word's letters ("great@"): those letters' taps and that key's, which may have been the space.
 struct WordTaps: Hashable {
-    /// Ours: the word, or a part of it, came whole from the clipboard. It is as it was meant, and nobody aimed at its letters.
-    var isPasted = false
     var letters: [Tap] = []
     var erased: [Int: Tap] = [:]
     var retyped: [TapSample] = []
@@ -62,9 +62,7 @@ struct WordTaps: Hashable {
     mutating func move(_ moved: (Tap) -> Tap?) {
         let (letters, before) = (self.letters.compactMap(moved), self.before.compactMap(moved))
         guard letters.count == self.letters.count, before.count == self.before.count else {
-            let wasPasted = isPasted
             self = WordTaps()
-            isPasted = wasPasted
             return
         }
         (self.letters, self.before, erased) = (letters, before, erased.compactMapValues(moved))
@@ -194,6 +192,8 @@ extension TypingEngine {
         if defersSuggestions && suggestion.kind != .literal {
             guard !suggestionsAreStale, suggestions.contains(suggestion) else { return false }
         }
+        if suggestion.kind == .shortcut { return pickShortcut(suggestion.text, in: document) }
+        if suggestion.kind == .literal, pickAsTyped(suggestion.text, in: document) { return true }
         if suggestion.kind == .snippet {
             accept(snippet: suggestion.text, in: document)
             return true
@@ -206,7 +206,7 @@ extension TypingEngine {
         let (word, tail) = suggested
         guard text[..<word.startIndex] == suggestionsBefore else { return false }
         let (wasFinished, wentBack, replaced) = (isFinished(word + tail), !isTyping, original(of: word + tail))
-        var context = Words.context(before: word, in: text)
+        var context = self.text.context(before: word, in: text)
         let whole = suggestion.kind == .revert ? String(word) : reachEnd(of: word, tail: tail, in: document)
         var chosen = suggestion.text
         let undo = revert
@@ -221,9 +221,9 @@ extension TypingEngine {
                 chosen = undo.typedFollowing ?? following
                 let head = String(self.text.before.dropLast(chosen.count + 1))
                 count(
-                    undo.original, after: Words.context(before: Words.current(in: head), in: head),
+                    undo.original, after: self.text.context(before: Words.current(in: head), in: head),
                     trailing: chosen.count + 1)
-                context = Words.context(before: Words.current(in: self.text.before), in: self.text.before)
+                context = self.text.context(before: Words.current(in: self.text.before), in: self.text.before)
                 if let typed = undo.typedFollowing {
                     history.choose(typed, keeping: true, in: learner)
                 }
@@ -234,7 +234,7 @@ extension TypingEngine {
             pending?.word = chosen
             tally.undone += 1
             if undo.isRevised { tally.revisedUndone += 1 }
-        case .literal, .answer, .correction, .candidate, .snippet:
+        case .literal, .answer, .correction, .candidate, .snippet, .shortcut:
             if !whole.isEmpty, history.word(endingAt: self.text.owned)?.text == whole {
                 pending = nil
             }
@@ -281,6 +281,7 @@ extension TypingEngine {
 
     /// Ours: a correction goes back to what was typed, and what ended the word stays.
     mutating func takeBack(_ undo: Revert, in document: some TextDocument) {
+        if undo.isShortcut { return takeBackShortcut(undo, in: document) }
         guard let trailing = undo.trailing, case let length = undo.replacement.count + undo.suffix.count + trailing.count,
             text.owned >= length
         else { return write("", replacing: 1, in: document) }
@@ -290,11 +291,11 @@ extension TypingEngine {
             last = undo.typedFollowing ?? following
             let head = String(text.before.dropLast(last.count + undo.between.count))
             count(
-                undo.original, after: Words.context(before: Words.current(in: head), in: head),
+                undo.original, after: text.context(before: Words.current(in: head), in: head),
                 trailing: last.count + undo.between.count)
             if undo.typedFollowing != nil { keep(last, over: following) }
         }
-        let context = Words.context(before: Words.current(in: text.before), in: text.before)
+        let context = text.context(before: Words.current(in: text.before), in: text.before)
         let wasKept = learner?.memory.isKept(undo.original) != false
         keep(undo.original, over: undo.replacement)
         learner?.recordRefusal(of: undo.replacement, for: undo.original)
@@ -432,7 +433,7 @@ extension TypingEngine {
             typing = WordTaps()
             self.stray = nil
         }
-        guard let corrector, !typing.isPasted else { return }
+        guard let corrector, !self.text.isWordGiven else { return }
         let text = self.text.before
         let word = Words.current(in: text)
         guard !word.isEmpty else { return }
@@ -456,7 +457,8 @@ extension TypingEngine {
         }
         var final = String(word)
         var typedText = final
-        var context = Words.context(before: word, in: text)
+        let known = self.text
+        var context = known.context(before: word, in: text)
         let owned = self.text.owned
         guard owned >= word.count, Words.isCorrectable(word, in: text), swipedWord == nil, calculation == nil else {
             return settle(final, typed: final, after: context, ending: ending)
@@ -489,7 +491,8 @@ extension TypingEngine {
             typing.letters = [stray.tap] + typing.letters
             final = joined
             typedText = joined
-            context = (before, Words.previous(before: Words.current(in: head), in: head))
+            let first = Words.current(in: head)
+            context = known.given.holds(first.count, endingBack: text.count - head.count) ? (nil, nil) : (before, known.context(before: first, in: head).previous)
             tally.corrected += 1
         } else if let pending, owned >= pending.word.count + 1 + word.count,
             let join = join(typed, after: pending, in: text)
@@ -632,14 +635,14 @@ extension TypingEngine {
         guard Words.isCorrectable(run, in: text),
             zip(run, taps).allSatisfy({ Words.plain(String($0)).lowercased() == $1.key.lowercased() })
         else { return nil }
-        return TypedWord(String(run), taps: taps, previous: Words.previous(before: run, in: text))
+        return TypedWord(String(run), taps: taps, previous: self.text.context(before: run, in: text).previous)
     }
 
     /// You left the word in progress as it stands, by sending it or putting the keyboard away, so it's kept as typed.
     mutating func keepWord(in text: TextState) {
         let word = Words.current(in: text.before)
-        if !word.isEmpty, text.owned >= word.count, history.word(endingAt: text.owned) == nil {
-            settle(String(word), typed: String(word), after: Words.context(before: word, in: text.before), ending: nil)
+        if !word.isEmpty, text.owned >= word.count, history.word(endingAt: text.owned) == nil, !text.isWordGiven {
+            settle(String(word), typed: String(word), after: text.context(before: word, in: text.before), ending: nil)
         }
         learnPending()
     }
@@ -685,7 +688,7 @@ extension TypingEngine {
         let word = Words.current(in: text)
         guard !word.isEmpty, Words.isCorrectable(word, in: text) else { return }
         _ = join(
-            TypedWord(String(word), taps: typing.letters, previous: Words.previous(before: word, in: text)),
+            TypedWord(String(word), taps: typing.letters, previous: self.text.context(before: word, in: text).previous),
             after: pending, in: text)
     }
 
@@ -698,7 +701,8 @@ extension TypingEngine {
         guard head.hasSuffix(pending.word + " ") else { return nil }
         let firstText = Words.current(in: String(head.dropLast()))
         guard firstText == pending.word[...] else { return nil }
-        let context = Words.context(before: firstText, in: String(head.dropLast()))
+        let firstHead = String(head.dropLast())
+        let context = self.text.context(before: Words.current(in: firstHead), in: firstHead)
         let first = TypedWord(pending.typed, taps: pending.taps, previous: context.previous)
         guard
             let joined = corrector.joined(
@@ -717,7 +721,7 @@ extension TypingEngine {
         let text = self.text.before
         let head = String(text.dropLast())
         guard text.hasSuffix(pending.word + " "), Words.current(in: head) == pending.word[...] else { return false }
-        let context = Words.context(before: Words.current(in: head), in: head)
+        let context = self.text.context(before: Words.current(in: head), in: head)
         guard
             let joined = corrector.joined(
                 TypedWord(pending.typed, taps: pending.taps, previous: context.previous), space: end, nil)
@@ -755,8 +759,6 @@ extension TypingEngine {
     /// A delete that took no letter of the word in progress may have gone back into the word before it: that word is in
     /// progress again (its taps come back to be erased and retyped), or broken, and either way no longer kept.
     mutating func eraseTap() {
-        // Ours: once all of a pasted word is gone, the next one is typed.
-        if typing.isPasted, Words.current(in: text.before).isEmpty { typing.isPasted = false }
         guard !typing.eraseLast(), let pending else { return }
         let current = Words.current(in: text.before)
         let inProgress = current == pending.word[...]
@@ -815,12 +817,21 @@ extension TypingEngine {
             suggestions = swiped.alternatives
             return
         }
+        if tail.isEmpty, let shortcut = waitingShortcut {
+            suggestions = [Suggestion(shortcut.typed, .literal), Suggestion(shortcut.text, .shortcut)]
+            return
+        }
+        // Ours: "compania" for the "com" of an address would only spoil it.
+        if self.text.given.holds(whole.count, endingBack: -tail.count) {
+            (suggestions, emojiSuggestions) = ([], [])
+            return
+        }
         guard let corrector else {
             suggestions = []
             return
         }
         let typed = TypedWord(
-            String(whole), taps: tail.isEmpty ? typing.letters : [], previous: Words.previous(before: word, in: text))
+            String(whole), taps: tail.isEmpty ? typing.letters : [], previous: self.text.context(before: word, in: text).previous)
         // As the space reads it, or the bar would mark another word than the one that is written.
         let context = isTyping ? withHyphen(suggestionsBefore, before: typed) ?? suggestionsBefore : suggestionsBefore
         defer { suggestions = suggestions.map { Suggestion(written($0.text), $0.kind) } }

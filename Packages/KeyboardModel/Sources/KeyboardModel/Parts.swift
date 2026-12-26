@@ -3,7 +3,7 @@ import Foundation
 /// What can be put back alone: each section of the app, and each part of a look.
 extension Settings {
     public enum Part: CaseIterable, Sendable {
-        case rows, tools, hotkeys, clipboard, text, keys, feel
+        case rows, tools, hotkeys, shortcuts, clipboard, text, keys, feel
     }
 
     public mutating func reset(_ part: Part) {
@@ -14,6 +14,7 @@ extension Settings {
             (showsNumberRow, showsNumbersOnLetters) = (usual.showsNumberRow, usual.showsNumbersOnLetters)
         case .tools: tools = usual.tools
         case .hotkeys: hotkeys = usual.hotkeys
+        case .shortcuts: (shortcuts, usesSystemShortcuts) = (usual.shortcuts, usual.usesSystemShortcuts)
         case .clipboard:
             // Switched off, it deletes what was kept, and how often it was emptied only ever goes up. Neither is a choice to put back.
             let (isOn, clears) = (clipboard.isOn, clipboard.clears)

@@ -3,6 +3,8 @@ public struct Suggestion: Codable, Hashable, Sendable {
         case literal, correction, candidate, revert
         /// A snippet's keyword, which goes on from what you've typed after the prefix.
         case snippet
+        /// Ours: the text of the shortcut that was typed, which the space bar writes.
+        case shortcut
         /// The calculator's answer, which replaces this text before the caret (`Calculation`).
         case answer(replacing: String)
     }

@@ -339,6 +339,21 @@ With the last step of the training, on the reporting half, simulated typing with
   the drawing. The letter stays, small in a corner, and can be switched off. The space bar is too long
   for one. Each adds about 1.5 ms to the opening: Taffy opens in 34 ms, with 16 of them in 57 (simulator).
 
+## Shortcuts
+
+- **"@@" becomes the text at once, "vb" with the space after it.** Letters may go on as a word, two signs hardly ever do. One sign alone waits too:
+  "@" may begin a name. When one shortcut begins like another, the shorter one waits as well.
+- **One tap on delete brings the signs back**, and they are not replaced again in that place. So does a field that has no room for the text.
+- **Nothing of the text is learned, corrected or logged**, since it is often an address or a number. The first version forgot this after one more word,
+  because only the word in progress was known to be given. Now the engine knows it for each part of the text, as long as it stands there. The same goes for
+  what is pasted.
+- **Only whole words.** Not the "s" of "it's", not the "n" of "n-am". In search fields and where one signs in, only the space and return end one, since a
+  period goes on in an address there.
+- **Passwords, codes and cards take no shortcuts.** A password that an app shows openly, and says nothing about, can't be told from a name.
+- **The text replacements of iOS work the same way.** iOS gives them to any keyboard, without Full Access. Before, they were only read as words, so one
+  made of signs did nothing. One's own come first when both have the same signs.
+- Looking for one of 300 after each letter takes 3 to 12 µs (Mac).
+
 ## The app
 
 - **Three tabs, after three questions:** how it looks, how it types, what it learned. Each has its own picture: the keyboards side by side,

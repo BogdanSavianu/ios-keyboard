@@ -123,6 +123,13 @@ number of broken ones. Typing is complete without it.
 - Every write that touches a correction's text forgets the correction. `UndoTests.allOfItComesBack` types slips at random, takes everything
   back, and wants the very letters that were tapped. Run it after any change to how the engine writes.
 
+## Text that was not typed
+
+What a shortcut or the clipboard wrote may be an address or a number. **Protecting the word in progress is not enough**: one word later, after a send, a
+redo or a tap back into it, it looks like typed text, and was learned and logged [ours]. So `GivenText` keeps the places of all such text, counted from the
+caret, and whatever is stored takes its context from `TextState.context`, never from `Words.context`. A test for "nothing is learned" has to go on typing, send, undo
+and go back.
+
 ## Measuring
 
 Nothing got better until this says so. Two halves, never mixed: one to tune with, one to report with. The second is opened at the end.

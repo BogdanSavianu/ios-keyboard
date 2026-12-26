@@ -271,6 +271,7 @@ import Testing
         (changed.suggests, changed.tools, changed.hotkeys) = (false, [.paste], ["a": .tool(.paste)])
         (changed.clipboard.isOn, changed.clipboard.clears, changed.clipboard.skipsSecrets) = (true, 7, !changed.clipboard.skipsSecrets)
         (changed.corrects, changed.spaceText, changed.feelStrength) = (false, "hi", 0.1)
+        (changed.shortcuts, changed.usesSystemShortcuts) = ([Shortcut(typed: "@@", text: "name@example.com")], false)
         changed.keepsLog = true
         for (number, part) in Settings.Part.allCases.enumerated() {
             #expect(!changed.isUsual(part), "\(part)")

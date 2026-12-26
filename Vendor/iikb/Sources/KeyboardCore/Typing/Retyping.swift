@@ -112,6 +112,9 @@ extension TypingEngine {
         guard !traits.isPrivate, typing.letters.isEmpty, text.selected.isEmpty else { return }
         let (word, head) = Self.whole(text)
         guard !word.isEmpty, retyping.visited?.head != head else { return }
+        // What came whole is not ours to learn from.
+        let current = Words.current(in: text.before).count
+        guard !text.given.holds(word.count, endingBack: current - word.count) else { return }
         // A word typed just now is in the history.
         guard text.owned < Words.current(in: text.before).count || word.count > Words.current(in: text.before).count else { return }
         retyping.visited = Retyping.Visited(word: word, head: head)
@@ -151,7 +154,7 @@ extension TypingEngine {
         guard head == visited.head, !word.isEmpty, word != visited.word else { return }
         (retyping.replaced, retyping.isStillCounted) = (visited.word, true)
         let before = String(known.before.dropLast(Words.current(in: known.before).count))
-        let context = Words.context(before: before[before.endIndex...], in: before)
+        let context = known.context(before: before[before.endIndex...], in: before)
         learnReplaced(by: word, after: context)
         learner.record(word, after: context.previous, earlier: context.earlier)
     }

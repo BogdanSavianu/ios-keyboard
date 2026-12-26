@@ -30,6 +30,10 @@ public struct TextState: Hashable, Sendable {
 
     /// Ours: the time of the edit that is made now.
     var time = 0.0
+    /// Ours: what of it came whole.
+    var given = GivenText()
+    /// Ours: the app has shown some of the text. One that never does looks like an empty field.
+    private(set) var isShown = false
 
     private struct Remembered: Hashable, Sendable {
         var time: Double
@@ -45,22 +49,27 @@ public struct TextState: Hashable, Sendable {
 
     public mutating func insert(_ text: String) {
         remember()
+        given.deleteAhead(selected.count)
         selected = ""
         before += text
         owned += text.count
+        given.insert(text.count)
     }
 
     public mutating func deleteBackward(_ count: Int) {
         remember()
+        given.deleteAhead(selected.count)
         let count = selected.isEmpty ? count : count - 1
         selected = ""
         before.removeLast(min(count, before.count))
         owned = max(owned - count, 0)
+        given.delete(count)
     }
 
     public mutating func moveCursor(by offset: Int) {
         remember()
         owned = 0
+        given.move(by: offset)
         if !selected.isEmpty {
             selected = ""
             isKnown = false
@@ -83,6 +92,7 @@ public struct TextState: Hashable, Sendable {
     {
         let host = host ?? ""
         let hostSelected = hostSelected ?? ""
+        if !host.isEmpty { isShown = true }
         if isKnown, !host.isEmpty,
             let index = unconfirmed.firstIndex(where: {
                 Self.agree(host, $0.tail, reach: $0.reach) && Self.agree(after: hostAfter, $0.after)
@@ -111,6 +121,7 @@ public struct TextState: Hashable, Sendable {
         isKnown = true
         reach = host.count
         unconfirmed = []
+        if isEmpty { given = GivenText() } else { given.find(before: before, after: selected + (after ?? "")) }
         return .changed
     }
 

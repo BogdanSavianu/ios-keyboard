@@ -77,7 +77,8 @@ phone, change its mark and add the date.
   the app took it (`checkReplacement`). Delete after a return never brings a correction back: in a chat it would send [ours, tests].
 - Delete removes a whole visible character (emoji, letters with marks), not one code point.
 - iOS has no API for underlines in the host's text or for corrections beside the cursor [Apple 2017].
-- `UILexicon` (`requestSupplementaryLexicon`) gives the user's text replacements and names from Contacts, without Full Access [Apple]. Its closure
+- `UILexicon` (`requestSupplementaryLexicon`) gives the user's text replacements and names from Contacts, without Full Access [Apple]. A name has
+  the same letters on both sides, all others are replacements, and those can be made of signs ("@@") that no list of words finds [ours]. Its closure
   comes on another queue: where the main actor is the default, write `{ @Sendable lexicon in … }` and pass only strings on, or the keyboard
   crashes while it starts [ours].
 - iOS may let the controller go while its view or the text's proxy is still asked for something. Never `unowned` [ours].

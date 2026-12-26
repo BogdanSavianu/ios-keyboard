@@ -1,4 +1,5 @@
 import Foundation
+import KeyboardCore
 
 /// Everything the app lets you choose. The app writes it, the keyboard reads it.
 public struct Settings: Codable, Hashable, Sendable {
@@ -81,6 +82,9 @@ public struct Settings: Codable, Hashable, Sendable {
     public var showsNumbersOnLetters = true
     /// What a letter does when it is held, by the letter.
     public var hotkeys: [String: Hotkey] = [:]
+    /// What a longer text takes the place of while typing, and whether those from the Settings of iOS work too.
+    public var shortcuts: [Shortcut] = []
+    public var usesSystemShortcuts = true
     /// Keeps what was copied.
     public var clipboard = ClipboardChoice()
 
@@ -130,6 +134,8 @@ public struct Settings: Codable, Hashable, Sendable {
         showsNumberRow = read(.showsNumberRow, standard.showsNumberRow)
         showsNumbersOnLetters = read(.showsNumbersOnLetters, standard.showsNumbersOnLetters)
         hotkeys = read(.hotkeys, [:] as [String: Maybe<Hotkey>]).compactMapValues(\.value)
+        shortcuts = read(.shortcuts, [] as [Maybe<Shortcut>]).compactMap(\.value)
+        usesSystemShortcuts = read(.usesSystemShortcuts, standard.usesSystemShortcuts)
         clipboard = read(.clipboard, standard.clipboard)
     }
 

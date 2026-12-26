@@ -18,7 +18,6 @@ final class Learning {
     private var clears = 0
     private let file = Known()
     private var names: [String] = []
-    private var replacements: [(shortcut: String, phrase: String)] = []
 
     /// The saved file as it was when we last read or wrote it. Used where files are written, one after another.
     private nonisolated final class Known: Sendable {
@@ -56,7 +55,6 @@ final class Learning {
         let corrector = lists.corrector()
         corrector.sentence = sentence
         corrector.setNames(names)
-        corrector.setReplacements(replacements)
         self.corrector = corrector
         if let copy { use(copy) } else { last.clears = clears }
         for then in waiting { then() }
@@ -118,14 +116,9 @@ final class Learning {
         save(last: false)
     }
 
-    /// Names from the contacts and the text replacements of iOS. They are asked for each time and never saved.
-    func use(_ entries: [(typed: String, text: String)]) {
-        names = []
-        replacements = []
-        for (typed, text) in entries {
-            if typed.lowercased() == text.lowercased() { names.append(text) } else { replacements.append((typed, text)) }
-        }
+    /// Names from the contacts, and words iOS writes in a way of their own. They are asked for each time and never saved.
+    func use(_ names: [String]) {
+        self.names = names
         corrector?.setNames(names)
-        corrector?.setReplacements(replacements)
     }
 }

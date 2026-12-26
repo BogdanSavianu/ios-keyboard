@@ -69,11 +69,15 @@ For everybody:
   meant for the top letters.
 - `TouchModel`: the same letters under other rows learn alone (`folded+tools+numbers-letters`). One that is new begins with a hint from the most
   used other one (`keys(_:)`, `hint`), and one that was forgotten with nothing.
-- `TypingEngine.paste`, `WordTaps.isPasted`: what is pasted doesn't end the word before it, which would correct it, and is not corrected by the
-  space after it.
+- `TypingEngine.paste`: what is pasted doesn't end the word before it, which would correct it, and is not corrected by the space after it.
 - `KeyGrid.bounds` leaves out the lower rows above the letters: what a slip costs depended on whether they were shown.
 - `TypingEngine.ownDecimalMark`: the region's, whichever of the two languages is being written.
 - `TypingEngine.use(_:)`: when the same keys only move, as from one look to another, the taps of the word in progress move with them
-  (`KeyGrid.moved`, `WordTaps.move`). They had stayed where the keys were before, and could turn a correct word into another. A word that was pasted
-  is still known to be pasted after the keys changed.
+  (`KeyGrid.moved`, `WordTaps.move`). They had stayed where the keys were before, and could turn a correct word into another.
+- `Typing/Shortcuts.swift` (new): a few signs become a longer text, at once when they end with a sign, else with what ends the word. One tap on delete
+  brings them back, and there they stay. `InputTraits.takesShortcuts` is off for passwords, codes and cards. Suggestions have a kind of their own for
+  one that waits, `.shortcut`.
+- `Typing/GivenText.swift` (new): `TextState` knows which parts of the text came whole, from a shortcut or the clipboard, for as long as they stand
+  there. They are not learned, logged, corrected or offered anything for, and no word is learned as coming after them (`TextState.context`).
+- `checkReplacement`: a shortcut's text can be longer than all a field takes, and then an empty field is no sent message.
 - `NetworkTests.swift`: two casts, since `expected(after:)` now gives either kind of prediction.

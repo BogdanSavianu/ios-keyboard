@@ -16,6 +16,10 @@ public struct TypingEngine {
     /// Your snippets, whose keywords the engine expands as you type them (`KeyboardSettings.snippetExpansion`) and the bar
     /// offers after the prefix.
     public var snippets: [Snippet] = []
+    /// Ours: what longer texts take the place of.
+    var shortcuts = Shortcuts()
+    /// Ours: the space of a word from the bar just went behind a sign.
+    var movedSpace = false
     public private(set) var traits: InputTraits
     public internal(set) var suggestions: [Suggestion] = []
     /// Emoji for the word being typed, or the one just typed, which take the bar's last slot.
@@ -70,7 +74,7 @@ public struct TypingEngine {
     private var crossing: Int?
     /// The one copy of the text the engine reads. The keyboard's edits reach it through `write` and `moveCursor`, the
     /// host's reports through `documentChanged`.
-    public private(set) var text = TextState()
+    public internal(set) var text = TextState()
     /// What the keyboard wrote here, for the undo and redo keys.
     var history = EditHistory()
     public var canUndo: Bool { history.canUndo }
@@ -173,6 +177,8 @@ public struct TypingEngine {
         let revert = self.revert
         let takenBack = self.takenBack
         self.takenBack = nil
+        let movedSpace = self.movedSpace
+        self.movedSpace = false
         let accent = self.accent.flatMap { text.owned >= 1 && text.before.hasSuffix($0) ? $0 : nil }
         lastSpace = nil
         self.revert = nil
@@ -182,6 +188,13 @@ public struct TypingEngine {
         if action != .space, action != .return { noticeVisit() }
         switch action {
         case .character(let key):
+            if movedSpace { beginShortcut(with: key, in: document) }
+            if replaceShortcut(completedBy: key, in: document) {
+                tally.characters += key.count
+                if shiftHold != nil { shiftHold = .typedWhileHeld }
+                if layer != .letters { layer = .letters }
+                break
+            }
             var typed = shift.isUppercase && layer == .letters ? key.uppercased() : key
             if let accent, let accented = Accent.compose(accent, typed) {
                 write("", replacing: 1, in: document)
@@ -198,6 +211,7 @@ public struct TypingEngine {
                 tally.characters += typed.count
                 break
             }
+            if endsShortcut(typed) { replaceWaitingShortcut(in: document) }
             // Ours: a hyphen ends a word too, so that "intr-" becomes "într-".
             if Self.wordEnders.contains(typed) || typed == "-" && text.before.last?.isLetter == true {
                 // WHY: an address goes on after a period ("john@gmail.com"), so its run stays as typed.
@@ -206,6 +220,7 @@ public struct TypingEngine {
                 if picked, text.before.last == " ", text.owned >= 1 {
                     write("", replacing: 1, in: document)
                     typed += " "
+                    self.movedSpace = true
                 }
             } else if let tap, typed.allSatisfy(Words.isWordCharacter) {
                 recordTap(tap, for: typed.lowercased())
@@ -233,6 +248,7 @@ public struct TypingEngine {
                 if fill == nil, text.owned >= 1 { lastSpace = .typed }
             } else {
                 let blank = text.before.last.map(\.isWhitespace) ?? true
+                replaceWaitingShortcut(in: document)
                 commitWord(in: document, ending: tap)
                 write(" ", in: document)
                 self.revert?.trailing = " "
@@ -246,6 +262,7 @@ public struct TypingEngine {
                 tally.characters += 1
                 break
             }
+            replaceWaitingShortcut(in: document)
             commitWord(in: document)
             let held = draft
             write("\n", in: document)
@@ -322,6 +339,9 @@ public struct TypingEngine {
         replaying = true
         write(edit.string, replacing: edit.replacing, in: document)
         replaying = false
+        // Ours: what came whole did so the second time too, and a shortcut that was brought back is meant.
+        text.given.find(before: text.before, after: text.after ?? "", keeps: true)
+        keepShortcut()
         refreshShift()
         suggestionsChanged()
     }
@@ -515,6 +535,16 @@ public struct TypingEngine {
 
     /// Text that arrives whole, an emoji or what dictation heard: it ends the word in progress, then goes in as it is.
     mutating func insertWhole(_ string: String, in document: some TextDocument) {
+        attach(document)
+        // Ours: the sign that a shortcut ends with. What is before it is not a word to correct.
+        if makeSure(of: document), completesShortcut(string) {
+            (lastSpace, revert, stray, typing) = (nil, nil, nil, WordTaps())
+            history.close()
+            write(string, in: document)
+            history.close()
+            refreshShift()
+            return suggestionsChanged()
+        }
         insertWhole(in: document) { _ in string }
     }
 
@@ -524,6 +554,7 @@ public struct TypingEngine {
         makeSure(of: document)
         lastSpace = nil
         revert = nil
+        replaceWaitingShortcut(in: document)
         commitWord(in: document)
         history.close()
         write(string(text), in: document)
@@ -540,8 +571,8 @@ public struct TypingEngine {
         typing = WordTaps()
         history.close()
         write(string, in: document)
+        text.given.add(string.count, text: string)
         history.close()
-        typing.isPasted = !Words.current(in: text.before).isEmpty
         refreshShift()
         suggestionsChanged()
     }
@@ -794,10 +825,16 @@ public struct TypingEngine {
         /// What was typed after it.
         var since = ""
         var time: Double
+        /// A shortcut's text can be longer than all a field takes. Then nothing is left in it.
+        var isShortcut = false
 
         /// The app shows the text without it, though we deleted what was there.
         func isRefused(_ shown: String?) -> Bool {
-            guard let shown, !shown.isEmpty, !(head + written + since).hasSuffix(shown) else { return false }
+            let shown = shown ?? ""
+            if shown.isEmpty { return isShortcut && head.isEmpty && since.count <= 1 && since != "\n" }
+            // A short field shows only the space that came after it, and that could be the end of the long text too.
+            if isShortcut, shown == head + since, shown.count < written.count { return true }
+            guard !(head + written + since).hasSuffix(shown) else { return false }
             return (head + since).hasSuffix(shown) || head.hasSuffix(shown)
         }
     }
@@ -810,12 +847,17 @@ public struct TypingEngine {
     public mutating func checkReplacement(in document: some TextDocument) {
         guard let done = replacement, let clock, clock() - done.time >= 0.25 else { return }
         replacement = nil
-        guard let shown = document.textBeforeInput, done.isRefused(shown), text.selected.isEmpty, !done.since.contains("\n") else { return }
-        if (done.head + done.since).hasSuffix(shown), !done.since.isEmpty { document.deleteBackward(done.since.count) }
+        let shown = document.textBeforeInput ?? ""
+        guard done.isRefused(shown), text.selected.isEmpty, !done.since.contains("\n") else { return }
+        if shown.isEmpty, !text.isShown || !(document.textAfterInput ?? "").isEmpty { return }
+        if !shown.isEmpty, (done.head + done.since).hasSuffix(shown), !done.since.isEmpty { document.deleteBackward(done.since.count) }
         // One after the other: a full field takes the word and refuses the space, as it did before.
         for part in [done.original, done.since] where !part.isEmpty { document.insert(part) }
+        let given = text.given
         text = TextState()
+        text.given = given
         attach(document)
+        if done.isShortcut { text.given.add(done.original.count, endingBack: done.since.count) }
         history.clear()
         forgetWord()
         suggestionsChanged()
@@ -918,6 +960,7 @@ public struct TypingEngine {
         stray = nil
         revert = nil
         changes = []
+        movedSpace = false
     }
 }
 

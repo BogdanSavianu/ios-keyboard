@@ -16,6 +16,7 @@ struct TypingView: View {
                     RowsSection()
                     Section {
                         NavigationLink { HotkeysView() } label: { LabeledContent("Hotkeys", value: model.settings.hotkeys.count, format: .number) }
+                        NavigationLink { ShortcutsView() } label: { LabeledContent("Shortcuts", value: model.settings.shortcuts.count, format: .number) }
                         NavigationLink { ClipboardView() } label: {
                             LabeledContent("Clipboard history") { Text(model.settings.clipboard.isOn ? "On" : "Off") }
                         }

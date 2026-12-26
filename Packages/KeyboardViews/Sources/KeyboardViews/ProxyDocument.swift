@@ -42,6 +42,7 @@ public struct FieldTraits {
     public init(_ proxy: any UITextDocumentProxy, afterPrivate: Bool = false) {
         let type = proxy.keyboardType ?? .default
         let content = proxy.textContentType ?? nil
+        let isTypedOnly = proxy.isSecureTextEntry == true || (content.map(Self.typedOnly.contains) ?? false)
         let kind: InputKind =
             switch type {
             case .emailAddress: .email
@@ -64,7 +65,7 @@ public struct FieldTraits {
             returnKind: Self.returnKind(proxy.returnKeyType ?? .default, in: kind),
             autocapitalization: Self.capitals(proxy.autocapitalizationType ?? .sentences),
             // Addresses and numbers are typed as they are. The engine knows only both or none.
-            smartPunctuation: [.text, .twitter].contains(kind) && proxy.smartQuotesType != .no && proxy.smartDashesType != .no,
+            smartPunctuation: [.text, .twitter].contains(kind) && proxy.smartQuotesType != .no && proxy.smartDashesType != .no && !isTypedOnly,
             returnRequiresText: proxy.enablesReturnKeyAutomatically ?? false,
             autocorrection: proxy.autocorrectionType != .no && !(content.map(Self.literal.contains) ?? false),
             // Numbers may be codes and cards, and a field without autocorrection holds a name to sign in with or a password.
@@ -72,8 +73,12 @@ public struct FieldTraits {
             // and never says light or dark. The fields of iOS always say one of the two.
             isPrivate: proxy.isSecureTextEntry == true || [.email, .url, .webSearch, .number, .decimal].contains(kind)
                 || proxy.autocorrectionType == .no || (content.map(Self.secret.contains) ?? false)
-                || (proxy.keyboardAppearance ?? .default) == .default && (proxy.autocorrectionType == .yes || afterPrivate))
+                || (proxy.keyboardAppearance ?? .default) == .default && (proxy.autocorrectionType == .yes || afterPrivate),
+            takesShortcuts: !isTypedOnly)
     }
+
+    /// Every sign stays as it is typed: no curly quotes, no long dashes, no shortcuts. It may be a password.
+    private static let typedOnly: Set<UITextContentType> = [.password, .newPassword, .oneTimeCode, .creditCardNumber, .creditCardSecurityCode]
 
     /// Passwords, codes, cards, email and the web: nothing is learned or kept from these.
     private static let secret: Set<UITextContentType> = [

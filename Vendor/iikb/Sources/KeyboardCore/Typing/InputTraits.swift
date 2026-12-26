@@ -58,6 +58,8 @@ public struct InputTraits: Codable, Hashable, Sendable {
     public var returnRequiresText: Bool
     public var autocorrection: Bool
     public var isPrivate: Bool
+    /// Ours: not in a password, a code or a card's number.
+    public var takesShortcuts: Bool
 
     public init(
         kind: InputKind = .text,
@@ -67,7 +69,8 @@ public struct InputTraits: Codable, Hashable, Sendable {
         smartPunctuation: Bool = true,
         returnRequiresText: Bool = false,
         autocorrection: Bool = true,
-        isPrivate: Bool = false
+        isPrivate: Bool = false,
+        takesShortcuts: Bool = true
     ) {
         self.kind = kind
         self.content = content
@@ -77,6 +80,7 @@ public struct InputTraits: Codable, Hashable, Sendable {
         self.returnRequiresText = returnRequiresText
         self.autocorrection = autocorrection
         self.isPrivate = isPrivate
+        self.takesShortcuts = takesShortcuts
     }
 
     public init(from decoder: any Swift.Decoder) throws {
@@ -89,6 +93,7 @@ public struct InputTraits: Codable, Hashable, Sendable {
         returnRequiresText = try values.decode(Bool.self, forKey: .returnRequiresText)
         autocorrection = try values.decode(Bool.self, forKey: .autocorrection)
         isPrivate = try values.decodeIfPresent(Bool.self, forKey: .isPrivate) ?? false
+        takesShortcuts = try values.decodeIfPresent(Bool.self, forKey: .takesShortcuts) ?? true
     }
 
     public var allowsCorrection: Bool {

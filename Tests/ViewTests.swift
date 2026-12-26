@@ -461,6 +461,14 @@ import UIKit
             #expect(FieldTraits(Proxy(.default, content: content)).traits.isPrivate)
         }
         #expect(FieldTraits(Proxy(.default, isSecure: true)).traits.isPrivate)
+        // A password may have the signs of a shortcut in it. An address is where "@@" is wanted.
+        #expect(!FieldTraits(Proxy(.default, isSecure: true)).traits.takesShortcuts)
+        for content in [UITextContentType.password, .newPassword, .oneTimeCode] {
+            #expect(!FieldTraits(Proxy(.default, content: content)).traits.takesShortcuts)
+            #expect(!FieldTraits(Proxy(.default, content: content)).traits.smartPunctuation, "no sign of it is changed")
+        }
+        for content in [UITextContentType.emailAddress, .username] { #expect(FieldTraits(Proxy(.default, content: content)).traits.takesShortcuts) }
+        #expect(FieldTraits(Proxy(.emailAddress)).traits.takesShortcuts)
     }
 
     /// As measured on iOS 27.3 in Safari, private and not, in an app's web view, and in fields of UIKit and SwiftUI.
