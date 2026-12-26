@@ -41,5 +41,5 @@ public enum LookPicture {
     }
 
     /// With its shadow, and the room that has.
-    public static func artisan(_ artisan: Artisan) -> UIImage? { Caps.picture(of: artisan, for: CGSize(width: 1.2, height: 1)) }
+    public static func artisan(_ artisan: Artisan) -> UIImage? { ArtisanPicture.made(artisan, ratio: 1.2).map(UIImage.init(cgImage:)) }
 }

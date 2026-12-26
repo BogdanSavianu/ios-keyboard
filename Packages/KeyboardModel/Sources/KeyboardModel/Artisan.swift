@@ -9,7 +9,7 @@ public enum Artisan: String, Codable, CaseIterable, Sendable, Identifiable {
     case river
     case violetRiver = "river-violet"
     case blueRiver = "river-blue"
-    case dusk, firefly, guardian
+    case dusk, firefly, dragon
 
     public var id: String { rawValue }
 
@@ -23,12 +23,12 @@ public enum Artisan: String, Codable, CaseIterable, Sendable, Identifiable {
         case .blueRiver: "Blue river"
         case .dusk: "Dusk"
         case .firefly: "Firefly"
-        case .guardian: "Guardian"
+        case .dragon: "Dragon"
         }
     }
 
     /// Light comes through resin, and only lies on the others.
-    public var isClear: Bool { self != .firefly && self != .guardian }
+    public var isClear: Bool { self != .firefly }
 
     /// What it types, small in its corner.
     public static let ink = Tint.white
@@ -37,20 +37,50 @@ public enum Artisan: String, Codable, CaseIterable, Sendable, Identifiable {
     /// its shadow. The same as in `Tools/Artisans/common.py`.
     public static let room = (above: 0.2, beside: 0.12, below: 0.2)
 
-    /// The pictures there are, by how many times wider than high they are: a letter, the wider keys of the open phone, and return.
-    public static let widths = [0.83, 1.2, 1.9]
+    /// The pictures there are, by how many times wider than high they are: from a letter of the split keyboard to the space bar of the open phone.
+    /// A longer one has more in it. The same as in `Tools/Artisans/artisans.py`.
+    public var widths: [Double] {
+        switch self {
+        case .dragon: [0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.35, 1.55, 1.75, 2, 2.3, 2.7, 3.2, 3.8, 4.6, 5.5, 6.7, 8.2, 11]
+        // Out of others the river itself might be cut.
+        case .river, .violetRiver, .blueRiver: [0.6, 0.7, 0.8, 0.9, 1, 1.2, 1.35, 1.55, 1.9, 2.3, 2.7, 3.2, 3.9, 5.5, 11]
+        // Beside the creature there is nothing to cut on a key this narrow.
+        case .firefly: [0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.9, 3.2, 5.5, 11]
+        default: [0.6, 0.7, 0.8, 0.9, 1, 1.2, 1.9, 3.2, 5.5, 11]
+        }
+    }
 
-    /// The picture that has to be stretched the least.
-    public static func width(for size: (width: Double, height: Double)) -> Double {
-        let wanted = log(max(size.width, 1) / max(size.height, 1))
-        return widths.min { abs(log($0) - wanted) < abs(log($1) - wanted) } ?? 1.2
+    /// Nobody sees that something is stretched this much.
+    public static let little = 1.085
+
+    /// The picture for a key that is this many times wider than high: the nearest, or, when that is too far off, the next longer one, out of
+    /// which something is cut. Of a dragon nothing can be cut out, so there are more of it. On a key longer than all, part of the longest comes twice.
+    public func picture(for ratio: Double) -> Double {
+        let nearest = widths.min { abs(log($0 / ratio)) < abs(log($1 / ratio)) } ?? 1.2
+        if self == .dragon || abs(log(nearest / ratio)) <= log(Self.little) { return nearest }
+        return widths.first { $0 > ratio } ?? nearest
+    }
+
+    /// Only its long body gets a little longer or shorter, not its head.
+    public func isPulled(_ width: Double) -> Bool { self == .dragon && width > 1.6 }
+
+    /// How long one wave of its body is on the longest key, as a share of the height: a longer one has whole waves more.
+    public var wave: Double? { self == .dragon ? 1.067 : nil }
+
+    /// How much at the left is one thing, and stays whole, as a share of the height.
+    public var head: Double {
+        switch self {
+        case .dragon: 0.95
+        case .firefly: 0.86
+        default: 0.3
+        }
     }
 
     /// How round the foot's corners are, for a height.
     public static func radius(_ height: Double) -> Double { height * 0.13 }
 
-    /// Keys that can't have one: the space bar is too long, and the globe is iOS's to press.
-    public static let refused: Set<String> = ["space", "globe"]
+    /// Keys that can't have one: the globe is iOS's to press.
+    public static let refused: Set<String> = ["globe"]
 
     /// The share of the light it takes: resin is lit from below. Nothing of it is on the print, which has to be read on many colors.
     public func shine(_ usual: Look.Shine) -> Look.Shine {

@@ -299,6 +299,9 @@ import Testing
         // The firefly took the axolotl's place.
         let older = try #require(String(data: data, encoding: .utf8)).replacing("firefly", with: "axolotl")
         #expect(try #require(try self.read(older).style("taffy")).artisans == style.artisans)
+        // And the dragon the lion's.
+        let lion = try #require(String(data: data, encoding: .utf8)).replacing("firefly", with: "guardian")
+        #expect(try #require(try self.read(lion).style("taffy")).artisans["delete"] == .dragon)
     }
 
     /// The Typewriter's round keys take none. With another shape, those chosen before are there again.
@@ -311,11 +314,27 @@ import Testing
         #expect(Style.made.filter { !$0.takesArtisans }.map(\.id) == ["typewriter"])
     }
 
+    /// From the narrowest key there is to the space bar of the open phone, turned.
     @Test func anArtisanIsStretchedLittle() {
-        for (size, width) in [((41.0, 51.0), 0.83), ((60, 51), 1.2), ((68, 51), 1.2), ((87, 51), 1.9), ((112, 51), 1.9)] {
-            #expect(Artisan.width(for: size) == width)
-            #expect(abs(log(size.0 / size.1 / width)) < 0.2)
+        for artisan in Artisan.allCases {
+            #expect(artisan.widths == artisan.widths.sorted())
+            for ratio in stride(from: 0.57, through: 24, by: 0.01) {
+                let width = artisan.picture(for: ratio)
+                if ratio > 11.7 {
+                    // Part of the longest comes twice.
+                    #expect(width == 11, "\(artisan) \(ratio)")
+                } else if artisan.isPulled(width) {
+                    // What its body is pulled by, without the head and the end.
+                    #expect((0.75...1.3).contains((ratio - 1.2) / (width - 1.2)), "\(artisan) \(ratio)")
+                } else if artisan == .dragon || width < ratio * Artisan.little {
+                    #expect(abs(log(ratio / width)) <= log(Artisan.little), "\(artisan) \(ratio)")
+                } else {
+                    // It is cut: what stays has to be enough for both ends.
+                    #expect(width > ratio && ratio > artisan.head + 0.4, "\(artisan) \(ratio)")
+                }
+            }
         }
+        #expect(!Artisan.refused.contains("space"))
     }
 
     /// Whoever had chosen something before there were looks still has it.

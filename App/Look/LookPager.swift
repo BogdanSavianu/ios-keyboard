@@ -8,10 +8,7 @@ struct LookPager: View {
     var wear: (String) -> Void
     @State private var shown: String?
     @State private var isMoving = false
-    /// Of the room there is for it, and of the whole window.
     @State private var width = 0.0
-    @State private var window = 0.0
-    @Environment(\.verticalSizeClass) private var height
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -51,22 +48,17 @@ struct LookPager: View {
                 stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.04), .init(color: .black, location: 0.96), .init(color: .clear, location: 1)],
                 startPoint: .leading, endPoint: .trailing)
         }
-        .onGeometryChange(for: [Double].self) { proxy in
-            [proxy.size.width, proxy.size.width + proxy.safeAreaInsets.leading + proxy.safeAreaInsets.trailing]
-        } action: { sizes in
-            (width, window) = (sizes[0], sizes[1])
-        }
+        .onGeometryChange(for: Double.self) { $0.size.width } action: { width = $0 }
     }
 
     private func settle() { if let shown, shown != settings.look { wear(shown) } }
 
-    private var page: Double { max(min(width * 0.86, 640), 1) }
+    private var page: Double { max(min(width * 0.86, Posture.folded.usualWidth), 1) }
 
     /// All pages are as high as the highest keyboard: nothing under them moves.
     private var tallest: Double {
-        guard window > 0 else { return 260 }
-        return settings.gallery.map {
-            let real = KeyboardPreview.size(wearing($0), inWindow: window, isShort: height == .compact, isDark: scheme == .dark, hasBar: true)
+        settings.gallery.map {
+            let real = KeyboardPreview.size(wearing($0), isDark: scheme == .dark, hasBar: true)
             return (real.height * min(page / real.width, 1)).rounded(.up)
         }.max() ?? 260
     }

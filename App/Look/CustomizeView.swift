@@ -12,6 +12,7 @@ struct CustomizeView: View {
     /// The key that gets an artisan.
     @State private var place: String?
     @State private var size = CGSize.zero
+    @Environment(\.verticalSizeClass) private var height
     @State private var asks: Question?
     @State private var newName = ""
     private let before: Style
@@ -27,11 +28,11 @@ struct CustomizeView: View {
     var body: some View {
         NavigationStack {
             // Side by side where there is room, as on the open phone.
-            let isWide = size.width > 700
+            let isWide = size.isWide(height)
             let layout = isWide ? AnyLayout(HStackLayout(alignment: .top, spacing: 20)) : AnyLayout(VStackLayout(spacing: 12))
             layout {
                 KeyboardPreview(
-                    settings: settings, showsBar: true, isClosed: isWide, highest: isWide ? .infinity : size.height * 0.52, picking: picking, picked: pick)
+                    settings: settings, showsBar: true, highest: isWide ? .infinity : size.height * 0.52, picking: picking, picked: pick)
                     .frame(maxWidth: isWide ? size.width * 0.56 : .infinity)
                     .padding(isWide ? .leading : .horizontal, isWide ? 20 : 8)
                 VStack(spacing: 12) {
@@ -152,6 +153,8 @@ struct CustomizeView: View {
     }
 
     private func pick(_ key: String, at place: CGPoint) {
-        if part == .artisans { self.place = key } else { target = .key(key, at: place) }
+        if part != .artisans { target = .key(key, at: place) }
+        // It stays chosen when one goes on to the artisans.
+        if !Artisan.refused.contains(key) { self.place = key }
     }
 }

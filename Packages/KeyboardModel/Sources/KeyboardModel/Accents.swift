@@ -12,6 +12,12 @@ public enum Accents {
         return held
     }
 
+    /// Those there is room for on the key itself, as the app shows it.
+    static func printed(on character: String) -> [String] {
+        let held = held(by: character).filter { $0 != character }
+        return character.allSatisfy(\.isLetter) ? Array(held.prefix(romanian[character] ?? 2)) : []
+    }
+
     /// As it is typed with shift. Swift makes "SS" of ß, which has had a capital of its own since 2017.
     public static func capital(_ letter: String) -> String { letter == "ß" ? "ẞ" : letter.uppercased() }
 

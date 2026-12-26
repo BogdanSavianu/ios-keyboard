@@ -60,7 +60,7 @@ final class LightPlayer {
     /// - Parameter plate: what the keys stand on, seen from the first of them.
     /// - Parameter top: where the keys begin.
     func use(
-        _ grid: KeyGrid, _ shown: Shown, caps: [Cap], frames: [Rect], plate: Case.Plate, theme: Theme, shape: Look.Shape,
+        _ grid: KeyGrid, _ shown: Shown, caps: [Cap], figures: [CGImage?], frames: [Rect], plate: Case.Plate, theme: Theme, shape: Look.Shape,
         settings: LightSettings, size: CGSize, top: Double, scale: Double
     ) {
         let scale = Self.scale(of: size, on: scale)
@@ -73,8 +73,8 @@ final class LightPlayer {
         fit()
         let items = grid.rows.flatMap { $0 }
         var shines: [Lit: Look.Shine] = [:]
-        let keys = zip(zip(items, caps), frames).map { item, frame in
-            let (item, cap) = item
+        let keys = zip(zip(items, zip(caps, figures)), frames).map { item, frame in
+            let (item, (cap, figure)) = item
             let lit = Lit(colors: cap.colors, isColored: theme.isColored(item.key, on: shown.request.layer, cap.colors))
             let shine = shines[lit] ?? Look.shine(theme.style.material, cap.colors, on: theme, isColored: lit.isColored, light: settings)
             shines[lit] = shine
@@ -82,7 +82,7 @@ final class LightPlayer {
                 frame: Rect(x: frame.x, y: frame.y + top, width: frame.width, height: frame.height), shine: shine, print: cap.print, radius: cap.radius)
             // Somebody's own word is there for the light, on a colored key too.
             if cap.print.corner != nil { key.shine.print = 1 }
-            if let artisan = cap.artisan { (key.shine, key.artisan) = (artisan.shine(shine), artisan) }
+            if let artisan = cap.artisan { (key.shine, key.artisan, key.figure) = (artisan.shine(shine), artisan, figure) }
             key.place = cap.print.place(on: CGSize(width: frame.width - 2 * shape.side, height: frame.height - shape.top - shape.bottom))
             return key
         }
@@ -181,6 +181,7 @@ final class LightPlayer {
     /// The light alone at one moment, for tests.
     func picture(_ presses: [Press], at time: Double) -> CGImage? {
         guard let keys = loop.keys, let drawing = LightDrawing() else { return nil }
+        drawing.prepare(keys)
         let glow = keys.field.light(presses, at: time, background: time)
         return drawing.picture(keys, glow: glow, width: Int(dots.width), height: Int(dots.height))
     }

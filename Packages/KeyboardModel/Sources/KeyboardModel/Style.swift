@@ -97,9 +97,10 @@ public struct Style: Codable, Hashable, Sendable, Identifiable {
         sides = read(.sides, standard.sides)
         paint = part(.paint, standard.paint)
         keys = read(.keys, standard.keys)
-        // The firefly took the axolotl's place.
+        // The firefly took the axolotl's place, and the dragon the lion's.
+        let newer = ["axolotl": Artisan.firefly, "guardian": .dragon]
         artisans = part(.artisans, standard.artisans.mapValues(\.rawValue))?
-            .compactMapValues { Artisan(rawValue: $0 == "axolotl" ? "firefly" : $0) } ?? [:]
+            .compactMapValues { newer[$0] ?? Artisan(rawValue: $0) } ?? [:]
         labelsArtisans = read(.labelsArtisans, standard.labelsArtisans)
         light = read(.light, standard.light)
     }

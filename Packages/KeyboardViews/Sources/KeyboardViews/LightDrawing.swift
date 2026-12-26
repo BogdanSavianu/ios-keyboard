@@ -15,6 +15,8 @@ nonisolated struct LitKeys: Sendable {
         var radius: Double
         /// It hides the light behind it, and takes some on its own shape.
         var artisan: Artisan?
+        /// The picture it is drawn with.
+        var figure: CGImage?
     }
 
     var keys: [Key]
@@ -40,19 +42,18 @@ nonisolated final class LightDrawing {
     private static let printSize = CGSize(width: 64, height: 44)
     private static let printScale = 1.5
     private static let printCount = 128
-    /// The shapes of the artisan keys shown so far, with room for every one.
-    private var figures: (any MTLTexture)?
-    private var figurePlaces: [Figure: Int] = [:]
-    private static let figureSize = (width: 96, height: 112)
+    /// The shapes of the artisan keys shown so far, all of one height.
+    private var figures: [Figure: any MTLTexture] = [:]
+    private static let figureHeight = 112
 
     private struct Figure: Hashable {
         var artisan: Artisan
-        /// One of `Artisan.widths`.
-        var width: Double
+        /// How many hundred times wider than high it is.
+        var width: Int
 
         init?(_ key: LitKeys.Key) {
             guard let artisan = key.artisan else { return nil }
-            (self.artisan, width) = (artisan, Artisan.width(for: (key.frame.width, key.frame.height)))
+            (self.artisan, width) = (artisan, Int((key.frame.width / max(key.frame.height, 1) * 100).rounded()))
         }
     }
 
@@ -114,7 +115,7 @@ nonisolated final class LightDrawing {
     /// Fetches the shapes of these prints, so that a press never waits for one.
     func prepare(_ keys: LitKeys) {
         for key in keys.keys where !key.print.isEmpty { _ = place(of: key.print) }
-        prepareFigures(Set(keys.keys.compactMap(Figure.init)))
+        prepareFigures(keys)
     }
 
     /// - Parameter down: how far down each key is held, 1 being all the way.
@@ -144,7 +145,7 @@ nonisolated final class LightDrawing {
                 shine: SIMD4(Float(key.shine.gap), Float(key.shine.sides), Float(key.shine.cap), Float(key.shine.print)),
                 down: Float(LightPlayer.sinking) * (down[place] ?? 0), print: key.print.isEmpty ? -1 : Int32(self.place(of: key.print)),
                 place: SIMD2(Float(key.place.x), Float(key.place.y)), radius: Float(key.radius),
-                figure: Int32(Figure(key).flatMap { figurePlaces[$0] } ?? -1))
+                figure: Figure(key).flatMap { figures[$0] } == nil ? -1 : 0)
         }
         let length = MemoryLayout<Key>.stride * items.count
         guard let data = device.makeBuffer(bytes: items, length: length) else { return }
@@ -162,39 +163,31 @@ nonisolated final class LightDrawing {
             encoder.setRenderPipelineState(pipeline)
             encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: items.count)
         }
-        guard let figures, items.contains(where: { $0.figure >= 0 }) else { return }
-        encoder.setFragmentTexture(figures, index: 0)
-        for pipeline in [hideFigure, takenFigure] {
+        let shown = keys.keys.enumerated().compactMap { place, key in Figure(key).flatMap { figures[$0] }.map { (place, $0) } }
+        for pipeline in [hideFigure, takenFigure] where !shown.isEmpty {
             encoder.setRenderPipelineState(pipeline)
-            encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: items.count)
+            for (place, figure) in shown {
+                encoder.setFragmentTexture(figure, index: 0)
+                encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: 1, baseInstance: place)
+            }
         }
     }
 
     /// Fetches the shapes of these artisan keys: in red how bright each point is, in green how much it hides. They stay, or every
     /// change between letters and numbers would fetch them again.
-    private func prepareFigures(_ wanted: Set<Figure>) {
-        let missing = wanted.subtracting(figurePlaces.keys)
-        guard !missing.isEmpty else { return }
-        let (width, height) = Self.figureSize
-        if figures == nil {
-            let texture = MTLTextureDescriptor()
-            texture.textureType = .type2DArray
-            texture.pixelFormat = .rg8Unorm
-            (texture.width, texture.height, texture.arrayLength) = (width, height, Artisan.allCases.count * Artisan.widths.count)
-            texture.usage = .shaderRead
-            figures = device.makeTexture(descriptor: texture)
-        }
-        guard let figures else { return }
-        for figure in missing {
-            let place = figurePlaces.count
+    private func prepareFigures(_ keys: LitKeys) {
+        // Each fold and turn of the phone has other widths.
+        if figures.count > 60 { figures = [:] }
+        for key in keys.keys {
+            guard let figure = Figure(key), figures[figure] == nil, let picture = key.figure else { continue }
+            let height = Self.figureHeight
+            let width = max(picture.width * height / picture.height, 1)
             var dots = [UInt8](repeating: 0, count: width * height * 4)
             dots.withUnsafeMutableBytes { bytes in
-                guard let picture = Caps.picture(of: figure.artisan, for: CGSize(width: figure.width, height: 1))?.cgImage,
-                    let context = CGContext(
-                        data: bytes.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
-                        space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
-                else { return }
-                context.draw(picture, in: CGRect(x: 0, y: 0, width: width, height: height))
+                CGContext(
+                    data: bytes.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                    space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)?
+                    .draw(picture, in: CGRect(x: 0, y: 0, width: width, height: height))
             }
             var both = [UInt8](repeating: 0, count: width * height * 2)
             for dot in 0..<width * height {
@@ -202,10 +195,11 @@ nonisolated final class LightDrawing {
                 both[2 * dot] = UInt8((red * 54 + green * 183 + blue * 19) >> 8)
                 both[2 * dot + 1] = dots[4 * dot + 3]
             }
-            figures.replace(
-                region: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0, slice: place, withBytes: both, bytesPerRow: width * 2,
-                bytesPerImage: width * height * 2)
-            figurePlaces[figure] = place
+            let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rg8Unorm, width: width, height: height, mipmapped: false)
+            descriptor.usage = .shaderRead
+            guard let texture = device.makeTexture(descriptor: descriptor) else { continue }
+            texture.replace(region: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0, withBytes: both, bytesPerRow: width * 2)
+            figures[figure] = texture
         }
     }
 

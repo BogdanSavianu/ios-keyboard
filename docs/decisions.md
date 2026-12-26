@@ -330,14 +330,23 @@ With the last step of the training, on the reporting half, simulated typing with
   extension running. Night opens in 7 ms, the looks with a case in 17 to 30 ms (simulator, before anything is seen).
 - **Artisan keys are pictures, everything else is drawn.** They are modeled from nothing in Blender (`Tools/Artisans`, `Tools/draw-artisans`). The photos
   of real ones say what kind of thing it is, a reef in resin or a river in wood; the shapes are our own, and where a photo showed somebody's
-  character or sculpture there is another one, the firefly and the lion.
+  character or sculpture there is another one, the firefly and the dragon.
 - **An artisan key stands on the foot of one key and is about a tenth higher**, as real ones are. The first ones were flat, and looked like a skin on a
   usual key; the next were twice as high, and hid the letters behind them. What makes it 3D is that one sees its front, that its outline is its own, and
   that only small things reach over the edge. It stands in front of the keys around it and hides the light behind it (`figureVertex` in `Light.metal`).
 - **The Typewriter takes none**, nor any look with round keys: there is no cap to take the place of. What was chosen before is kept for another shape.
-- Three widths of each, 1 MB in all as PNG with 256 colors. HEIC took half of that, but one opened in 4 ms instead of 1.1 (Mac), and was less like
-  the drawing. The letter stays, small in a corner, and can be switched off. The space bar is too long
-  for one. Each adds about 1.5 ms to the opening: Taffy opens in 34 ms, with 16 of them in 57 (simulator).
+- **A longer key has more in it, and nothing is stretched.** At first the picture of a letter's key was pulled over delete and return, and the space bar
+  had none. Now each scene is modeled in ten to twenty lengths, from a narrow letter to a space bar eleven times as wide as it is high: more of the reef
+  with fish over it, mountains with a cabin, a second river, a forest around the firefly, and the dragon's body and tail behind its head.
+- **Between two of those lengths, some of the longer one is cut out.** There are keys of every width, by look, margin, gaps and fold. The cut runs from top
+  to bottom where both sides look most alike, by a step to the side in each row (`ArtisanPicture`). Nothing can be cut out of a dragon, so there are more
+  pictures of it, and only its body is pulled by the rest, by a fifth at most. Out of some river keys the river itself was cut, so there are more of those
+  too. On an action key alone in its row, longer than any picture, part of the scene comes twice. No picture as a whole is stretched by more than 8.5 %,
+  at any width from 0.57 to 24 times the height (`anArtisanIsStretchedLittle`).
+- PNG with 256 colors, 7 MB in all, which the app and the keyboard each carry (1 MB when there were three widths). HEIC took half as much, but one
+  opened in 4 ms instead of 1.1 (Mac), and was less like the drawing. The letter stays, small in a corner, and can be switched off.
+- **A picture is opened and cut once**, for the key, and the light takes its shape from what was drawn. Taffy opens in 32 ms, with 17 artisans, the space
+  bar among them, in 60 (simulator). Before, without the space bar, 16 took 57.
 
 ## Shortcuts
 
@@ -359,8 +368,10 @@ With the last step of the training, on the reporting half, simulated typing with
 - **Three tabs, after three questions:** how it looks, how it types, what it learned. Each has its own picture: the keyboards side by side,
   the keyboard with the rows that are switched on, the map of the taps.
 - **On the open phone the keyboard is on the left and the settings on the right.** It is the keyboard of the closed phone: the open one, wide and low, was
-  too small there. On the closed phone it is the first thing in the list and scrolls away. In Typing only its upper part is shown, down to the first
-  letters, since nothing below changes.
+  too small there. On the closed phone it is the first thing in the list and scrolls away.
+- **In Typing every key says what it does besides a tap**: the action when held, the letters it holds, the shortcuts that begin with it, two taps on space.
+  Tap one and a card below lists all of it, each line to change. The settings are under the keyboard on the same page. What the keys say and what
+  they do come from the same place (`KeyUses`, `Key.held`), and a test compares the two.
 - **A look is changed on the keyboard itself.** Tap a key, then a color or an artisan. Nothing is kept until Done, and the keyboard one types with
   stays as it was until then. A look of ours can be changed and put back; one's own begins as a copy.
 - **Each section resets only itself**, and its button can only be pressed once something in it was changed. A look resets part by part too. Resetting the

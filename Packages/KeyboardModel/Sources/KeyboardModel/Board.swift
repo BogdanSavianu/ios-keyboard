@@ -242,26 +242,17 @@ public final class Board {
     }
 
     private func offer(_ key: Key) -> [Held] {
-        guard panel == nil, case .character(let value) = key.action else { return [] }
+        guard panel == nil else { return [] }
         let isLetters = engine.layer == .letters && place?.pad == nil
         let isCapital = isLetters && (engine.shift.isUppercase || fingers.holdsShift)
-        var letters = key.alternates
-        if isLetters, let number = key.secondary {
-            // Behind the letter itself, so that a slow thumb types what it would have typed quickly.
-            if letters.isEmpty { letters = [value] }
-            letters.insert(number, at: (letters.firstIndex(of: value) ?? 0) + 1)
-        }
-        var held = letters.map { Held.letter(isCapital ? Accents.capital($0) : $0) }
-        guard let hotkey = hotkey(of: key) else { return held }
-        if held.isEmpty { held = [.letter(isCapital ? Accents.capital(value) : value)] }
-        return [hotkey.held] + held
+        return key.held(isLetters: isLetters, isCapital: isCapital, hotkey: hotkey(of: key))
     }
 
     /// What holding this key does now, apart from letters.
     public func hotkey(of key: Key) -> Hotkey? {
         guard panel == nil, engine.layer == .letters, place?.pad == nil, !searchesEmoji, case .character(let value) = key.action
         else { return nil }
-        return settings.hotkeys[value].flatMap { $0.isEmpty ? nil : $0 }
+        return settings.hotkey(on: value)
     }
 
     public func run(_ hotkey: Hotkey) { fingers.act(hotkey.held) }

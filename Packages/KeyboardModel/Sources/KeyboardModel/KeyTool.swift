@@ -81,6 +81,15 @@ public enum Held: Hashable, Sendable {
     case tool(KeyTool)
     case phrase(String)
 
+    /// For what is not a letter.
+    public var symbol: String? {
+        switch self {
+        case .letter: nil
+        case .tool(let tool): tool.symbol
+        case .phrase: "text.quote"
+        }
+    }
+
     /// The letter, when it is one.
     public var letter: String? { if case .letter(let letter) = self { letter } else { nil } }
 }

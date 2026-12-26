@@ -16,6 +16,8 @@ nonisolated struct Print: Hashable, Sendable {
     var lettering = Lettering.rounded
     /// Small in the upper left corner, on a key that is a picture.
     var isBadge = false
+    /// How much higher it is, with something under it.
+    var rises = 0.0
 
     struct Small: Hashable, Sendable {
         var text: String
@@ -33,16 +35,17 @@ nonisolated struct Print: Hashable, Sendable {
     }
 
     /// - Parameter top: the size of the key's flat top.
-    init(_ face: KeyFace, letterSize: Double, labelSize: Double, top: CGSize, style: Style, isBadge: Bool = false) {
+    init(_ face: KeyFace, letterSize: Double, labelSize: Double, top: CGSize, style: Style, isBadge: Bool = false, rises: Double = 0) {
         (content, corner, lettering) = (face.content, face.corner, style.lettering)
         if style.alwaysCapitals, case .letter(let letter) = content { content = .letter(letter.uppercased()) }
-        (self.letterSize, self.labelSize, self.width, self.isBadge) = (letterSize, labelSize, top.width, isBadge)
+        (self.letterSize, self.labelSize, self.width, self.isBadge, self.rises) = (letterSize, labelSize, top.width, isBadge, rises)
         if isBadge { (self.letterSize, self.labelSize) = (max(letterSize * 0.56, 11), max(labelSize * 0.66, 9)) }
         small = face.hint.map {
             // Clear of the widest capital.
             let size = max(labelSize * 0.56, 9)
-            // A round top has no corner: there it is over the letter.
+            // A round top has no corner: there it is over the letter, or beside it where there is something under the letter too.
             let isRound = style.form == .circle
+            if isRound, rises != 0 { return Small(text: $0, size: size, at: CGPoint(x: top.width * 0.34, y: -top.height * 0.2)) }
             return Small(text: $0, size: size, at: CGPoint(x: isRound ? 0 : top.width / 2 - size * 0.45, y: size * (isRound ? 0.72 : 0.62) - top.height / 2))
         }
     }
@@ -77,8 +80,10 @@ nonisolated struct Print: Hashable, Sendable {
             image.draw(at: CGPoint(x: x - image.size.width / 2, y: y - image.size.height / 2), blendMode: .normal, alpha: alpha)
         }
         draw(image(color), room.midX, room.midY, 1)
-        if let small { draw(smallImage(color), room.midX + small.at.x, room.midY + small.at.y - Self.lower, Self.smallAlpha) }
+        if let small { draw(smallImage(color), room.midX + small.at.x, room.midY + small.at.y - lowers, Self.smallAlpha) }
     }
+
+    private var lowers: Double { rises != 0 ? -rises : small == nil ? 0 : Self.lower }
 
     /// How much lower a letter is that has a number above it.
     private static let lower = 2.5
@@ -88,7 +93,7 @@ nonisolated struct Print: Hashable, Sendable {
     /// Where its middle is, seen from the middle of a key's flat top of this size.
     func place(on top: CGSize) -> CGPoint {
         if isBadge, let size = image(.white)?.size { return CGPoint(x: (size.width - top.width) / 2, y: (size.height - top.height) / 2) }
-        if small != nil { return CGPoint(x: 0, y: Self.lower) }
+        if lowers != 0 { return CGPoint(x: 0, y: lowers) }
         guard corner != nil, let size = image(.white)?.size else { return .zero }
         return CGPoint(x: (top.width - size.width) / 2 - 7, y: (top.height - size.height) / 2 - 3)
     }

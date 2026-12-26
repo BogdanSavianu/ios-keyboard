@@ -103,6 +103,42 @@ extension ViewTests {
             window.isHidden = true
         }
 
+        /// On the Typing page each key shows what it does, any of them can be chosen, and the keyboard is as before when that ends.
+        @Test(arguments: ["night", "day", "taffy", "typewriter"]) func eachKeyShowsWhatItDoes(_ look: String) throws {
+            let field = Field()
+            let (window, view) = ViewTests.show(field, width: 452) {
+                $0.wear(look)
+                ($0.hotkeys, $0.showsTools) = (["o": .tool(.emoji)], true)
+                $0.shortcuts = [Shortcut(typed: "omw", text: "On my way!"), Shortcut(typed: "@@", text: "name@example.com")]
+            }
+            let plain = try #require(view.picture(scale: 1)?.cgImage?.dataProvider?.data as Data?)
+            var picked: [String] = []
+            view.picked = { name, _ in picked.append(name) }
+            view.picking = .init(chosen: "o", uses: view.board.settings.keyUses)
+            view.layoutIfNeeded()
+            #expect(view.notesShown == view.board.grid.rows.joined().count)
+            let names = ["o", "space", "layer", "delete", "shift", "return", "emoji", "undo tool"]
+            for name in names { ViewTests.tap(name, in: view) }
+            #expect(picked == names && field.text.isEmpty && !view.board.showsEmoji && view.board.panel == nil)
+            let keys = try #require(view.accessibilityElements as? [NSObject]).compactMap { $0 as? KeyElement }
+            // All keys, the globe too, and not the words above them, which are only an example.
+            #expect(view.accessibilityElements?.count == keys.count && keys.count == view.board.grid.rows.joined().count)
+            #expect(keys.first { $0.name == "o" }?.accessibilityValue == "Emoji, omw")
+            #expect(keys.first { $0.name == "layer" }?.accessibilityValue == "@@" && keys.first { $0.name == "f" }?.accessibilityValue == nil)
+            // A setting that changes meanwhile is on the key at once.
+            view.board.settings.hotkeys = [:]
+            view.picking?.uses = view.board.settings.keyUses
+            view.layoutIfNeeded()
+            #expect(keys.first { $0.name == "o" }?.accessibilityValue == "omw")
+            view.picking = nil
+            view.layoutIfNeeded()
+            #expect(view.notesShown == 0)
+            #expect(view.picture(scale: 1)?.cgImage?.dataProvider?.data as Data? == plain)
+            ViewTests.tap("o", in: view)
+            #expect(field.text == "o")
+            window.isHidden = true
+        }
+
         private nonisolated static let folder = ProcessInfo.processInfo.environment["LOOK_DIR"]
 
         /// Tools/look <simulator id> <folder> drawPicking
@@ -124,6 +160,36 @@ extension ViewTests {
                     view.drawHierarchy(in: view.bounds, afterScreenUpdates: true)
                 }
                 try picture.pngData()?.write(to: URL(filePath: "\(folder)/picking-\(style.id).png"))
+                window.isHidden = true
+            }
+        }
+
+        /// Each look with what its keys do.
+        @Test(.enabled(if: folder != nil)) func drawUses() throws {
+            let folder = try #require(Self.folder)
+            for style in Style.made {
+                let (window, view) = ViewTests.show(Field(), width: 452) {
+                    $0.wear(style.id)
+                    $0.spaceText = style.id == "gelato" ? "gelato" : ""
+                    $0.hotkeys = ["o": .tool(.emoji), "k": .tool(.calculator), "c": .phrase("On my way"), "f": .tool(.clipboard)]
+                    $0.shortcuts = ["@@", "omw", "vb", "address", "ab", "pls"].map { Shortcut(typed: $0, text: "text") }
+                    if style.takesArtisans, var own = $0.style(style.id) {
+                        for (name, artisan) in zip(["o", "p", style.id == "taffy" ? "space" : "m"], Artisan.allCases) { own.put(artisan, on: name) }
+                        own.labelsArtisans = true
+                        $0.keep(own)
+                    }
+                }
+                window.overrideUserInterfaceStyle = style.id == "day" ? .light : .dark
+                (view.drawsBoard, view.showsGlobe) = (true, true)
+                view.picking = .init(chosen: "o", uses: view.board.settings.keyUses)
+                view.frame.size.height = view.wholeHeight
+                view.layoutIfNeeded()
+                let format = UIGraphicsImageRendererFormat()
+                format.scale = 2
+                let picture = UIGraphicsImageRenderer(bounds: view.bounds, format: format).image { _ in
+                    view.drawHierarchy(in: view.bounds, afterScreenUpdates: true)
+                }
+                try picture.pngData()?.write(to: URL(filePath: "\(folder)/uses-\(style.id).png"))
                 window.isHidden = true
             }
         }

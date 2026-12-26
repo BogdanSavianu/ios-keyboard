@@ -1,10 +1,11 @@
 #!/bin/zsh
-# Draws the artisan keys with Blender, three at a time: Tools/draw-artisans [name …] [--wide 0.83,1.2] [--high 210] [--samples 160] [--out folder]
+# Draws the artisan keys with Blender: Tools/draw-artisans [name …] [--wide 0.8,1.2] [--high 210] [--samples 96] [--out folder]
+# One at a time, as Blender takes 6 GB for any of them. All take about ten minutes.
 # Without a folder the pictures go where the keyboard takes them from, with 256 colors, which open fast. With one they keep all colors, to look at.
 # The colors are chosen by libimagequant, through Pillow (python3 -m pip install Pillow).
 set -eu
 cd "$(dirname "$0")/.."
-all=(coral coral-fire coral-sunset river river-violet river-blue dusk firefly guardian)
+all=(coral coral-fire coral-sunset river river-violet river-blue dusk firefly dragon)
 names=() choices=() out=""
 while (( $# )); do
     case $1 in
@@ -16,13 +17,7 @@ done
 (( $#names )) || names=($all)
 folder=${out:-build/artisans}
 mkdir -p "$folder"
-for part in 1 2 3; do
-    mine=()
-    for ((k = part; k <= $#names; k += 3)); do mine+=($names[k]); done
-    (( $#mine )) || continue
-    /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P Tools/Artisans/artisans.py -- $mine $choices --out "$folder" 2>&1 | grep -E "Error|error|line [0-9]|Traceback" &
-done
-wait
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P Tools/Artisans/artisans.py -- $names $choices --out "$folder" 2>&1 | grep -E "Error|error|line [0-9]|Traceback" || true
 [[ -z $out ]] || exit 0
 kept=Packages/KeyboardViews/Sources/KeyboardViews/Artisans
 for name in $names; do

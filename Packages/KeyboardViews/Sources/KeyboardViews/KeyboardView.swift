@@ -9,7 +9,7 @@ public final class KeyboardView: UIView {
     public var showsGlobe = false { didSet { if showsGlobe != oldValue { setNeedsLayout() } } }
     public var pad: Pad? { didSet { if pad != oldValue { setNeedsLayout() } } }
     /// Words to show above the keys where nothing is typed, as in the app.
-    public var samples: [String]? { didSet { if samples != oldValue { setNeedsLayout() } } }
+    public var samples: [Suggestion]? { didSet { if samples != oldValue { setNeedsLayout() } } }
     /// The strip above the keys, for suggestions. It is there from the start where there will be some, so the keys stay put.
     public var allowsBar = true { didSet { if allowsBar != oldValue { setNeedsLayout() } } }
     /// iOS puts its own gray behind a keyboard. In the app there is none, so we draw it.
@@ -37,6 +37,8 @@ public final class KeyboardView: UIView {
     /// - Parameter place: its middle among the letters, 0 to 1 from the upper left, by which a look colors it.
     public var picked: ((_ name: String, _ place: CGPoint) -> Void)?
     private let rings = CALayer()
+    /// One for each key, on it. Only the app has them.
+    private var notes: [(layer: CALayer, note: KeyNote?)] = []
     private var pickedAt: Int?
 
     /// Which keys can be chosen, by the names they have in a look (`Theme.name(of:on:)`). The others are faint.
@@ -49,13 +51,17 @@ public final class KeyboardView: UIView {
         public var chosen: String?
         /// Whether the chosen one is tinted too, which would change its color.
         public var tints = true
+        /// What each key does, small on it.
+        public var uses: [String: KeyUses] = [:]
 
         public init(offered: Set<String>, marked: [String: String] = [:], chosen: String? = nil) {
             (only, self.marked, self.chosen) = (offered, marked, chosen)
         }
 
         /// Every key but these.
-        public init(allBut refused: Set<String> = [], chosen: String?) { (self.refused, self.chosen, tints) = (refused, chosen, false) }
+        public init(allBut refused: Set<String> = [], chosen: String?, uses: [String: KeyUses] = [:]) {
+            (self.refused, self.chosen, tints, self.uses) = (refused, chosen, false, uses)
+        }
 
         public func offers(_ name: String) -> Bool { only?.contains(name) ?? !refused.contains(name) }
     }
@@ -217,7 +223,7 @@ public final class KeyboardView: UIView {
             keys.append((layer, figure, print, small, nil))
         }
         let area = Area(items.map(\.frame), metrics)
-        var shownCaps: [Cap] = []
+        var (shownCaps, figures): ([Cap], [CGImage?]) = ([], [])
         let outlines = outlines(of: items.map { ($0.key, $0.frame) }, in: area, on: board.engine.layer)
         let drawn = outlines.map(\.frame)
         for (place, key) in keys.enumerated() {
@@ -226,6 +232,7 @@ public final class KeyboardView: UIView {
             let item = items[place]
             let cap = cap(for: board.face(of: item.key), key: item.key, frame: item.frame, in: area, on: board.engine.layer)
             shownCaps.append(cap)
+            figures.append(cap.artisan == nil ? nil : caps.blank(of: cap))
             let frame = CGRect(drawn[place])
             if key.layer.bounds.size != frame.size || key.layer.position != CGPoint(x: frame.midX, y: frame.midY) {
                 key.layer.bounds.size = frame.size
@@ -252,11 +259,12 @@ public final class KeyboardView: UIView {
         showCase(around: plate, height: wanted)
         light.shrinks = !UIAccessibility.isReduceMotionEnabled
         light.use(
-            grid, shown, caps: shownCaps, frames: drawn, plate: plate, theme: theme,
+            grid, shown, caps: shownCaps, figures: figures, frames: drawn, plate: plate, theme: theme,
             shape: theme.style.form.shape(theme.style.material, metrics), settings: theme.style.light.played(
                 reduceMotion: UIAccessibility.isReduceMotionEnabled, lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled),
             size: CGSize(width: bounds.width, height: top + metrics.keysHeight), top: top, scale: caps.scale)
         showPicking(items.map(\.key), drawn: drawn, radii: shownCaps.map(\.radius))
+        showNotes(on: shownCaps, of: items.map(\.key))
         layGlobe(over: items)
         showBar()
         showEmoji()
@@ -283,6 +291,8 @@ public final class KeyboardView: UIView {
         let gap = Self.gap(between: drawn)
         // Two marked neighbors each keep to their half.
         let (width, out) = (2.4, min(max(gap / 2 - 0.2, 1), 4))
+        // White is seen best among notes, and blue where the keys are white.
+        let color = picking.uses.isEmpty || !theme.isDark ? tintColor! : .white
         var made: [CALayer] = []
         for (place, key) in shown.enumerated() {
             let name = Theme.name(of: key, on: board.engine.layer)
@@ -290,16 +300,39 @@ public final class KeyboardView: UIView {
             guard picking.marked[name] != nil || picking.chosen == name else { continue }
             let frame = CGRect(drawn[place]).insetBy(dx: -out, dy: -out)
             // A line of the other brightness under the ring: it has to be seen on any color.
-            for (grow, line, color) in [(0.6, width + 1.2, theme.isDark ? UIColor(white: 0, alpha: 0.55) : UIColor(white: 1, alpha: 0.8)), (0, width, tintColor!)] {
+            for (grow, line, color) in [(0.6, width + 1.2, theme.isDark ? UIColor(white: 0, alpha: 0.55) : UIColor(white: 1, alpha: 0.8)), (0, width, color)] {
                 let ring = CALayer()
                 ring.frame = frame.insetBy(dx: -grow, dy: -grow)
                 ring.cornerRadius = radii[place] + out + grow
                 (ring.borderWidth, ring.borderColor) = (line, color.resolvedColor(with: traitCollection).cgColor)
+                if color == .white, grow == 0 { (ring.shadowColor, ring.shadowOpacity, ring.shadowRadius, ring.shadowOffset) = (color.cgColor, 0.7, 6, .zero) }
                 if picking.chosen == name, picking.tints, grow == 0 { ring.backgroundColor = color.withAlphaComponent(0.25).cgColor }
                 made.append(ring)
             }
         }
         rings.sublayers = made
+    }
+
+    /// What the keys do besides a tap goes down with them when they are pressed.
+    private func showNotes(on caps: [Cap], of shown: [Key]) {
+        let uses = picking?.uses ?? [:]
+        if uses.isEmpty {
+            for note in notes { note.layer.removeFromSuperlayer() }
+            return notes = []
+        }
+        while notes.count < keys.count {
+            let layer = CALayer()
+            keys[notes.count].layer.addSublayer(layer)
+            notes.append((layer, nil))
+        }
+        for (place, cap) in caps.enumerated() {
+            let name = Theme.name(of: shown[place], on: board.engine.layer)
+            let note = uses[name].map { KeyNote(name: name, uses: $0, cap: cap, size: board.metrics.labelSize, scale: self.caps.scale) }
+            guard notes[place].note != note else { continue }
+            notes[place].note = note
+            notes[place].layer.contents = note?.picture
+            notes[place].layer.frame = CGRect(origin: .zero, size: cap.size)
+        }
     }
 
     /// The narrowest one between two keys of a row.
@@ -347,9 +380,10 @@ public final class KeyboardView: UIView {
         showPanel()
         bar.isHidden = barHeight == 0 || board.showsEmoji || board.searchesEmoji || board.panel != nil
         guard !bar.isHidden else { return }
+        bar.isUserInteractionEnabled = picking == nil
         bar.frame = CGRect(x: 0, y: 0, width: bounds.width, height: barHeight)
         bar.edge = barEdge
-        bar.show(samples?.map { Suggestion($0, .candidate) } ?? board.suggestions, undo: board.undoable, theme: reads, metrics: board.metrics)
+        bar.show(samples ?? board.suggestions, undo: board.undoable, theme: reads, metrics: board.metrics)
     }
 
     private var barEdge: Double { board.showsTools ? SuggestionBar.lowEdge : SuggestionBar.highEdge }
@@ -554,14 +588,19 @@ public final class KeyboardView: UIView {
         let outline = outline(of: name, frame, in: area)
         let drawn = outline.frame
         var face = face
-        if artisan != nil, !style.labelsArtisans { (face.content, face.hint) = (.none, nil) }
+        if artisan != nil, !style.labelsArtisans { (face.content, face.hint, face.corner) = (.none, nil, nil) }
         var colors = colors(of: key, on: layer, at: area.place(frame))
         if artisan != nil { colors.legend = Artisan.ink }
+        let top = CGSize(width: drawn.width - 2 * shape.side, height: drawn.height - shape.top - shape.bottom)
+        var (letterSize, labelSize) = (metrics.letterSize * share * form.printSize, metrics.labelSize * (1 + share) / 2 * (1 + form.printSize) / 2)
+        // Room for what the key does besides.
+        let room = artisan == nil ? picking?.uses[name].flatMap {
+            KeyNote.room(for: $0, on: key, height: top.height, letterSize: letterSize, labelSize: labelSize, isRound: form == .circle)
+        } : nil
+        if let room { if key.isInput { letterSize *= room.size } else { labelSize *= room.size } }
         return Cap(
             size: CGSize(width: drawn.width, height: drawn.height),
-            print: Print(
-                face, letterSize: metrics.letterSize * share * form.printSize, labelSize: metrics.labelSize * (1 + share) / 2 * (1 + form.printSize) / 2,
-                top: CGSize(width: drawn.width - 2 * shape.side, height: drawn.height - shape.top - shape.bottom), style: style, isBadge: artisan != nil),
+            print: Print(face, letterSize: letterSize, labelSize: labelSize, top: top, style: style, isBadge: artisan != nil && face.corner == nil, rises: room?.rises ?? 0),
             isDimmed: face.isDimmed, colors: colors, opacity: Look.opacity(style.material), form: form,
             shape: shape, isDark: theme.isDark, radius: outline.radius, artisan: artisan,
             smiles: key.action == .space && style.housing?.smiles == true && face.corner == nil)
@@ -934,13 +973,14 @@ public final class KeyboardView: UIView {
             if let emoji { return [emoji] }
             guard let shown = board.shown else { return nil }
             if elements?.shown != shown || elements?.top != keysTop {
-                let keys = board.grid.rows.joined().enumerated().filter { $1.key.action != .nextKeyboard }.map { place, item in
+                // iOS has its own button there, but not where a key is only chosen.
+                let keys = board.grid.rows.joined().enumerated().filter { $1.key.action != .nextKeyboard || picking != nil }.map { place, item in
                     KeyElement(
                         item.key, place: place, frame: CGRect(item.frame).offsetBy(dx: 0, dy: keysTop), on: board.engine.layer, in: self)
                 }
                 elements = (shown, keysTop, keys)
             }
-            let words: [Any] = bar.isHidden ? [] : ([bar.undo] + bar.slots).filter { $0.choice != nil }
+            let words: [Any] = bar.isHidden || picking != nil ? [] : ([bar.undo] + bar.slots).filter { $0.choice != nil }
             return words + [searchBar, panelBar].compactMap(\.self) + (elements?.keys ?? []) + [clipboard].compactMap(\.self) + [globeButton].compactMap { $0?.isHidden == false ? $0 : nil }
         }
         set {}
@@ -999,6 +1039,11 @@ public final class KeyboardView: UIView {
         shadows = []
     }
 
+    /// How many keys show what they do.
+    var notesShown: Int { notes.count { $0.layer.contents != nil && !$0.layer.isHidden } }
+    func shownCap(_ name: String) -> Cap? {
+        board.grid.rows.joined().map(\.key).firstIndex { Theme.name(of: $0, on: board.engine.layer) == name }.flatMap { keys[$0].cap }
+    }
     var lightIsPlaying: Bool { light.isPlaying }
     /// What the pictures of the keys, the plate and the case take in memory.
     var pictureBytes: Int {

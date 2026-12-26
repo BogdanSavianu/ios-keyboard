@@ -9,7 +9,7 @@ struct ToolsView: View {
         @Bindable var model = model
         let hidden = KeyTool.allCases.filter { !model.settings.tools.contains($0) }
         KeyboardPage { isBeside in
-            KeyboardPreview(settings: model.settings, showsBar: true, isClosed: isBeside, isCut: !isBeside)
+            KeyboardPreview(settings: model.settings, showsBar: true, isCut: !isBeside)
         } settings: { keyboard in
             List {
                 keyboard
@@ -20,6 +20,7 @@ struct ToolsView: View {
                 } footer: {
                     if model.settings.tools.count == KeyTool.most { Text("There is room for \(KeyTool.most).") }
                 }
+                .stageRow()
                 if !hidden.isEmpty {
                     Section("Hidden") {
                         ForEach(hidden, id: \.self) { tool in
@@ -36,10 +37,12 @@ struct ToolsView: View {
                         }
                         .disabled(model.settings.tools.count == KeyTool.most)
                     }
+                    .stageRow()
                 }
             }
         }
         .environment(\.editMode, .constant(.active))
+        .onStage()
         .navigationTitle("Action keys")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

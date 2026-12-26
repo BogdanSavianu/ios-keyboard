@@ -69,6 +69,7 @@ struct TapsView: View {
                     description: Text("Your taps appear here when the keyboard has Full Access. It learns without it too."))
             }
         }
+        .background(Color(.systemGroupedBackground))
         .navigationTitle("Where you tap")
         .navigationBarTitleDisplayMode(.inline)
         .task { show(Kept.memory.read(after: model.settings.learningClears)) }

@@ -24,7 +24,7 @@ final class KeyElement: UIAccessibilityElement {
 
     override var accessibilityValue: String? {
         get {
-            if let picking = view?.picking { return picking.marked[name] }
+            if let picking = view?.picking { return picking.uses[name].flatMap(KeyNote.spoken) ?? picking.marked[name] }
             guard key.action == .shift, let view else { return nil }
             return switch view.board.engine.shift {
             case .off: nil
@@ -61,6 +61,7 @@ final class KeyElement: UIAccessibilityElement {
         case .layer(.numbers): return String(localized: "Numbers")
         case .layer: return String(localized: "Symbols")
         case .emoji: return String(localized: "Emoji")
+        case .nextKeyboard: return String(localized: "Next keyboard")
         case .tool: return KeyTool(key)?.title ?? ""
         case .character("( )"): return String(localized: "Parentheses")
         default: break

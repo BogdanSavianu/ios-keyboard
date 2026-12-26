@@ -81,7 +81,7 @@ extension ViewTests {
                     settings.wear(style.id)
                     let view = KeyboardView(document: Nowhere(), settings: settings)
                     view.overrideUserInterfaceStyle = style.id == "day" ? .light : .dark
-                    view.samples = ["i", "and", "the"]
+                    view.samples = ["i", "and", "the"].map { Suggestion($0, .candidate) }
                     view.frame = CGRect(x: 0, y: 0, width: width, height: 200)
                     view.layoutIfNeeded()
                     view.fitItsKeys()
@@ -139,20 +139,48 @@ extension ViewTests {
 
         /// One of each, on letters and on wider keys.
         private static let everywhere: [String: Artisan] = [
-            "q": .coral, "t": .fireCoral, "p": .firefly, "d": .river, "h": .dusk, "l": .guardian, "v": .violetRiver, "b": .sunsetCoral, "m": .blueRiver,
-            "shift": .firefly, "delete": .river, "return": .dusk, "layer": .guardian, "emoji": .coral, "calculator tool": .violetRiver, "close tool": .fireCoral,
+            "q": .coral, "t": .fireCoral, "p": .firefly, "d": .river, "h": .dusk, "l": .dragon, "v": .violetRiver, "b": .sunsetCoral, "m": .blueRiver,
+            "shift": .sunsetCoral, "delete": .river, "return": .dusk, "layer": .firefly, "space": .dragon, "emoji": .coral, "calculator tool": .violetRiver, "close tool": .fireCoral,
         ]
 
         @Test func everyArtisanHasItsPictures() throws {
             for artisan in Artisan.allCases {
-                for width in Artisan.widths {
-                    let picture = try #require(Caps.picture(of: artisan, for: CGSize(width: 50 * width, height: 50)), "\(artisan) \(width)")
-                    let room = Artisan.room
-                    #expect(abs(picture.size.width / picture.size.height - (width + 2 * room.beside) / (1 + room.above + room.below)) < 0.02, "\(artisan) \(width)")
-                    // As large as the largest key is drawn, at three dots a point.
-                    #expect(picture.size.height * picture.scale >= 280)
-                    let corner = try #require(picture.cgImage?.cropping(to: CGRect(x: 0, y: 0, width: 4, height: 4)))
+                #expect(artisan.widths.allSatisfy { abs(artisan.picture(for: $0) - $0) < 0.001 })
+                for width in artisan.widths {
+                    let picture = try #require(ArtisanPicture.made(artisan, ratio: width), "\(artisan) \(width)")
+                    #expect(Self.stretch(picture, to: width) < 1.01, "\(artisan) \(width)")
+                    // As large as a key is drawn, at three dots a point. Where there are such long ones, keys are low.
+                    #expect(picture.height >= (width > 6 ? 220 : 280))
+                    let corner = try #require(picture.cropping(to: CGRect(x: 0, y: 0, width: 4, height: 4)))
                     #expect(Self.solid(corner) == 0, "\(artisan) \(width): the keys around it show")
+                }
+            }
+        }
+
+        /// By how much a picture has to be stretched for a key.
+        private static func stretch(_ picture: CGImage, to ratio: Double) -> Double {
+            let room = Artisan.room
+            return exp(abs(log(Double(picture.width) / Double(picture.height) / (ratio + 2 * room.beside) * (1 + room.above + room.below))))
+        }
+
+        /// Keys of any width: the picture is cut or pulled to theirs, its ends stay, and there is no hole in it.
+        @Test func anArtisanGetsLongerInsteadOfWider() throws {
+            for artisan in Artisan.allCases {
+                // From a letter of the split keyboard to an action key alone in its row.
+                for ratio in [0.57, 0.65, 0.76, 0.86, 0.9, 0.95, 1.02, 1.1, 1.16, 1.31, 1.45, 1.56, 1.79, 2.09, 2.54, 2.85, 3.6, 4.64, 5.9, 7.68, 9.46, 11.06, 14, 18.5, 24] {
+                    let picture = try #require(ArtisanPicture.made(artisan, ratio: ratio))
+                    // The nearest picture may be a little off, and what is cut or pulled is not.
+                    #expect(Self.stretch(picture, to: ratio) < Artisan.little + 0.002, "\(artisan) \(ratio)")
+                    let middle = CGRect(x: picture.height / 5, y: picture.height / 2, width: picture.width - picture.height * 2 / 5, height: 8)
+                    #expect(try Self.solid(#require(picture.cropping(to: middle))) > 0.995, "\(artisan) \(ratio)")
+                    let whole = try #require(ArtisanPicture.made(artisan, ratio: artisan.picture(for: ratio)))
+                    let end = whole.height / 5
+                    for (x, other) in [(0, 0), (picture.width - end, whole.width - end)] where picture.height == whole.height && picture.width != whole.width {
+                        let (one, two) = try (
+                            #require(picture.cropping(to: CGRect(x: x, y: 0, width: end, height: whole.height))),
+                            #require(whole.cropping(to: CGRect(x: other, y: 0, width: end, height: whole.height))))
+                        #expect(abs(Self.solid(one) - Self.solid(two)) < 0.002, "\(artisan) \(ratio)")
+                    }
                 }
             }
         }
@@ -197,6 +225,24 @@ extension ViewTests {
             #expect(field.text == "qph")
             let names = view.accessibilityElements?.compactMap { ($0 as? UIAccessibilityElement)?.accessibilityLabel } ?? []
             #expect(names.contains("q") && names.contains("Shift") && names.contains("Return"), "\(names)")
+        }
+
+        /// Your own word on the space bar is as large there as on a usual one, and goes with the letters when those are off.
+        @Test func anArtisanSpaceBarHasItsText() throws {
+            func space(_ text: String, _ artisans: [String: Artisan], labels: Bool = true) throws -> (print: Print, picture: Data) {
+                var settings = Settings()
+                settings.wear("night")
+                (settings.spaceText, settings.style.artisans, settings.style.labelsArtisans) = (text, artisans, labels)
+                let view = KeyboardView(document: Nowhere(), settings: settings)
+                view.frame = CGRect(x: 0, y: 0, width: 452, height: 330)
+                let picture = try #require(view.picture(scale: 1)?.pngData())
+                return (try #require(view.shownCap("space")).print, picture)
+            }
+            let (usual, dragon) = try (space("home", [:]), space("home", ["space": .dragon]))
+            #expect(dragon.print.corner == "home" && dragon.print.labelSize == usual.print.labelSize)
+            #expect(dragon.print.place(on: CGSize(width: 200, height: 36)) == usual.print.place(on: CGSize(width: 200, height: 36)))
+            #expect(try space("home", ["space": .dragon], labels: false).picture == space("", ["space": .dragon]).picture)
+            #expect(try dragon.picture != space("", ["space": .dragon]).picture)
         }
 
         /// A case moves the keys down, and the picture of a key may be larger than the key: a tap still lands on the right one.
@@ -296,7 +342,7 @@ extension ViewTests {
         /// How long a look takes to be drawn when the keyboard opens, and when another one takes its place: every key anew.
         @Test func anotherLookOpensAtOnce() {
             var report: [String] = []
-            var decorated = Style.made[2].copy(named: "\(Style.made[2].name) with 16 artisans")
+            var decorated = Style.made[2].copy(named: "\(Style.made[2].name) with \(Self.everywhere.count) artisans")
             decorated.artisans = Self.everywhere
             let looks = Style.made + [decorated]
             for (style, next) in zip(looks, looks.dropFirst() + looks.prefix(1)) {

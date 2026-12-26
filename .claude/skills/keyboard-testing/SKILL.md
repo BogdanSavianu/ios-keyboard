@@ -46,6 +46,8 @@ Always say which one was checked. "Works" without that means nothing.
 - `Tools/test` runs the packages on the Mac, `Tools/test-views <id>` the real view in a simulator, `Tools/run <id>` builds and installs,
   (with a second simulator's id the looks are tested there at the same time: about 65 seconds instead of 110, but don't note times from it),
   `Tools/look <id> <folder>` draws pictures of every look.
+- The simulator has to be upright for them (`agent-device orientation portrait`): turned, there are no action keys, and tests that tap one end the
+  whole process instead of failing.
 - Never wait for the keyboard by asking for `app.keyboards` in a loop: a custom keyboard may never appear there. Wait for one of our own
   keys by its accessibility identifier.
 - Name the test suite and check the count: `-only-testing` with a wrong name runs nothing and passes.

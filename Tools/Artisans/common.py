@@ -140,20 +140,24 @@ def put(mesh, at, size=1.0, normal=None, turn=0.0):
     return thing
 
 
+# All lines of a material are one thing: thousands of things take gigabytes.
+strands = {}
+
+
 def cord(points, radius, material, thinner=0.0):
     """A round line through these points. - thinner: how much of its thickness is gone at the end."""
-    curve = bpy.data.curves.new("cord", "CURVE")
-    (curve.dimensions, curve.bevel_depth, curve.bevel_resolution, curve.use_fill_caps) = ("3D", radius, 5, True)
+    curve = strands.get(material.name)
+    if curve is None:
+        curve = strands[material.name] = bpy.data.curves.new("cord", "CURVE")
+        (curve.dimensions, curve.bevel_depth, curve.bevel_resolution, curve.use_fill_caps, curve.resolution_u) = ("3D", 1, 4, True, 8)
+        curve.materials.append(material)
+        bpy.context.collection.objects.link(bpy.data.objects.new("cord", curve))
     line = curve.splines.new("BEZIER")
     line.bezier_points.add(len(points) - 1)
     for k, (point, at) in enumerate(zip(line.bezier_points, points)):
         point.co = at
         point.handle_left_type = point.handle_right_type = "AUTO"
-        point.radius = 1 - thinner * k / (len(points) - 1)
-    curve.materials.append(material)
-    thing = bpy.data.objects.new("cord", curve)
-    bpy.context.collection.objects.link(thing)
-    return thing
+        point.radius = radius * (1 - thinner * k / (len(points) - 1))
 
 
 # Clay
@@ -290,9 +294,11 @@ def seen(points):
     return points[..., 0], points[..., 1] * UP[1] + points[..., 2] * UP[2]
 
 
-def cut_stone(cap, cuts, tint=0xFFFFFF, ior=1.22, bright=0):
+def cut_stone(cap, cuts, tint=0xFFFFFF, ior=1.22, bright=0, haze=1.0):
     """A key of clear resin with a few faces cut into it.
-    - cuts: a point as shares of the foot's half width and depth and a height, and which way the face looks. - bright: which of them catches the window."""
+    - cuts: a point as shares of the foot's half width and depth and a height, and which way the face looks. - bright: which of them catches the window. - haze: how much each face is seen.
+    On a long key the faces at its ends stay as large as on a letter, and those along it lie flatter."""
+    letter = min(6.6 / (cap.width / 2), 1)
     form = bmesh.new()
     rings = [[form.verts.new((x, y, z)) for x, y in cap.ring(z, inset, corner=4, side=1)] for z, inset in ((0, 0.0), (1.2, 0.0), (4, 0.0), (7, 0.0), (HEIGHT + 0.6, 0.0))]
     for one, next_ in zip(rings, rings[1:]):
@@ -302,6 +308,10 @@ def cut_stone(cap, cuts, tint=0xFFFFFF, ior=1.22, bright=0):
     form.faces.new(rings[-1])
     faces = []
     for (u, v, z), way in cuts:
+        if abs(way[0]) > 0.8 * max(abs(way[1]), abs(way[2])):
+            u = math.copysign(1 - (1 - abs(u)) * letter, u)
+        else:
+            way = (way[0] * letter, *way[1:])
         way = Vector(way).normalized()
         made = bmesh.ops.bisect_plane(form, geom=[*form.verts, *form.edges, *form.faces], dist=1e-4, plane_co=(u * cap.width / 2, v * DEPTH / 2, z), plane_no=way, clear_outer=True)
         edges = [g for g in made["geom_cut"] if isinstance(g, bmesh.types.BMEdge)]
@@ -311,8 +321,8 @@ def cut_stone(cap, cuts, tint=0xFFFFFF, ior=1.22, bright=0):
     form.normal_update()
     # Each face lets through a little more or less, as the faces of a real one do. Its edges are polished.
     milk = [0.03, 0.1, 0.05, 0.14, 0.07, 0.02, 0.12]
-    materials = [resin("side", tint, ior, milk=0.03), resin("edge", 0xFFFFFF, ior, milk=0.22), resin("bright", 0xFFFFFF, ior, milk=0.38)]
-    materials += [resin("face", tint, ior, milk=m) for m in milk]
+    materials = [resin("side", tint, ior, milk=0.03), resin("edge", 0xFFFFFF, ior, milk=0.22), resin("bright", 0xFFFFFF, ior, milk=0.38 * haze)]
+    materials += [resin("face", tint, ior, milk=m * haze) for m in milk]
     for face in form.faces:
         for number, way in enumerate(faces):
             if face.normal.dot(way) > 0.9995:
@@ -470,6 +480,7 @@ def smooth(low, high, value):
 
 def begin():
     bpy.ops.wm.read_factory_settings(use_empty=True)
+    strands.clear()
     world = bpy.data.worlds.new("room")
     bpy.context.scene.world = world
     world.use_nodes = True
@@ -477,7 +488,8 @@ def begin():
     world.node_tree.nodes["Background"].inputs[1].default_value = 0.55
 
 
-def light(at, size, power, color=(1, 1, 1), toward=(0, 0, 3)):
+def light(at, size, power, color=(1, 1, 1), toward=(0, 0, 3), shines=True):
+    """- shines: whether one sees it in what is polished."""
     from mathutils import Vector
 
     lamp = bpy.data.lights.new("lamp", "AREA")
@@ -485,15 +497,23 @@ def light(at, size, power, color=(1, 1, 1), toward=(0, 0, 3)):
     thing = bpy.data.objects.new("lamp", lamp)
     thing.location = at
     thing.rotation_euler = (Vector(toward) - Vector(at)).to_track_quat("-Z", "Y").to_euler()
+    thing.visible_glossy = thing.visible_transmission = shines
     bpy.context.collection.objects.link(thing)
     return thing
 
 
 def room(width):
-    """The window is behind the keyboard, to the left: upper edges shine, and what looks to the front is in the shade."""
+    """The window is behind the keyboard, to the left: upper edges shine, and what looks to the front is in the shade.
+    Beside a long key the lamps go on, so that its ends have as much light as its middle."""
+    more = max(width - 24, 0) / 2
     light((-14, 30, 38), (22, 16), 19000, toward=(0, 0, 6))
-    light((-34, -14, 26), (12, 18), 4200, (0.85, 0.92, 1), toward=(0, 0, 6))
-    light((30, -24, 22), (12, 16), 2600, (1, 0.93, 0.85), toward=(0, 0, 6))
+    light((-34 - more, -14, 26), (12, 18), 4200, (0.85, 0.92, 1), toward=(-more, 0, 6))
+    light((30 + more, -24, 22), (12, 16), 2600, (1, 0.93, 0.85), toward=(more, 0, 6))
+    if more:
+        for side in (-1, 1):
+            x = side * (11 + more / 2)
+            light((x - 14, 30, 38), (more, 16), 19000 * more / 22, toward=(x, 0, 6), shines=False)
+        light((0, -26, 26), (2 * more, 16), 95 * more, (0.93, 0.93, 0.95), toward=(0, 0, 6), shines=False)
 
 
 def render(path, width, pixels, samples, shade=0.55):

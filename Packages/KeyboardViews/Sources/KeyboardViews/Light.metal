@@ -35,7 +35,7 @@ struct Key {
     // Where the print's middle is, from the middle of the flat top.
     float2 place;
     float radius;
-    // Which artisan key it is, or less than 0.
+    // Whether it is an artisan key, or less than 0.
     int figure;
 };
 
@@ -194,15 +194,15 @@ vertex FigurePoint figureVertex(uint vertexID [[vertex_id]], uint instance [[ins
 
 constexpr sampler figureSampler(filter::linear, address::clamp_to_edge);
 
-fragment float4 hideFigureFragment(FigurePoint in [[stage_in]], constant Key *keys [[buffer(1)]], texture2d_array<float> figures [[texture(0)]]) {
-    return float4(0, 0, 0, figures.sample(figureSampler, in.place, keys[in.key].figure).g);
+fragment float4 hideFigureFragment(FigurePoint in [[stage_in]], texture2d<float> figure [[texture(0)]]) {
+    return float4(0, 0, 0, figure.sample(figureSampler, in.place).g);
 }
 
 fragment float4 figureFragment(FigurePoint in [[stage_in]], constant Board &board [[buffer(0)]], constant Key *keys [[buffer(1)]],
-                               texture2d_array<float> figures [[texture(0)]]) {
+                               texture2d<float> figure [[texture(0)]]) {
     Key key = keys[in.key];
     if (key.light.a <= 0) discard_fragment();
-    float bright = figures.sample(figureSampler, in.place, key.figure).r;
+    float bright = figure.sample(figureSampler, in.place).r;
     // Its own colors stay: light only adds to them.
     float4 taken = key.light * bright * mix(key.shine.z, key.shine.y, smoothstep(0.35, 0.85, in.place.y));
     taken.a *= 0.35;

@@ -1,8 +1,10 @@
-"""A hill of stacked wood with a river: it comes from the back, bends, and falls over the front edge."""
+"""A hill of stacked wood with a river: it comes from the back, bends, and falls over the front edge. On a longer key it winds further,
+with a bridge over it and a cabin in the woods, and on the longest there are two."""
 import math
 
 import bpy
 import numpy as np
+from mathutils import Matrix, Vector
 
 from common import *  # noqa: F403
 
@@ -11,12 +13,17 @@ def river(cap, look):
     chance = np.random.default_rng(look["seed"])
     noise = Noise(look["seed"])
     layer = 1.15
-    half, scale = cap.width / 2, cap.width / 12.5
+    half, whole = cap.width / 2, cap.width / 12.5
     side = look["side"]
+    # How far each one winds, and where.
+    count = max(round(cap.width / 85), 1)
+    scale = min(whole / count, 5.2)
+    rivers = [(cap.width * ((k + 0.5) / count - 0.5), side * (-1) ** k, look["bend"] + 0.5 * k) for k in range(count)]
 
-    def bed(y):
-        """The middle of the river."""
-        return side * scale * (2.1 * np.sin(np.asarray(y) * 0.3 + look["bend"]) - 0.4)
+    def bed(y, river):
+        """The middle of a river."""
+        middle, way, bend = river
+        return middle + way * scale * (2.1 * np.sin(np.asarray(y) * 0.3 + bend) - 0.4)
 
     def level(y):
         """The water stands in steps, and falls from one to the next."""
@@ -25,7 +32,7 @@ def river(cap, look):
 
     def bank(x, y):
         """How far from the water."""
-        return np.abs(x - bed(y)) - (1.55 + 0.7 * smooth(-1, -7, y)) * (0.7 + 0.3 * scale) + 0.45 * noise(x * 0.5, y * 0.5, 2)
+        return np.min([np.abs(x - bed(y, river)) for river in rivers], axis=0) - (1.55 + 0.7 * smooth(-1, -7, y)) * (0.7 + 0.3 * scale) + 0.45 * noise(x * 0.5, y * 0.5, 2)
 
     def land(x, y):
         d = bank(x, y)
@@ -41,16 +48,17 @@ def river(cap, look):
         return r - np.sqrt(np.maximum(qx, 0) ** 2 + np.maximum(qy, 0) ** 2) - np.minimum(np.maximum(qx, qy), 0)
 
     # The hill, cut out of boards that lie on each other. Its walls lean in, as a key's do.
-    def slim(z):
-        return 1 - 0.021 * np.clip(z, 0, None)
+    def slim(z, reach=6.25):
+        return 1 - 0.021 * 6.25 / reach * np.clip(z, 0, None)
 
-    hill = Clay((-half - 0.4, -DEPTH / 2 - 0.4, -0.4), (half + 0.4, DEPTH / 2 + 0.4, 10.2), 0.08)
+    hill = Clay((-half - 0.4, -DEPTH / 2 - 0.4, -0.4), (half + 0.4, DEPTH / 2 + 0.4, 10.2), 0.08 if cap.width < 70 else 0.1)
+    columns = int(320 * max(whole, 1))
     _, (x, y, z) = hill.part(hill.low, hill.low + hill.count * hill.step)
-    high = land(*np.meshgrid(np.linspace(-half - 0.4, half + 0.4, 320), np.linspace(-DEPTH / 2 - 0.4, DEPTH / 2 + 0.4, 420)))
+    high = land(*np.meshgrid(np.linspace(-half - 0.4, half + 0.4, columns), np.linspace(-DEPTH / 2 - 0.4, DEPTH / 2 + 0.4, 420)))
     for k in range(hill.count[2]):
         up = float(hill.low[2] + k * hill.step)
-        px, py = x[:, 0, 0] / slim(up), y[0, :, 0] / slim(up)
-        i = np.clip((px + half + 0.4) / (2 * half + 0.8) * 319, 0, 319).round().astype(int)
+        px, py = x[:, 0, 0] / slim(up, half), y[0, :, 0] / slim(up)
+        i = np.clip((px + half + 0.4) / (2 * half + 0.8) * (columns - 1), 0, columns - 1).round().astype(int)
         j = np.clip((py + DEPTH / 2 + 0.4) / (DEPTH + 0.8) * 419, 0, 419).round().astype(int)
         gap = up / layer - np.round(up / layer)
         groove = 0.13 * max(0, 1 - abs(gap) * layer / 0.16)
@@ -94,7 +102,7 @@ def river(cap, look):
 
     # Moss in cushions on the edges, and a few pines.
     greens = [primitive("ball", "moss", plastic("moss", c, 0.8, soft=0.1), detail=1) for c in (0x4F8A14, 0x7DB51C, 0xA9D32B, 0x3B7016, 0xD3E23A)]
-    count = int(9000 * scale)
+    count = int(9000 * whole)
     mx, my = chance.uniform(-half, half, count), chance.uniform(-DEPTH / 2, DEPTH / 2, count)
     d, foot = bank(mx, my), land(mx, my)
     likes = noise(mx * 0.42 + 70, my * 0.42, 2) + 0.42 - 0.13 * d
@@ -103,12 +111,25 @@ def river(cap, look):
         put(greens[shades[k]], (mx[k], my[k], foot[k] + chance.uniform(0, min(likes[k] * 1.9, 0.9))), chance.uniform(0.16, 0.34))
     trunk = plastic("trunk", 0x6B4424, 0.8)
     needles = [plastic("needles", c, 0.75, soft=0.1) for c in (0x1F6B3A, 0x2E8545)]
-    trees = []
-    for _ in range(4000):
-        if len(trees) >= round(4 * scale):
+    trees, built = [], 0
+    if whole > 1.4:
+        for river in rivers:
+            place = bridge(river, bed, bank, level, slim, half)
+            trees.append(place)
+        # A cabin on level ground, not far from the water.
+        for k in range(3000):
+            hx, hy = chance.uniform(-half + 4, half - 4), chance.uniform(-3.4, 3.4)
+            near = land(hx + np.array([-1.3, 1.3, 0, 0, 0]), hy + np.array([0, 0, -1.1, 1.1, 0]))
+            if 2.2 < float(bank(hx, hy)) < 6 + k / 200 and np.ptp(near) < 0.12 + k / 4000 and all((hx - a) ** 2 + (hy - b) ** 2 > 20 for a, b in trees):
+                cabin(hx * slim(near[4], half), hy * slim(near[4]), float(near[4]), chance.uniform(-0.5, 0.5))
+                trees.append((hx, hy))
+                break
+        built = len(trees)
+    for _ in range(int(4000 * whole)):
+        if len(trees) - built >= round((4 if whole < 1.4 else 6) * whole):
             break
         tx, ty = chance.uniform(-half + 1.9, half - 1.9), chance.uniform(-5.0, DEPTH / 2 - 3.2)
-        if float(bank(tx, ty)) < 1.1 or any((tx - a) ** 2 + (ty - b) ** 2 < 2.2**2 for a, b in trees):
+        if float(bank(tx, ty)) < 1.1 or whole > 1.4 and float(noise(tx * 0.16 + 5, ty * 0.16, 1)) < -0.1 or any((tx - a) ** 2 + (ty - b) ** 2 < (2.2 + 1.4 * (k < built)) ** 2 for k, (a, b) in enumerate(trees)):
             continue
         trees.append((tx, ty))
         foot, size = float(land(np.float64(tx), np.float64(ty))), chance.uniform(0.6, 0.85)
@@ -120,15 +141,64 @@ def river(cap, look):
     # What stands on it leans in with it.
     bpy.context.view_layer.update()
     for thing in bpy.context.scene.objects:
-        if thing.type != "MESH" or thing.name.startswith("hill"):
+        if thing.type != "MESH" or thing.name.startswith(("hill", "built")):
             continue
         if thing.name.startswith(("water", "tree")):
             count = len(thing.data.vertices)
             places = np.empty(count * 3, dtype=np.float32)
             thing.data.vertices.foreach_get("co", places)
             places = places.reshape(-1, 3)
-            places[:, :2] *= slim(places[:, 2:])
+            places[:, 0] *= slim(places[:, 2], half)
+            places[:, 1] *= slim(places[:, 2])
             thing.data.vertices.foreach_set("co", places.ravel())
             thing.data.update()
         else:
-            thing.location.x, thing.location.y = thing.location.x * slim(thing.location.z), thing.location.y * slim(thing.location.z)
+            thing.location.x, thing.location.y = thing.location.x * slim(thing.location.z, half), thing.location.y * slim(thing.location.z)
+
+
+def box(low, high, material, move):
+    mesh = bpy.data.meshes.new("built")
+    verts = [(x, y, z) for z in (low[2], high[2]) for x, y in ((low[0], low[1]), (high[0], low[1]), (high[0], high[1]), (low[0], high[1]))]
+    mesh.from_pydata(verts, [], [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+    thing = add(mesh, material)
+    thing.name = "built"
+    thing.matrix_world = move
+    edge = thing.modifiers.new("edge", "BEVEL")
+    (edge.width, edge.segments) = (0.05, 2)
+
+
+def bridge(river, bed, bank, level, slim, half):
+    """Of planks, straight over the water. Returns where it is."""
+    y = -0.6
+    x, way = float(bed(y, river)), float(bed(y + 0.1, river) - bed(y - 0.1, river)) / 0.2
+    # Across, whichever way the river goes there.
+    over = Vector((1, -way, 0)).normalized()
+    reach = next(t for t in np.arange(0.5, 12, 0.1) if float(bank(x + over.x * t, y + over.y * t)) > 0.5) + 0.5
+    high = float(level(y)) + 1.5
+    wood = [plastic("plank", c, 0.7) for c in (0xB5713A, 0xA1602E, 0xC4844A)]
+    move = Matrix.Translation((x * slim(high, half), y * slim(high), high)) @ Matrix.Rotation(math.atan2(over.y, over.x), 4, "Z")
+    planks = np.arange(-reach, reach, 0.62)
+
+    def arch(t):
+        return 0.9 * (1 - (t / reach) ** 2)
+
+    for k, t in enumerate(planks):
+        box((t, -1.0, arch(t + 0.3) - 0.12), (t + 0.54, 1.0, arch(t + 0.3) + 0.12), wood[k % 3], move)
+    for side in (-1.0, 1.0):
+        cord([move @ Vector((t, side, arch(t) + 0.95)) for t in np.linspace(-reach, reach, 7)], 0.13, wood[1])
+        for t in np.linspace(-reach + 0.1, reach - 0.1, 5):
+            cord([move @ Vector((t, side, arch(t))), move @ Vector((t, side, arch(t) + 1.0))], 0.12, wood[1])
+    return x, y
+
+
+def cabin(x, y, z, turn):
+    move = Matrix.Translation((x, y, z)) @ Matrix.Rotation(turn, 4, "Z")
+    wall, roof = plastic("wall", 0x9A5B2E, 0.7), plastic("roof", 0xB3261E, 0.5, 0.2)
+    box((-1.35, -1.05, -0.3), (1.35, 1.05, 1.3), wall, move)
+    for side in (-1, 1):
+        slope = move @ Matrix.Translation((0, 0, 2.15)) @ Matrix.Rotation(side * math.radians(-40), 4, "X")
+        box((-1.65, 0 if side > 0 else -1.75, -0.1), (1.65, 1.75 if side > 0 else 0, 0.12), roof, slope)
+    box((0.55, 0.2, 1.2), (1.0, 0.65, 2.9), plastic("stone", 0x8C8378, 0.8), move)
+    light_ = plastic("window", 0xFFC95C, 0.4, glow=1.6)
+    for a in (-0.75, 0.75):
+        box((a - 0.3, -1.12, 0.35), (a + 0.3, -1.0, 0.95), light_, move)

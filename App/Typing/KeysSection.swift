@@ -11,15 +11,7 @@ struct KeysSection: View {
             Picker("Split for two thumbs", selection: $model.settings.split) {
                 ForEach(KeyboardModel.Settings.Split.allCases, id: \.self) { Text($0.title) }
             }
-            LabeledContent("Space bar text") {
-                TextField("None", text: $model.settings.spaceText)
-                    .multilineTextAlignment(.trailing)
-                    .autocorrectionDisabled()
-                    .onChange(of: model.settings.spaceText) { _, text in
-                        let longest = KeyboardModel.Settings.spaceTextLength
-                        if text.count > longest { model.settings.spaceText = String(text.prefix(longest)) }
-                    }
-            }
+            SpaceTextRow()
         } header: {
             SectionHeader(title: "Keys", isChanged: !model.settings.isUsual(.keys)) { withAnimation { model.settings.reset(.keys) } }
         }
