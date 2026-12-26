@@ -34,26 +34,28 @@ struct TapsView: View {
                 }
             }
         } settings: { keyboard in
-            List {
+            Panels {
                 if let map, let places {
-                    keyboard
-                    Section {
-                        if let chosen, let name = name(of: chosen, on: map) {
-                            LabeledContent("Room for \(name)", value: map.growth(of: chosen).formatted(.percent.precision(.fractionLength(0)).sign(strategy: .always())))
-                        }
-                        LabeledContent("Taps learned", value: map.learned, format: .number)
-                        if map.hits.taps > 0 {
-                            LabeledContent("Right key, as drawn", value: share(map.hits.drawn, of: map.hits.taps))
-                            LabeledContent("Right key, with your borders", value: share(map.hits.learned, of: map.hits.taps))
+                    keyboard.keyboard
+                    Plate(columns: 1) {
+                        Display {
+                            if let chosen, let name = name(of: chosen, on: map) {
+                                LabeledContent("Room for \(name)", value: map.growth(of: chosen).formatted(.percent.precision(.fractionLength(0)).sign(strategy: .always())))
+                            }
+                            LabeledContent("Taps learned", value: map.learned, format: .number)
+                            if map.hits.taps > 0 {
+                                LabeledContent("Right key, as drawn", value: share(map.hits.drawn, of: map.hits.taps))
+                                LabeledContent("Right key, with your borders", value: share(map.hits.learned, of: map.hits.taps))
+                            }
                         }
                     }
-                    Section {
-                        Button("Forget these taps", role: .destructive) { asks = .one }
+                    Plate {
+                        KeyButton(title: "Forget these taps", symbol: "trash", isDestructive: true) { asks = .one }
                             .confirmationDialog("Forget these taps?", isPresented: asking(.one), titleVisibility: .visible) {
                                 Button("Forget", role: .destructive) { forget([map.place]) }
                             }
                         if places.count > 1 {
-                            Button("Forget all taps", role: .destructive) { asks = .all }
+                            KeyButton(title: "Forget all taps", symbol: "trash", isDestructive: true) { asks = .all }
                                 .confirmationDialog("Forget where you tap, however the phone was held?", isPresented: asking(.all), titleVisibility: .visible) {
                                     Button("Forget", role: .destructive) { forget(places) }
                                 }
@@ -69,7 +71,7 @@ struct TapsView: View {
                     description: Text("Your taps appear here when the keyboard has Full Access. It learns without it too."))
             }
         }
-        .background(Color(.systemGroupedBackground))
+        .onStage()
         .navigationTitle("Where you tap")
         .navigationBarTitleDisplayMode(.inline)
         .task { show(Kept.memory.read(after: model.settings.learningClears)) }

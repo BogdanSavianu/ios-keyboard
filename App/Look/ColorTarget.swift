@@ -8,6 +8,14 @@ enum ColorTarget: Hashable {
 
     var key: String? { if case .key(let name, _) = self { name } else { nil } }
 
+    var title: String {
+        switch self {
+        case .letters: String(localized: "Letters")
+        case .sides: String(localized: "Other keys")
+        case .key(let name, _): Self.title(of: name)
+        }
+    }
+
     static func title(of key: String) -> String {
         switch key {
         case "space": String(localized: "Space")

@@ -6,7 +6,7 @@ import SwiftUI
 struct KeyboardPage<Keyboard: View, Settings: View>: View {
     /// - Parameter isBeside: whether it is beside them, where it has all the height.
     @ViewBuilder var keyboard: (_ isBeside: Bool) -> Keyboard
-    /// A list that begins with what it is given.
+    /// What follows it: `Panels`, or a list. It begins with what it is given.
     @ViewBuilder var settings: (KeyboardAbove<Keyboard>) -> Settings
     @State private var size = CGSize.zero
     @Environment(\.verticalSizeClass) private var height
@@ -50,6 +50,23 @@ struct KeyboardAbove<Keyboard: View>: View {
     }
 }
 
+/// Plates with keys, under the keyboard they change or beside it.
+struct Panels<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 18) { content }
+                .frame(maxWidth: 620)
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 28)
+                .frame(maxWidth: .infinity)
+        }
+        .scrollDismissesKeyboard(.interactively)
+    }
+}
+
 extension View {
     /// The look's color shines behind a list, and through its rows.
     func onStage() -> some View { modifier(OnStage()) }
@@ -63,6 +80,7 @@ private struct OnStage: ViewModifier {
     @Environment(\.colorScheme) private var scheme
 
     func body(content: Content) -> some View {
-        content.scrollContentBackground(.hidden).background { Stage(style: model.settings.style(dark: scheme == .dark)) }
+        let style = model.settings.style(dark: scheme == .dark)
+        content.scrollContentBackground(.hidden).background { Stage(style: style) }.environment(\.glow, style.light)
     }
 }

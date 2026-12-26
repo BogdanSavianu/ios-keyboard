@@ -10,31 +10,30 @@ struct HotkeyEditor: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section("Type a text") {
-                    TextField("On my way", text: $phrase, axis: .vertical).lineLimit(1...4)
-                    Button("Use this text") { use(.phrase(String(phrase.prefix(Hotkey.phraseLength)))) }
+            Panels {
+                Panel(title: "Type a text", columns: 1) {
+                    Entry(title: "Text") { TextField("Text", text: $phrase, prompt: Text("On my way"), axis: .vertical).lineLimit(1...4) }
+                    KeyButton(title: "Use this text", symbol: "checkmark") { use(.phrase(String(phrase.prefix(Hotkey.phraseLength)))) }
                         .disabled(phrase.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
-                Section("Or do this") {
+                Panel(title: "Or do this") {
                     ForEach(KeyTool.allCases, id: \.self) { tool in
-                        Button { use(.tool(tool)) } label: {
-                            HStack {
-                                Label(tool.title, systemImage: tool.symbol).foregroundStyle(Color.primary)
-                                Spacer()
-                                if model.settings.hotkeys[key] == .tool(tool) { Image(systemName: "checkmark") }
-                            }
-                        }
-                        .accessibilityAddTraits(model.settings.hotkeys[key] == .tool(tool) ? .isSelected : [])
+                        let isChosen = model.settings.hotkeys[key] == .tool(tool)
+                        Button { use(.tool(tool)) } label: { KeyFace(title: Text(tool.title), symbol: tool.symbol, corner: .light(isOn: isChosen, share: 0.4)) }
+                            .buttonStyle(KeyStyle(isOn: isChosen, share: 0.4))
+                            .accessibilityAddTraits(isChosen ? .isSelected : [])
                     }
                 }
                 if model.settings.hotkeys[key] != nil {
-                    Button("Remove hotkey", role: .destructive) {
-                        model.settings.hotkeys[key] = nil
-                        dismiss()
+                    Plate(columns: 1) {
+                        KeyButton(title: "Remove hotkey", symbol: "trash", isDestructive: true) {
+                            model.settings.hotkeys[key] = nil
+                            dismiss()
+                        }
                     }
                 }
             }
+            .onStage()
             .navigationTitle("Hold \(key.uppercased())")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Cancel", role: .cancel) { dismiss() } }

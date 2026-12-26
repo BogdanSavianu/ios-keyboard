@@ -14,39 +14,38 @@ struct LearnedView: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                Section {
+            Panels {
+                Plate {
+                    Count(number: learned?.words, title: "words of yours")
+                    Count(number: learned?.taps, title: "taps")
                     NavigationLink { TapsView() } label: {
-                        VStack(alignment: .leading, spacing: 10) {
-                            Text("Where you tap").font(.headline)
+                        VStack(alignment: .leading, spacing: 9) {
+                            KeyFace(title: Text("Where you tap"), symbol: "hand.tap", corner: .leads(nil), isLow: true)
                             if let map {
                                 TapPicture(map: map, chosen: .constant(nil))
                                     // A tap on it opens the page.
                                     .allowsHitTesting(false)
                                     .padding(10)
-                                    .background(.white, in: .rect(cornerRadius: 14))
+                                    .background(.white, in: .rect(cornerRadius: 10))
                             } else if learned == nil || learned?.place != nil {
-                                RoundedRectangle(cornerRadius: 14).fill(.fill.tertiary).frame(height: 160)
+                                RoundedRectangle(cornerRadius: 10).fill(.fill.tertiary).frame(height: 160)
                             } else {
                                 Text("Your taps appear here when the keyboard has Full Access.").font(.footnote).foregroundStyle(.secondary)
                             }
                         }
-                        .padding(.vertical, 4)
+                        .padding(.bottom, 3)
                     }
+                    .buttonStyle(KeyStyle())
+                    .wholeRow()
+                    KeyLink(title: "Words", symbol: "character.book.closed", value: learned?.words.formatted()) { WordsView() }
+                    KeyLink(title: "Corrections", symbol: "clock.arrow.circlepath", value: model.settings.keepsLog ? learned?.corrections.formatted() : String(localized: "Off")) {
+                        LogView()
+                    }
+                    KeyLink(title: "Keyboard health", symbol: "waveform.path.ecg", isLow: true) { HealthView() }.wholeRow()
                 }
-                Section {
-                    NavigationLink { WordsView() } label: { LabeledContent("Words") { if let learned { Text(learned.words, format: .number) } } }
-                    NavigationLink { LogView() } label: {
-                        LabeledContent("Correction log") {
-                            if !model.settings.keepsLog { Text("Off") } else if let learned { Text(learned.corrections, format: .number) }
-                        }
-                    }
-                    NavigationLink("Keyboard health") { HealthView() }
+                Plate {
                     RecentEmojiButton()
-                }
-                Section {
-                    Button("Forget everything", role: .destructive) { asks = true }
-                        .frame(maxWidth: .infinity)
+                    KeyButton(title: "Forget everything", symbol: "trash", isDestructive: true, isLow: false) { asks = true }
                         .confirmationDialog("Forget everything?", isPresented: $asks, titleVisibility: .visible) {
                             Button("Forget everything", role: .destructive, action: forget)
                         } message: {
@@ -54,6 +53,7 @@ struct LearnedView: View {
                         }
                 }
             }
+            .onStage()
             .navigationTitle("Learned")
             .navigationBarTitleDisplayMode(.inline)
             // Also after something was forgotten on one of the pages.
@@ -84,12 +84,14 @@ nonisolated private struct Learned: Equatable, Sendable {
     var isDark = true
     var words = 0
     var corrections = 0
+    var taps = 0
 
     @concurrent static func read(_ settings: KeyboardModel.Settings, isDark: Bool) async -> Learned {
         let memory = Kept.memory.read(after: settings.learningClears)
         return Learned(
             place: memory.flatMap { TapMap.places($0.touches).first }, touches: memory?.touches ?? TouchModel(), settings: settings, isDark: isDark, words: memory?.learnedWords.count ?? 0,
-            corrections: settings.keepsLog ? Kept.log.read(after: settings.logClears)?.corrected ?? 0 : 0)
+            corrections: settings.keepsLog ? Kept.log.read(after: settings.logClears)?.corrected ?? 0 : 0,
+            taps: memory.map { TapMap.places($0.touches).reduce(0) { $0 + $1.learned } } ?? 0)
     }
 
     @concurrent func map() async -> TapMap? {

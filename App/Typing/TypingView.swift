@@ -3,7 +3,7 @@ import KeyboardModel
 import KeyboardViews
 import SwiftUI
 
-/// How it types. Each key of the keyboard shows what it does, and opens it when it is tapped. All settings follow as a list.
+/// How it types. Each key of the keyboard shows what it does, and opens it when it is tapped. All settings follow, as keys and knobs.
 struct TypingView: View {
     @Environment(SettingsModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
@@ -33,29 +33,26 @@ struct TypingView: View {
                     }
                 }
             } settings: { keyboard in
-                Form {
-                    keyboard
+                Panels {
+                    keyboard.keyboard
                     if let shown, let use = uses[shown] {
                         KeyCard(key: shown, uses: use) { edited = $0 } close: { choose(nil) }
                     }
-                    Group {
-                        Section {
-                            NavigationLink { ShortcutsView() } label: { LabeledContent("Shortcuts", value: model.settings.shortcuts.count, format: .number) }
-                            NavigationLink { HotkeysView() } label: { LabeledContent("Hotkeys", value: model.settings.hotkeys.count, format: .number) }
-                            NavigationLink { ClipboardView() } label: {
-                                LabeledContent("Clipboard history") { Text(model.settings.clipboard.isOn ? "On" : "Off") }
-                            }
-                        }
-                        RowsSection()
-                        TextSection()
-                        KeysSection()
-                        FeelSection()
-                        Section {
-                            NavigationLink("Turn on the keyboard") { SetupView() }
-                            NavigationLink("Licenses") { LicensesView() }
-                        }
+                    Plate {
+                        KeyLink(title: "Shortcuts", symbol: "text.insert", value: model.settings.shortcuts.count.formatted()) { ShortcutsView() }
+                        KeyLink(title: "Hotkeys", symbol: "command", value: model.settings.hotkeys.count.formatted()) { HotkeysView() }
+                        KeyLink(
+                            title: "Clipboard history", symbol: "clipboard",
+                            value: model.settings.clipboard.isOn ? String(localized: "On") : String(localized: "Off"), isLow: true) { ClipboardView() }.wholeRow()
                     }
-                    .stageRow()
+                    RowsSection()
+                    TextSection()
+                    KeysSection()
+                    FeelSection()
+                    Plate {
+                        KeyLink(title: "Turn on the keyboard", symbol: "power") { SetupView() }
+                        KeyLink(title: "Licenses", symbol: "doc.text") { LicensesView() }
+                    }
                 }
             }
             .onStage()

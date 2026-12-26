@@ -1,21 +1,24 @@
 import SwiftUI
 
-/// The title of a section, and beside it a button that puts back this section alone, once something in it was changed.
+/// The title of a section, and beside it a key that puts back this section alone, once something in it was changed.
 struct SectionHeader: View {
     var title: LocalizedStringKey
-    var isChanged: Bool
-    var reset: () -> Void
+    var isChanged = false
+    var reset: () -> Void = {}
 
     var body: some View {
         HStack {
-            Text(title)
+            Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary).accessibilityAddTraits(.isHeader)
             Spacer()
-            if isChanged {
-                Button("Reset", action: reset)
-                    .font(.subheadline)
-                    .textCase(nil)
-                    .accessibilityLabel(Text("Reset \(Text(title))"))
-            }
+            Button("Reset", action: reset)
+                .buttonStyle(SmallKeyStyle())
+                .accessibilityLabel(Text("Reset \(Text(title))"))
+                // Its place stays, so that nothing moves under the finger.
+                .opacity(isChanged ? 1 : 0)
+                .disabled(!isChanged)
+                .accessibilityHidden(!isChanged)
         }
+        .textCase(nil)
+        .padding(.horizontal, 8)
     }
 }

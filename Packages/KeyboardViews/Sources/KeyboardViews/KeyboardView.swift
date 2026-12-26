@@ -74,6 +74,8 @@ public final class KeyboardView: UIView {
     private let choices = ChoicesView()
     let bar = SuggestionBar()
     private var knob: KnobView?
+    /// Only while the knob is held.
+    private(set) var knobStage: KnobStage?
     /// In the keyboard the knob is the phone's volume. In the app it only turns.
     public var movesVolume = false
     private var volume: SystemVolume?
@@ -424,6 +426,8 @@ public final class KeyboardView: UIView {
         knob?.isHidden = bar.isHidden
         guard !bar.isHidden || !theme.style.hasKnob else { return }
         guard theme.style.hasKnob else {
+            knob?.letGo()
+            dropStage()
             knob?.removeFromSuperview()
             volume?.leave()
             (knob, volume) = (nil, nil)
@@ -434,6 +438,7 @@ public final class KeyboardView: UIView {
             knob.turned = { [weak self] in self?.turn(to: $0, isDone: $1) }
             knob.asks = { [weak self] in self?.volume?.level }
             knob.ticks = { [weak self] in self?.haptics?.press(.character("")) }
+            knob.grows = { [weak self] in self?.enlarge($0) }
             addSubview(knob)
             self.knob = knob
         }
@@ -445,6 +450,12 @@ public final class KeyboardView: UIView {
         knob.frame = CGRect(x: middle.x - reach, y: 0, width: bounds.width - middle.x + reach, height: barHeight)
         knob.edge = barEdge
         knob.isUserInteractionEnabled = picking == nil
+        if let knobStage, knobStage.bounds.size != bounds.size {
+            // The phone was folded or turned with a finger on it.
+            knob.letGo()
+            dropStage()
+        }
+        knob.large = KnobView.Place(middle: CGPoint(x: reach - KnobStage.shift, y: middle.y + KnobStage.shift), share: KnobStage.share)
         // Where the keyboard is one picture, the knob is part of it.
         knob.isAccessibilityElement = picking == nil && !isAccessibilityElement
         let core = 2 * (KnobView.ring * share + 2)
@@ -453,6 +464,36 @@ public final class KeyboardView: UIView {
         let closes = pierced == nil ? nil : cover(under: "knob", top: middle.y - high / 2, height: high, core: CGSize(width: core, height: core), soft: 5)
         knob.show(
             KnobView.Place(middle: CGPoint(x: reach, y: middle.y), share: share), on: theme.board, light: theme.style.light, closes: closes, scale: caps.scale)
+    }
+
+    private func dropStage() {
+        knobStage?.removeFromSuperview()
+        knobStage = nil
+        knob?.alpha = 1
+    }
+
+    /// A finger holds the knob: the keyboard goes out of focus, and the knob gets the room it needs.
+    private func enlarge(_ isLarge: Bool) {
+        guard let knob else { return }
+        guard isLarge else {
+            let old = knobStage
+            old?.hide { [weak self, weak old] in
+                guard let self, let old, old === knobStage, !knob.isLarge else { return }
+                dropStage()
+            }
+            return
+        }
+        let stage = knobStage ?? KnobStage()
+        knobStage = stage
+        stage.frame = bounds
+        addSubview(stage)
+        guard var place = knob.shown else { return }
+        place.middle = knob.convert(place.middle, to: self)
+        stage.show(
+            from: place, on: theme.board, light: theme.style.light, isDark: theme.isDark, shape: housing.contents.map { $0 as! CGImage }, level: knob.level, scale: caps.scale)
+        knob.twin = stage.knob
+        // Clear, but not to iOS: with no alpha at all, the next touch on it would go to the word behind.
+        knob.alpha = 0.02
     }
 
     /// Once typing pauses.
@@ -1144,6 +1185,7 @@ public final class KeyboardView: UIView {
         touches = [:]
         // It lights the holes once more.
         knob?.letGo()
+        dropStage()
         light.stop(forgets: true)
         bar.letGo()
         haptics?.stop(for: self)
@@ -1194,6 +1236,8 @@ public final class KeyboardView: UIView {
         (caps, shadows, covers, holes, pierced, cased, kept) = (Caps(), [], [:], [], nil, nil, nil)
         emoji?.removeFromSuperview()
         emoji = nil
+        knob?.letGo()
+        dropStage()
         volume?.leave()
         volume = nil
         light.rest()

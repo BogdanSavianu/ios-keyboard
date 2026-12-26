@@ -6,15 +6,15 @@ struct HealthView: View {
     @State private var health: Health?
 
     var body: some View {
-        List {
+        Panels {
             if let health {
-                Section {
+                Readings {
                     if let build = health.build { LabeledContent("Build", value: build) }
                     LabeledContent("Opened", value: health.opened, format: .number)
                     if let usual = health.usualStart { LabeledContent("Usual start", value: seconds(usual)) }
                     if let slowest = health.slowestStart { LabeledContent("Slowest start", value: seconds(slowest)) }
                 }
-                Section {
+                Readings {
                     LabeledContent("Didn't finish opening", value: health.failedToStart.count, format: .number)
                     LabeledContent("Ended while open", value: health.ended.count, format: .number)
                     LabeledContent("Low memory warnings", value: health.memoryWarnings, format: .number)
@@ -25,28 +25,26 @@ struct HealthView: View {
                 }
                 let moments = Health.Moment.allCases.filter { health.memory(at: $0) != nil }
                 if !moments.isEmpty {
-                    Section {
+                    Readings("Memory") {
                         ForEach(moments, id: \.self) { moment in
                             if let memory = health.memory(at: moment) {
                                 LabeledContent(moment.title, value: "\(Int(memory.megabytes)) MB, \(Int(memory.graphics)) for graphics")
                             }
                         }
-                        if let now = health.openings { 
+                        if let now = health.openings {
                             LabeledContent("Opened \(now.count) times", value: growth(now))
                             LabeledContent("Apps it is open in", value: now.keyboards, format: .number)
                         }
                         if let before = health.openingsBefore { LabeledContent("Before that, \(before.count) times", value: growth(before)) }
-                    } header: {
-                        Text("Memory")
                     }
                 }
                 if let light = health.light(passed: 2) {
-                    Section("Light") {
+                    Readings("Light") {
                         if let rate = light.rate { LabeledContent("Frames a second", value: "\(Int(rate.rounded()))") }
                         LabeledContent("Late", value: "\(light.late) of \(light.pictures)")
                     }
                 }
-                Section("Words read again in their sentence") {
+                Readings("Words read again in their sentence") {
                     LabeledContent("Read", value: health.rereading?.words ?? 0, format: .number)
                     if let words = health.rereading {
                         LabeledContent("Changed", value: words.changed, format: .number)
@@ -57,11 +55,11 @@ struct HealthView: View {
                     }
                 }
                 if let problem = health.hapticsProblem {
-                    Section { LabeledContent("Haptics", value: problem) }
+                    Readings { LabeledContent("Haptics", value: problem) }
                 }
                 let bad = (health.failedToStart + health.ended).sorted(by: >)
                 if !bad.isEmpty {
-                    Section("When") {
+                    Readings("When") {
                         ForEach(bad, id: \.self) { Text($0, format: .dateTime) }
                     }
                 }
@@ -74,6 +72,7 @@ struct HealthView: View {
                     description: Text("This appears when the keyboard has Full Access and was opened once."))
             }
         }
+        .onStage()
         .navigationTitle("Keyboard health")
         .navigationBarTitleDisplayMode(.inline)
         .task { health = Kept.health.read() }
@@ -84,4 +83,19 @@ struct HealthView: View {
     }
 
     private func seconds(_ value: Double) -> String { Measurement(value: value, unit: UnitDuration.seconds).formatted(.measurement(width: .abbreviated, numberFormatStyle: .number.precision(.fractionLength(2)))) }
+}
+
+/// A display with a few numbers, and what they are about.
+private struct Readings<Content: View>: View {
+    var title: LocalizedStringKey?
+    @ViewBuilder var content: Content
+
+    init(_ title: LocalizedStringKey? = nil, @ViewBuilder content: () -> Content) { (self.title, self.content) = (title, content()) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if let title { SectionHeader(title: title) }
+            Plate(columns: 1) { Display { content } }
+        }
+    }
 }

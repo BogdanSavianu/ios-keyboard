@@ -19,33 +19,37 @@ struct WordsView: View {
     var body: some View {
         let words = words
         List {
-            let kept = words.filter(\.isKept)
-            if !kept.isEmpty {
-                Section("Never corrected") { rows(kept) }
-            }
-            let fixes = fixes
-            if !fixes.isEmpty {
-                Section("Fixed by you") {
-                    ForEach(fixes, id: \.typed) { fix in Text("\(fix.typed) → \(fix.word)") }
-                        .onDelete { places in
-                            forget(places.map { TypingMemory.fixes(of: fixes[$0].typed) })
-                        }
+            Group {
+                let kept = words.filter(\.isKept)
+                if !kept.isEmpty {
+                    Section("Never corrected") { rows(kept) }
+                }
+                let fixes = fixes
+                if !fixes.isEmpty {
+                    Section("Fixed by you") {
+                        ForEach(fixes, id: \.typed) { fix in Text("\(fix.typed) → \(fix.word)") }
+                            .onDelete { places in
+                                forget(places.map { TypingMemory.fixes(of: fixes[$0].typed) })
+                            }
+                    }
+                }
+                let refused = refused
+                if !refused.isEmpty {
+                    Section("Taken back by you") {
+                        ForEach(refused, id: \.typed) { refusal in Text("\(refusal.typed), not \(refusal.word)") }
+                            .onDelete { places in
+                                forget(places.map { TypingMemory.fixes(of: refused[$0].typed) })
+                            }
+                    }
+                }
+                let typed = words.filter { !$0.isKept }
+                if !typed.isEmpty {
+                    Section("Typed") { rows(typed) }
                 }
             }
-            let refused = refused
-            if !refused.isEmpty {
-                Section("Taken back by you") {
-                    ForEach(refused, id: \.typed) { refusal in Text("\(refusal.typed), not \(refusal.word)") }
-                        .onDelete { places in
-                            forget(places.map { TypingMemory.fixes(of: refused[$0].typed) })
-                        }
-                }
-            }
-            let typed = words.filter { !$0.isKept }
-            if !typed.isEmpty {
-                Section("Typed") { rows(typed) }
-            }
+            .stageRow()
         }
+        .onStage()
         .overlay {
             if words.isEmpty, fixes.isEmpty, refused.isEmpty {
                 if search.isEmpty {

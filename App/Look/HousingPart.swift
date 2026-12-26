@@ -19,27 +19,22 @@ struct HousingPart: View {
                 }
             }
         }
-        VStack(spacing: 10) {
-            if style.housing?.finish.takesHoles ?? true { Toggle("Small holes", isOn: $style[holesInDark: scheme == .dark]) }
-            if style.housing?.showsHoles == true { Toggle("Light through the holes", isOn: $style.lightsHoles) }
-            Toggle("Volume knob", isOn: $style.hasKnob)
-            if style.housing != nil {
-                Toggle("Colored line at the bottom", isOn: $style.hasStrip)
-                Toggle("Brass screws", isOn: $style.hasScrews)
-                Toggle("Smile on the space bar", isOn: $style.smiles)
-            }
+        let hasCase = style.housing != nil
+        Plate {
+            KeySwitch(title: "Small holes", symbol: "circle.grid.3x3.fill", isOn: $style[holesInDark: scheme == .dark], share: 0.1)
+                .disabled(style.housing?.finish.takesHoles == false)
+            KeySwitch(title: "Light through the holes", symbol: "rays", isOn: $style.lightsHoles, share: 0.25)
+                .disabled(style.housing?.showsHoles != true)
+            KeySwitch(title: "Volume knob", symbol: "dial.medium", isOn: $style.hasKnob, share: 0.4)
+            KeySwitch(title: "Brass screws", symbol: "circle.and.line.horizontal", isOn: $style.hasScrews, share: 0.55).disabled(!hasCase)
+            KeySwitch(title: "Line of color below", symbol: "paintbrush.pointed", isOn: $style.hasStrip, share: 0.7).disabled(!hasCase)
+            KeySwitch(title: "Smile on the space bar", symbol: "face.smiling", isOn: $style.smiles, share: 0.85).disabled(!hasCase)
         }
-        VStack(alignment: .leading, spacing: 14) {
-            if style.housing != nil {
-                Picker("Color of", selection: $colorsPlate) {
-                    Text("Case").tag(false)
-                    Text("Between the keys").tag(true)
-                }
-                .pickerStyle(.segmented)
-            } else {
-                Text("Between the keys").font(.headline)
+        Panel(title: "Color of") {
+            KeyChoices(values: hasCase ? [false, true] : [true], chosen: hasCase ? $colorsPlate : .constant(true)) {
+                $0 ? String(localized: "Between the keys") : String(localized: "Case")
             }
-            Swatches(tint: colorsPlate || style.housing == nil ? $style[plateInDark: scheme == .dark] : $style[caseInDark: scheme == .dark])
+            Swatches(tint: colorsPlate || !hasCase ? $style[plateInDark: scheme == .dark] : $style[caseInDark: scheme == .dark]).padding(8).wholeRow()
         }
     }
 

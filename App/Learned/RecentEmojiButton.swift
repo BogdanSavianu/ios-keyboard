@@ -6,7 +6,7 @@ struct RecentEmojiButton: View {
     @State private var hasCleared = false
 
     var body: some View {
-        Button(hasCleared ? "Recent emoji cleared" : "Clear recent emoji") {
+        KeyButton(title: hasCleared ? "Recent emoji cleared" : "Clear recent emoji", symbol: hasCleared ? "checkmark" : "face.smiling", isLow: false) {
             model.settings.emojiClears += 1
             hasCleared = model.isShared
         }

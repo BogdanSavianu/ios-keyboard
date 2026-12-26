@@ -69,41 +69,23 @@ struct LookView: View {
     }
 
     private var actions: some View {
-        VStack(spacing: 14) {
-            Button { customized = Customized(style: worn) } label: {
-                Text("Customize").font(.headline).foregroundStyle(Color(.systemBackground)).frame(minWidth: 180)
-            }
-                .buttonStyle(.borderedProminent)
-                .tint(.primary)
-                .buttonBorderShape(.capsule)
-                .controlSize(.large)
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 10) { choices }
-                VStack(spacing: 10) { choices }
-            }
-            .padding(.horizontal, 12)
-            if model.settings.isCircus {
-                Text("Circus shows another look each time the keyboard opens.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-            }
-            TextField("Try it here", text: $trial, axis: .vertical)
-                .lineLimit(1...4)
-                .focused($isTrying)
-                .padding(.horizontal, 20)
-                .padding(.vertical, 14)
-                .background(.fill.tertiary, in: .rect(cornerRadius: 25))
-                .frame(maxWidth: 560)
-                .padding(.horizontal, 24)
-                .accessibilityIdentifier("try")
-        }
-    }
-
-    @ViewBuilder private var choices: some View {
         @Bindable var model = model
-        LightModeMenu(settings: $model.settings)
-        Toggle("Circus", systemImage: "shuffle", isOn: $model.settings.isCircus).toggleStyle(ChipToggleStyle())
+        return VStack(spacing: 14) {
+            Plate {
+                KeyButton(title: "Customize", symbol: "paintbrush") { customized = Customized(style: worn) }.wholeRow()
+                LightModeMenu(settings: $model.settings)
+                KeySwitch(title: "Circus", symbol: "shuffle", isOn: $model.settings.isCircus, share: 0.7)
+            }
+            if model.settings.isCircus { Note("Circus shows another look each time the keyboard opens.") }
+            Entry {
+                TextField("Try it here", text: $trial, axis: .vertical)
+                    .lineLimit(1...4)
+                    .focused($isTrying)
+                    .accessibilityIdentifier("try")
+            }
+        }
+        .frame(maxWidth: 560)
+        .padding(.horizontal, 16)
     }
 
     private var worn: Style { model.settings.style(model.settings.look) ?? .night }

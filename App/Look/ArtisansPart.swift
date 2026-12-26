@@ -9,7 +9,10 @@ struct ArtisansPart: View {
 
     var body: some View {
         Text(place.map { "On \(ColorTarget.title(of: $0))" } ?? "Tap a key, then choose one.")
-            .font(.headline)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 8)
+            .padding(.bottom, -12)
         Tiles(narrowest: 92) {
             Tile(title: String(localized: "None"), isChosen: place != nil && chosen == nil) { put(nil) } picture: {
                 Image(systemName: "circle.slash").font(.title).foregroundStyle(.secondary)
@@ -23,7 +26,6 @@ struct ArtisansPart: View {
             }
         }
         .disabled(place == nil)
-        .opacity(place == nil ? 0.5 : 1)
     }
 
     private var chosen: Artisan? { place.flatMap { style.artisans[$0] } }

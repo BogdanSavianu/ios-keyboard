@@ -7,15 +7,10 @@ struct TapMapPicker: View {
     @Binding var shown: TapMap.Place?
 
     var body: some View {
-        Group {
-            if places.count > 3 { picker.pickerStyle(.menu) } else { picker.pickerStyle(.segmented) }
-        }
-        .textCase(nil)
-    }
-
-    private var picker: some View {
-        Picker("Phone", selection: $shown) {
-            ForEach(places) { Text($0.title).tag($0) }
+        if let first = places.first {
+            Plate(columns: places.count == 3 ? 3 : 2) {
+                KeyChoices(values: places, chosen: Binding { shown ?? first } set: { shown = $0 }) { $0.title }
+            }
         }
     }
 }

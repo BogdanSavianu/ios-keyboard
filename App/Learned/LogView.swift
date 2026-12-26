@@ -11,18 +11,26 @@ struct LogView: View {
     var body: some View {
         @Bindable var model = model
         List {
-            Section {
-                Toggle("Keep a log", isOn: $model.settings.keepsLog)
-            } footer: {
-                Text("Keeps each word that was corrected, with the word before it and where you tapped. It stays on this phone.")
+            // Not rows of the list: those have their corners cut.
+            Section {} header: {
+                VStack(spacing: 8) {
+                    Plate(columns: 1) {
+                        KeySwitch(title: "Keep a log", symbol: "clock.arrow.circlepath", isOn: $model.settings.keepsLog, isLow: true)
+                        if let log, !log.isEmpty {
+                            Display {
+                                LabeledContent("Words typed", value: log.words, format: .number)
+                                LabeledContent("Corrected", value: log.corrected, format: .number)
+                                LabeledContent("Taken back", value: log.takenBack, format: .number)
+                                LabeledContent("Suggestions used", value: log.picked, format: .number)
+                            }
+                        }
+                    }
+                    Note("Keeps each word that was corrected, with the word before it and where you tapped. It stays on this phone.")
+                }
+                .textCase(nil)
+                .listRowInsets(EdgeInsets())
             }
             if let log, !log.isEmpty {
-                Section {
-                    LabeledContent("Words typed", value: log.words, format: .number)
-                    LabeledContent("Corrected", value: log.corrected, format: .number)
-                    LabeledContent("Taken back", value: log.takenBack, format: .number)
-                    LabeledContent("Suggestions used", value: log.picked, format: .number)
-                }
                 Section {
                     ForEach(log.entries.reversed()) { entry in
                         VStack(alignment: .leading, spacing: 2) {
@@ -38,6 +46,7 @@ struct LogView: View {
                         self.log = Kept.log.delete(places.map { entries[$0].id.uuidString }, after: model.settings.logClears)
                     }
                 }
+                .stageRow()
             }
         }
         .overlay {
@@ -47,6 +56,7 @@ struct LogView: View {
                     description: Text("The log appears here when the keyboard has Full Access."))
             }
         }
+        .onStage()
         .navigationTitle("Correction log")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

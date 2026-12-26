@@ -28,68 +28,70 @@ struct KeyCard: View {
 
     var body: some View {
         @Bindable var model = model
-        Section {
-            if let number = uses.number {
-                UseRow(title: "Pull down") { KeyChip(text: number) }
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                // As it is on the key: a capital I would be a bar.
+                Text(key.count == 1 ? key : ColorTarget.title(of: key)).font(.title3.bold()).accessibilityAddTraits(.isHeader)
+                Spacer()
+                Button("Close", systemImage: "xmark", action: close).labelStyle(.iconOnly).buttonStyle(SmallKeyStyle())
             }
-            if !uses.held.isEmpty {
-                UseRow(title: "Hold") {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 30), spacing: 7)], alignment: .leading, spacing: 7) {
-                        ForEach(uses.held, id: \.self) { HeldChip(held: $0) }
+            .padding(.horizontal, 8)
+            Plate(columns: 1) {
+                if uses.number != nil || !uses.held.isEmpty || uses.hold != nil || fixed != nil {
+                    Display {
+                        if let number = uses.number {
+                            UseRow(title: "Pull down") { KeyChip(text: number) }
+                        }
+                        if !uses.held.isEmpty {
+                            UseRow(title: "Hold") {
+                                LazyVGrid(columns: [GridItem(.adaptive(minimum: 30), spacing: 7)], alignment: .leading, spacing: 7) {
+                                    ForEach(uses.held, id: \.self) { HeldChip(held: $0) }
+                                }
+                            }
+                        }
+                        if let hold = uses.hold { UseRow(title: "Hold", text: hold.title) }
+                        if let fixed { UseRow(title: fixed.0, text: fixed.1) }
                     }
                 }
-            }
-            if let hold = uses.hold { UseRow(title: "Hold", text: hold.title) }
-            switch key {
-            case "space":
-                Toggle("Two taps for a period", isOn: $model.settings.doubleSpacePeriod)
-                SpaceTextRow()
-            case "shift": UseRow(title: "Two taps", text: "Caps lock")
-            case "delete": UseRow(title: "Tap", text: "Also takes back a correction")
-            case "return": UseRow(title: "Tap", text: "A new line, or what the app asks for")
-            case "emoji": UseRow(title: "Tap", text: "Emoji, and a search for them")
-            case "layer": UseRow(title: "Slide", text: "One sign, then the letters")
-            case _ where key.hasSuffix(" tool"):
-                NavigationLink("Choose the action keys") { ToolsView() }
-            default: EmptyView()
-            }
-            if Hotkey.keys.contains(key) {
-                Button { edit(.hotkey(key)) } label: {
-                    UseRow(title: "Hotkey", leads: true) {
-                        Text(model.settings.hotkeys[key]?.title ?? String(localized: "None")).lineLimit(1)
-                    }
+                if key == "space" {
+                    KeySwitch(title: "Two spaces for a period", symbol: "space", isOn: $model.settings.doubleSpacePeriod, share: 0.74, isLow: true)
+                    SpaceTextRow()
                 }
-            }
-            ForEach(uses.shortcuts) { shortcut in
-                Button { edit(.shortcut(shortcut)) } label: {
-                    UseRow(title: "Shortcut", leads: true) {
+                if key.hasSuffix(" tool") {
+                    KeyLink(title: "Choose the action keys", symbol: "slider.horizontal.3", isLow: true) { ToolsView() }
+                }
+                if Hotkey.keys.contains(key) {
+                    use("Hotkey", opens: .hotkey(key)) { Text(model.settings.hotkeys[key]?.title ?? String(localized: "None")).lineLimit(1) }
+                }
+                ForEach(uses.shortcuts) { shortcut in
+                    use("Shortcut", opens: .shortcut(shortcut)) {
                         HStack(spacing: 9) {
                             KeyChip(text: shortcut.typed).layoutPriority(1)
                             Text(shortcut.text).lineLimit(1)
                         }
                     }
                 }
+                if key.count == 1 || key == "layer" {
+                    KeyButton(title: "Add a shortcut", symbol: "plus") { edit(.newShortcut(key.count == 1 ? key : "")) }
+                }
             }
-            if key.count == 1 || key == "layer" {
-                Button("Add a shortcut") { edit(.newShortcut(key.count == 1 ? key : "")) }
-            }
-        } header: {
-            HStack {
-                // As it is on the key: a capital I would be a bar.
-                Text(key.count == 1 ? key : ColorTarget.title(of: key)).font(.title3.bold()).foregroundStyle(Color.primary)
-                Spacer()
-                Button("Close", systemImage: "xmark", action: close)
-                    .labelStyle(.iconOnly)
-                    .font(.footnote.bold())
-                    .foregroundStyle(.secondary)
-                    .frame(width: 30, height: 30)
-                    .background(.fill.tertiary, in: .circle)
-                    .contentShape(.circle.inset(by: -7))
-                    .buttonStyle(.plain)
-            }
-            .textCase(nil)
         }
-        .stageRow()
+    }
+
+    private func use(_ title: LocalizedStringKey, opens: KeyEdit, @ViewBuilder _ content: @escaping () -> some View) -> some View {
+        Button { edit(opens) } label: { UseRow(title: title, leads: true, content: content) }.buttonStyle(KeyStyle(size: .low))
+    }
+
+    /// What it always does.
+    private var fixed: (LocalizedStringKey, String)? {
+        switch key {
+        case "shift": ("Two taps", String(localized: "Caps lock"))
+        case "delete": ("Tap", String(localized: "Also takes back a correction"))
+        case "return": ("Tap", String(localized: "A new line, or what the app asks for"))
+        case "emoji": ("Tap", String(localized: "Emoji, and a search for them"))
+        case "layer": ("Slide", String(localized: "One sign, then the letters"))
+        default: nil
+        }
     }
 }
 
@@ -107,10 +109,10 @@ private struct UseRow<Content: View>: View {
         let layout = isLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 12))
         HStack(spacing: 12) {
             layout {
-                Text(title).foregroundStyle(.secondary).frame(width: isLarge ? nil : width, alignment: .leading)
-                content.frame(maxWidth: .infinity, alignment: .leading)
+                Text(title).font(.footnote).foregroundStyle(.secondary).frame(width: isLarge ? nil : width, alignment: .leading)
+                content.font(.subheadline).frame(maxWidth: .infinity, alignment: .leading)
             }
-            if leads { Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary).accessibilityHidden(true) }
+            if leads { Image(systemName: "chevron.right").font(.caption2.weight(.bold)).foregroundStyle(.secondary).accessibilityHidden(true) }
         }
         .foregroundStyle(Color.primary)
         .accessibilityElement(children: .combine)
@@ -166,9 +168,8 @@ struct SpaceTextRow: View {
 
     var body: some View {
         @Bindable var model = model
-        LabeledContent("Space bar text") {
-            TextField("None", text: $model.settings.spaceText)
-                .multilineTextAlignment(.trailing)
+        Entry(title: "Space bar text") {
+            TextField("Space bar text", text: $model.settings.spaceText, prompt: Text("None"))
                 .autocorrectionDisabled()
                 .onChange(of: model.settings.spaceText) { _, text in
                     let longest = KeyboardModel.Settings.spaceTextLength

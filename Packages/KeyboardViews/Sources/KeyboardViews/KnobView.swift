@@ -3,15 +3,26 @@ import UIKit
 
 /// The knob beside the suggestions. A finger on its rim turns it, as on a real one. One that begins in its middle, or goes straight away from it,
 /// turns it up by moving up or right. Both go on past its edge. A tap turns it off, and the next one back to where it was.
-final class KnobView: UIView {
+/// The app has it too, larger, for its amounts. With stops it clicks from one thing to the next, and a tap goes on by one.
+public final class KnobView: UIView {
     /// Where it is, 0 to 1.
-    private(set) var level = 0.45
+    public private(set) var level = 0.45
+    /// How many things it chooses from. nil for an amount.
+    private let stops: Int?
     /// Turned by a finger, or by VoiceOver. `isDone` when it was let go.
-    var turned: (_ level: Double, _ isDone: Bool) -> Void = { _, _ in }
+    public var turned: (_ level: Double, _ isDone: Bool) -> Void = { _, _ in }
     /// A finger landed: where the volume really is, if that is known.
     var asks: () -> Double? = { nil }
     /// It went past one of the dots.
     var ticks: () -> Void = {}
+    /// Its larger self while it is held, seen from here. Nothing where it is large already.
+    var large: Place?
+    /// It is held, or was let go.
+    var grows: (Bool) -> Void = { _ in }
+    /// The larger one, which turns with it.
+    weak var twin: KnobView?
+    private(set) var isLarge = false
+    private var growing: Task<Void, Never>?
     /// How much of its lower edge belongs to the keys under it.
     var edge = 0.0
 
@@ -31,6 +42,8 @@ final class KnobView: UIView {
     private static let travel = 130.0
     /// Nearer than this to the middle nobody means to go around it. Farther than the other, a finger that began to turn it moves on in a line.
     private static let (rim, away) = (8.0, 34.0)
+    /// The same for the large one: a finger begins far from its middle.
+    private static let farAway = 135.0
     /// How far around it goes, in radians.
     private static let whole = 1.5 * Double.pi
 
@@ -49,6 +62,7 @@ final class KnobView: UIView {
         var touch: UITouch
         /// Where it was when that began, and where it is.
         var began: CGPoint, last: CGPoint
+        let since = CACurrentMediaTime()
         var level: Double
         var way = Way.still
         /// 1 while it turns up, -1 down.
@@ -57,18 +71,32 @@ final class KnobView: UIView {
         var first = CGPoint.zero, owed = 0.0
     }
     var isHeld: Bool { held != nil }
+    /// A finger is on it.
+    public var isTurning: Bool { isHeld }
     /// For the tests: its middle, and what hides the holes around it.
     var place: CGPoint { made?.place.middle ?? .zero }
+    var shown: Place? { made?.place }
     var closed: CGRect { cover.frame }
     /// Where a tap turned it off.
     private var before: Double?
 
-    init() {
+    /// There is nothing now that it could change.
+    public var isPale = false {
+        didSet {
+            (alpha, isUserInteractionEnabled) = (isPale ? 0.4 : 1, !isPale)
+            accessibilityTraits = isPale ? [.adjustable, .notEnabled] : .adjustable
+        }
+    }
+    /// What VoiceOver says for where it is.
+    public var spoken: (() -> String)?
+
+    public init(stops: Int? = nil) {
+        self.stops = stops
         super.init(frame: .zero)
         // iOS passes no touches to a clear view of a keyboard.
         backgroundColor = UIColor(white: 0.5, alpha: 0.004)
         layer.addSublayer(cover)
-        for _ in 0..<Self.dots {
+        for _ in 0..<(stops ?? Self.dots) {
             let (off, on) = (CALayer(), CALayer())
             for dot in [off, on] { layer.addSublayer(dot) }
             lights.append((off, on))
@@ -81,10 +109,29 @@ final class KnobView: UIView {
         accessibilityIdentifier = "knob"
     }
 
-    required init?(coder: NSCoder) { fatalError() }
+    public required init?(coder: NSCoder) { fatalError() }
 
     /// Radians from the right, clockwise: from the lower left over the top to the lower right.
     static func angle(_ level: Double) -> Double { (0.75 + 1.5 * level) * .pi }
+
+    /// For the app: as large as its view.
+    public func show(on surface: Tint, light: LightSettings, scale: Double) {
+        let share = min(bounds.width, bounds.height) / 2 / (Self.ring + 5)
+        show(Place(middle: CGPoint(x: bounds.midX, y: bounds.midY), share: share), on: surface, light: light, closes: nil, scale: scale)
+    }
+
+    /// In a list that scrolls, a finger on the knob turns it, and the list stays.
+    public func holdsTheList() {
+        let claim = Claim()
+        claim.cancelsTouchesInView = false
+        addGestureRecognizer(claim)
+    }
+
+    private final class Claim: UIGestureRecognizer {
+        override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) { state = .began }
+        override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) { state = .ended }
+        override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) { state = .cancelled }
+    }
 
     /// - Parameters surface: what it stands on; closes: a piece of the case that hides the holes around it.
     func show(_ place: Place, on surface: Tint, light: LightSettings, closes: CGImage?, scale: Double) {
@@ -102,15 +149,19 @@ final class KnobView: UIView {
             part.bounds.size = CGSize(width: room, height: room)
             part.position = place.middle
         }
+        // Drawn small and shown larger, they need more pixels.
+        let dotScale = max(1, place.share)
         for (number, light) in lights.enumerated() {
-            let share = Double(number) / Double(Self.dots - 1)
+            let share = Double(number) / Double(lights.count - 1)
             let at = CGPoint(
                 x: place.middle.x + cos(Self.angle(share)) * Self.ring * place.share, y: place.middle.y + sin(Self.angle(share)) * Self.ring * place.share)
             let color = made!.light.color(ofLevel: share)
-            light.off.contents = Self.dot(surface.mixed(with: isDark ? .white : .black, isDark ? 0.09 : 0.2), glows: false, isDark, scale)
-            light.on.contents = Self.dot(color, glows: true, isDark, scale)
+            light.off.contents = Self.dot(surface.mixed(with: isDark ? .white : .black, isDark ? 0.09 : 0.2), glows: false, isDark, scale * dotScale)
+            light.on.contents = Self.dot(color, glows: true, isDark, scale * dotScale)
+            // A stop is a larger dot. A larger knob has larger ones, but not as much.
+            let size = 10 * max(1, (1 + place.share) / 2) * (stops == nil ? 1 : 1.35)
             for dot in [light.off, light.on] {
-                dot.bounds.size = CGSize(width: 10, height: 10)
+                dot.bounds.size = CGSize(width: size, height: size)
                 dot.position = at
             }
         }
@@ -118,10 +169,10 @@ final class KnobView: UIView {
     }
 
     /// - Parameter animated: a tap turns it on its own.
-    func turn(to level: Double, animated: Bool = false) {
-        let old = Self.angle(self.level)
+    public func turn(to level: Double, animated: Bool = false) {
+        let old = Self.angle(drawn)
         self.level = min(max(level, 0), 1)
-        let angle = Self.angle(self.level)
+        let angle = Self.angle(drawn)
         CATransaction.begin()
         CATransaction.setDisableActions(!animated)
         CATransaction.setAnimationDuration(0.22)
@@ -134,24 +185,51 @@ final class KnobView: UIView {
             turning.add(turn, forKey: "transform")
         }
         for (number, light) in lights.enumerated() {
+            if let stops {
+                light.on.opacity = number == Int((drawn * Double(stops - 1)).rounded()) ? 1 : 0
+                continue
+            }
             let share = Double(number) / Double(Self.dots - 1)
             light.on.opacity = self.level < 0.005 ? 0 : Float(min(max((self.level + 0.03 - share) * Double(Self.dots - 1) + 0.6, 0), 1))
         }
         CATransaction.commit()
+        twin?.turn(to: level, animated: animated)
     }
+
+    /// Where it points: at one of its stops, if it has them.
+    private var drawn: Double { stops.map { (level * Double($0 - 1)).rounded() / Double($0 - 1) } ?? level }
 
     // MARK: Touches
 
-    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool { bounds.contains(point) && point.y <= bounds.height - edge }
+    override public func point(inside point: CGPoint, with event: UIEvent?) -> Bool { bounds.contains(point) && point.y <= bounds.height - edge }
 
-    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+    override public func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard held == nil, let touch = touches.first else { return }
         catchUp()
         let at = touch.location(in: window)
         held = Hold(touch: touch, began: at, last: at, level: level)
+        guard large != nil else { return }
+        // A tap is over before that.
+        growing = Task { [weak self] in
+            guard (try? await Task.sleep(for: .milliseconds(180))) != nil else { return }
+            self?.grow()
+        }
     }
 
-    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+    private func grow() {
+        guard large != nil, !isLarge, held != nil else { return }
+        isLarge = true
+        grows(true)
+    }
+
+    private func shrink() {
+        growing?.cancel()
+        guard isLarge else { return }
+        isLarge = false
+        grows(false)
+    }
+
+    override public func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard var held, touches.contains(held.touch) else { return }
         let at = held.touch.location(in: window)
         let (across, down) = (at.x - held.last.x, at.y - held.last.y)
@@ -159,6 +237,7 @@ final class KnobView: UIView {
         case .still:
             // Any way at all: only a finger that stayed was a tap.
             guard hypot(across, down) > 4 else { return }
+            grow()
             let step = step(from: held.last, to: at)
             held.turn = step.around < 0 ? -1 : 1
             guard step.far > Self.rim, abs(step.around) * step.far > abs(step.away) else {
@@ -171,7 +250,7 @@ final class KnobView: UIView {
             if held.way == .around { held.owed = step.around / Self.whole }
         case .unsure:
             let (step, whole) = (step(from: held.began, to: at), hypot(at.x - held.began.x, at.y - held.began.y))
-            guard whole > max(14, 0.55 * step.far) else { break }
+            guard whole > max(14, min(0.55 * step.far, 22)) else { break }
             let (one, far) = (CGVector(dx: held.first.x - held.began.x, dy: held.first.y - held.began.y), hypot(held.first.x - held.began.x, held.first.y - held.began.y))
             // How far it left the line it began on, toward the middle.
             let bend = (one.dx * (at.y - held.began.y) - one.dy * (at.x - held.began.x)) / far * held.turn
@@ -188,7 +267,7 @@ final class KnobView: UIView {
             let paid = min(max(held.owed, -abs(angle)), abs(angle))
             held.owed -= paid
             angle += paid
-            if step.now < Self.away {
+            if step.now < (isLarge ? Self.farAway : Self.away) {
                 if abs(step.around) > 0.02 { held.turn = step.around < 0 ? -1 : 1 }
                 set(level + angle, isDone: false)
             } else {
@@ -201,26 +280,39 @@ final class KnobView: UIView {
 
     /// A finger's move, seen from the knob's middle: how far away it was and is, and how far it went around, in radians, and away.
     private func step(from old: CGPoint, to new: CGPoint) -> (far: Double, now: Double, around: Double, away: Double) {
-        let middle = convert(place, to: window)
+        let middle = convert(isLarge ? large?.middle ?? place : place, to: window)
         let (one, two) = (CGVector(dx: old.x - middle.x, dy: old.y - middle.y), CGVector(dx: new.x - middle.x, dy: new.y - middle.y))
         let (far, now) = (hypot(one.dx, one.dy), hypot(two.dx, two.dy))
         return (far, now, atan2(one.dx * two.dy - one.dy * two.dx, one.dx * two.dx + one.dy * two.dy), now - far)
     }
 
-    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+    override public func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard let held, touches.contains(held.touch) else { return }
         self.held = nil
-        if held.way == .still { switchOff() } else { turned(level, true) }
+        // One that was held and not turned stays as it is.
+        if held.way == .still, !isLarge {
+            if CACurrentMediaTime() - held.since < 0.35 { switchOff() }
+        } else {
+            finish()
+        }
+        shrink()
     }
 
-    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+    override public func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard let held, touches.contains(held.touch) else { return }
         letGo()
     }
 
     func letGo() {
-        if let held, held.way != .still { turned(level, true) }
+        if let held, held.way != .still { finish() }
         held = nil
+        shrink()
+    }
+
+    /// Between two stops it doesn't stay.
+    private func finish() {
+        if stops != nil { turn(to: drawn) }
+        turned(level, true)
     }
 
     /// The buttons at the phone's side may have changed it.
@@ -235,13 +327,26 @@ final class KnobView: UIView {
         let new = min(max(wanted, 0), 1)
         guard new != old else { return }
         before = nil
-        turn(to: new)
-        let steps = Double(Self.dots - 1)
+        turn(to: new, animated: stops != nil && Self.isOther(old, new, stops))
+        let steps = Double(lights.count - 1)
         if (old * steps).rounded() != (new * steps).rounded() { ticks() }
         turned(new, isDone)
     }
 
+    private static func isOther(_ old: Double, _ new: Double, _ stops: Int?) -> Bool {
+        let steps = Double((stops ?? dots) - 1)
+        return (old * steps).rounded() != (new * steps).rounded()
+    }
+
     private func switchOff() {
+        // An amount in the app has no use for that.
+        guard stops != nil || large != nil else { return }
+        if let stops {
+            let last = Double(stops - 1), next = (drawn * last).rounded() + 1
+            turn(to: next > last ? 0 : next / last, animated: true)
+            ticks()
+            return turned(level, true)
+        }
         let isOff = level < 0.005
         let wanted = isOff ? before ?? 0.3 : 0
         before = isOff ? nil : level
@@ -252,19 +357,24 @@ final class KnobView: UIView {
 
     // MARK: VoiceOver
 
-    override var accessibilityValue: String? {
-        get { (asks() ?? level).formatted(.percent.precision(.fractionLength(0))) }
+    override public var accessibilityValue: String? {
+        get { spoken?() ?? (asks() ?? level).formatted(.percent.precision(.fractionLength(0))) }
         set {}
     }
-    override func accessibilityIncrement() {
+    /// One stop, or a sixteenth as the buttons at the phone's side do.
+    private var step: Double { stops.map { 1 / Double($0 - 1) } ?? 1 / 16 }
+    override public func accessibilityIncrement() {
+        guard !isPale else { return }
         catchUp()
-        set(level + 1 / 16, isDone: true)
+        set(level + step, isDone: true)
     }
-    override func accessibilityDecrement() {
+    override public func accessibilityDecrement() {
+        guard !isPale else { return }
         catchUp()
-        set(level - 1 / 16, isDone: true)
+        set(level - step, isDone: true)
     }
-    override func accessibilityActivate() -> Bool {
+    override public func accessibilityActivate() -> Bool {
+        guard !isPale, stops != nil || large != nil else { return false }
         catchUp()
         switchOff()
         return true

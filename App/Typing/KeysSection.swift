@@ -7,13 +7,9 @@ struct KeysSection: View {
 
     var body: some View {
         @Bindable var model = model
-        Section {
-            Picker("Split for two thumbs", selection: $model.settings.split) {
-                ForEach(KeyboardModel.Settings.Split.allCases, id: \.self) { Text($0.title) }
-            }
-            SpaceTextRow()
-        } header: {
-            SectionHeader(title: "Keys", isChanged: !model.settings.isUsual(.keys)) { withAnimation { model.settings.reset(.keys) } }
+        Panel(title: "Split for two thumbs", columns: 3, isChanged: !model.settings.isUsual(.keys)) { withAnimation { model.settings.reset(.keys) } } content: {
+            KeyChoices(values: KeyboardModel.Settings.Split.allCases, chosen: $model.settings.split) { $0.title }
+            SpaceTextRow().wholeRow()
         }
     }
 }

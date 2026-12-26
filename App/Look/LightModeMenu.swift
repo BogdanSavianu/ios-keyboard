@@ -12,9 +12,9 @@ struct LightModeMenu: View {
                 ForEach(settings.gallery.filter { $0.id != settings.look }) { Text($0.name).tag($0.id) }
             }
         } label: {
-            Label("Light mode: \(name)", systemImage: "sun.max").chip()
+            KeyFace(title: Text("In light mode: \(name)"), symbol: "sun.max", corner: .leads(nil))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(KeyStyle())
     }
 
     private var name: String {

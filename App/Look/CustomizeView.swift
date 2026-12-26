@@ -36,13 +36,12 @@ struct CustomizeView: View {
                     .frame(maxWidth: isWide ? size.width * 0.56 : .infinity)
                     .padding(isWide ? .leading : .horizontal, isWide ? 20 : 8)
                 VStack(spacing: 12) {
-                    Picker("Part", selection: $part) {
-                        ForEach(style.parts, id: \.self) { Text($0.title) }
-                    }
-                    .pickerStyle(.segmented)
-                    .padding(.horizontal, 20)
+                    Plate(columns: style.parts.count) { KeyChoices(values: style.parts, chosen: $part) { $0.title } }
+                        .padding(.horizontal, 16)
+                        // They don't scroll: larger, they left no room for the rest.
+                        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                     ScrollView {
-                        VStack(alignment: .leading, spacing: 20) {
+                        VStack(alignment: .leading, spacing: 18) {
                             switch part {
                             case .housing: HousingPart(style: $style)
                             case .keys: KeysPart(style: $style)
@@ -51,14 +50,13 @@ struct CustomizeView: View {
                             case .light: LightPart(light: $style.light)
                             }
                             if !style.isOriginal(part) {
-                                Button("Reset \(part.title.lowercased())", systemImage: "arrow.counterclockwise") { withAnimation { style.reset(part) } }
-                                    .buttonStyle(.bordered)
-                                    .buttonBorderShape(.capsule)
+                                Button("Reset \(part.title.lowercased())") { withAnimation { style.reset(part) } }
+                                    .buttonStyle(SmallKeyStyle())
                                     .frame(maxWidth: .infinity)
                             }
                         }
-                        // Inside: a switch reaches a little over its own edge, and was cut off.
-                        .padding(.horizontal, 20)
+                        // Inside: the light around a key reaches over its edge, and was cut off.
+                        .padding(.horizontal, 16)
                         .padding(.vertical, 6)
                         .padding(.bottom, 16)
                     }
@@ -71,6 +69,7 @@ struct CustomizeView: View {
             .padding(.top, 4)
             .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
             .background { Stage(style: style) }
+            .environment(\.glow, style.light)
             .navigationTitle(style.name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

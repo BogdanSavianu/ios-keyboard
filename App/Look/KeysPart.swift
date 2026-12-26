@@ -6,6 +6,7 @@ import SwiftUI
 struct KeysPart: View {
     @Binding var style: Style
     @Environment(\.displayScale) private var scale
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         Tiles {
@@ -14,35 +15,30 @@ struct KeysPart: View {
             }
         }
         if style.form == .flat {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Material").font(.headline)
-                Picker("Material", selection: $style.material) {
-                    ForEach(KeyboardModel.Settings.Material.allCases, id: \.self) { Text($0.title) }
-                }
-                .pickerStyle(.segmented)
+            Panel(title: "Material", columns: 3) {
+                KeyChoices(values: KeyboardModel.Settings.Material.allCases, chosen: $style.material) { $0.title }
             }
         }
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Space").font(.headline)
-            LabeledSlider(title: "Margin", value: $style.spacing.margin, range: Spacing.margins)
-            LabeledSlider(title: "Gaps", value: $style.spacing.gaps, range: Spacing.allGaps)
+        Panel(title: "Space") {
+            Knob(title: "Around the keys", value: $style.spacing.margin, range: Spacing.margins)
+            Knob(title: "Between keys", value: $style.spacing.gaps, range: Spacing.allGaps)
         }
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Letters").font(.headline)
+        VStack(alignment: .leading, spacing: 6) {
+            SectionHeader(title: "Letters")
             Tiles {
                 ForEach(Lettering.allCases, id: \.self) { lettering in
                     Tile(title: lettering.title, isChosen: style.lettering == lettering) { style.lettering = lettering } picture: { picture { $0.lettering = lettering } }
                 }
             }
-            Toggle("Always capitals", isOn: $style.alwaysCapitals)
         }
+        Plate(columns: 1) { KeySwitch(title: "Always capitals", symbol: "capslock", isOn: $style.alwaysCapitals, share: 0.6, isLow: true) }
     }
 
     private func choose(_ form: KeyForm) { style.choose(form) }
 
     @ViewBuilder private func picture(_ change: (inout Style) -> Void) -> some View {
         let changed = { var changed = style; change(&changed); return changed }()
-        if let picture = LookPicture.key(changed.alwaysCapitals ? "A" : "a", in: changed, height: 54, scale: scale) { Image(uiImage: picture) }
+        if let picture = LookPicture.key(changed.alwaysCapitals ? "A" : "a", in: changed.seen(inDark: scheme == .dark), height: 54, scale: scale) { Image(uiImage: picture) }
     }
 }
 

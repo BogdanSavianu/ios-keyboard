@@ -1,26 +1,23 @@
 import SwiftUI
 
-/// One of a few things to choose from, by its picture.
+/// A key with a picture, one of a few that are to choose from.
 struct Tile<Picture: View>: View {
     var title: String
     var isChosen: Bool
+    /// Where its color is among those of the look, 0 to 1.
+    var share = 0.4
     var action: () -> Void
     @ViewBuilder var picture: Picture
 
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 8) {
+            VStack(spacing: 5) {
                 picture.frame(height: 54)
-                Text(title).font(.footnote).lineLimit(1).minimumScaleFactor(0.7)
+                Text(title).font(.footnote.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
             }
-            .padding(.top, 12)
-            .padding([.horizontal, .bottom], 8)
-            .frame(maxWidth: .infinity)
-            .background(.fill.tertiary, in: .rect(cornerRadius: 18))
-            .overlay { if isChosen { RoundedRectangle(cornerRadius: 18).strokeBorder(.primary, lineWidth: 2.5) } }
-            .contentShape(.rect(cornerRadius: 18))
+            .padding(.top, 5)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(KeyStyle(isOn: isChosen, share: share, size: .small))
         .accessibilityLabel(title)
         .accessibilityAddTraits(isChosen ? .isSelected : [])
     }
@@ -31,5 +28,5 @@ struct Tiles<Content: View>: View {
     var narrowest = 84.0
     @ViewBuilder var content: Content
 
-    var body: some View { LazyVGrid(columns: [GridItem(.adaptive(minimum: narrowest), spacing: 10)], spacing: 10) { content } }
+    var body: some View { LazyVGrid(columns: [GridItem(.adaptive(minimum: narrowest), spacing: 7)], spacing: 7) { content }.sunken() }
 }

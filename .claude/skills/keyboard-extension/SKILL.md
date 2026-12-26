@@ -132,6 +132,8 @@ teach, and no test of ours would see it.
   took us from 45 to 119 MB, then the process ended while somebody typed, with no crash report [ours, phone; the second keyboard counted in the
   simulator with `heap`]. Only the keyboard that is seen keeps its pictures (`KeyboardView.rest`), and draws them again when its app is back. In
   one app nothing grows, however often it opens: look for this with two.
+- A keyboard can change the phone's volume by moving the slider inside `MPVolumeView`. iOS shows its own sign too [ours, phone, with Full Access; without
+  it not tried].
 - What connects to a part of the phone (haptics engine, `MPVolumeView`, Metal's queue and pipelines) is made once for the process and handed on, never by
   the controller. The simulator has no haptics and doesn't count graphics. The health page has the memory at the first and the last opening, and how
   many keyboards there are: read it after each install.

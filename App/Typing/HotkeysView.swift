@@ -16,17 +16,17 @@ struct HotkeysView: View {
                 picking: .init(offered: Set(Hotkey.keys), marked: model.settings.hotkeys.mapValues(\.title), chosen: edited?.id)
             ) { key, _ in edited = Edited(id: key) }
         } settings: { keyboard in
-            List {
-                keyboard
-                Section {
-                    ForEach(used, id: \.self) { key in
-                        Button { edited = Edited(id: key) } label: { HotkeyRow(key: key, title: model.settings.hotkeys[key]?.title ?? "") }
+            Panels {
+                keyboard.keyboard
+                Note("Tap a key to choose what holding it does.")
+                if !used.isEmpty {
+                    Plate(columns: 1) {
+                        ForEach(used, id: \.self) { key in
+                            Button { edited = Edited(id: key) } label: { KeyRow(typed: key.uppercased(), text: model.settings.hotkeys[key]?.title ?? "") }
+                                .buttonStyle(KeyStyle(size: .low))
+                        }
                     }
-                    .onDelete { places in places.map { used[$0] }.forEach { model.settings.hotkeys[$0] = nil } }
-                } footer: {
-                    Text("Tap a key to choose what holding it does.")
                 }
-                .stageRow()
             }
         }
         .onStage()
@@ -52,27 +52,18 @@ struct HotkeysView: View {
     }
 }
 
-private struct HotkeyRow: View {
-    var key: String
-    var title: String
+/// What is typed or held, and what comes of it.
+struct KeyRow: View {
+    var typed: String
+    var text: String
 
     var body: some View {
-        HStack(spacing: 14) {
-            KeyLetter(key: key)
-            Text(title).lineLimit(1).foregroundStyle(Color.primary)
-            Spacer()
-            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary).accessibilityHidden(true)
+        HStack(spacing: 13) {
+            KeyChip(text: typed)
+            Text(text).font(.subheadline).lineLimit(1)
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right").font(.caption2.weight(.bold)).foregroundStyle(.secondary).accessibilityHidden(true)
         }
-    }
-}
-
-private struct KeyLetter: View {
-    var key: String
-
-    var body: some View {
-        Text(key.uppercased())
-            .font(.system(.headline, design: .rounded))
-            .frame(width: 34, height: 34)
-            .background(Color(.tertiarySystemFill), in: .rect(cornerRadius: 9))
+        .accessibilityElement(children: .combine)
     }
 }

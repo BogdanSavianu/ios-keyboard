@@ -10,34 +10,25 @@ struct ColorsPart: View {
 
     var body: some View {
         if style.hasModes {
-            Picker("Light or dark", selection: $style.mode) {
-                ForEach(Style.Mode.allCases, id: \.self) { Text($0.title) }
-            }
-            .pickerStyle(.segmented)
+            Panel(title: "Light or dark", columns: Style.Mode.allCases.count) { KeyChoices(values: Style.Mode.allCases, chosen: $style.mode) { $0.title } }
         }
-        VStack(alignment: .leading, spacing: 14) {
-            Picker("Which keys", selection: $target) {
-                Text("Letters").tag(ColorTarget.letters)
-                Text("Other keys").tag(ColorTarget.sides)
-                if let key = target.key { Text(ColorTarget.title(of: key)).tag(target) }
+        VStack(spacing: 8) {
+            Panel(title: "Color of", columns: 6) {
+                KeyGrid(columns: 3) { KeyChoices(values: targets, chosen: $target) { $0.title } }.wholeRow()
+                KeyGrid(columns: 2) {
+                    KeyChoices(values: [false, true], chosen: $isPrint) { $0 ? String(localized: "Print on it") : String(localized: "Key") }
+                }
+                .wholeRow()
+                Swatches(tint: $style[target, isPrint, scheme == .dark], showsChoice: target.key != nil || !style.isPainted(target, isPrint)).padding(8).wholeRow()
+                if let key = target.key, style.keys[key] != nil {
+                    KeyButton(title: "Like the others", symbol: "arrow.uturn.backward") { style.color(key, nil) }.wholeRow()
+                }
             }
-            .pickerStyle(.segmented)
-            if target.key == nil { Text("Or tap one key.").font(.footnote).foregroundStyle(.secondary) }
-            Picker("Part of the key", selection: $isPrint) {
-                Text("Key").tag(false)
-                Text("Print on it").tag(true)
-            }
-            .pickerStyle(.segmented)
-            Swatches(tint: $style[target, isPrint, scheme == .dark], showsChoice: target.key != nil || !style.isPainted(target, isPrint))
-            if let key = target.key, style.keys[key] != nil {
-                Button("Like the others", systemImage: "arrow.uturn.backward") { style.color(key, nil) }
-                    .buttonStyle(.bordered)
-                    .buttonBorderShape(.capsule)
-            }
+            if target.key == nil { Note("Or tap one key.") }
         }
         if target.key == nil {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Colors across the keyboard").font(.headline)
+            VStack(alignment: .leading, spacing: 6) {
+                SectionHeader(title: "Colors across the keyboard")
                 Tiles {
                     Tile(title: String(localized: "None"), isChosen: style.paint == nil) { style.paint = nil } picture: {
                         Image(systemName: "circle.slash").font(.title).foregroundStyle(.secondary)
@@ -51,6 +42,8 @@ struct ColorsPart: View {
             }
         }
     }
+
+    private var targets: [ColorTarget] { [.letters, .sides] + (target.key == nil ? [] : [target]) }
 }
 
 /// As the keys have it, from left to right.

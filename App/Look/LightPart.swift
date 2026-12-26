@@ -6,33 +6,24 @@ struct LightPart: View {
     @Binding var light: LightSettings
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("When you press").font(.headline)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 92), spacing: 8)], spacing: 8) {
-                ForEach(PressEffect.allCases, id: \.self) { effect in
-                    Chip(title: effect.title, isChosen: light.press == effect) { light.press = effect }
+        Panel(title: "When you press", columns: 4) { KeyChoices(values: PressEffect.allCases, chosen: $light.press) { $0.title } }
+        Panel(title: "In the background", columns: 5) { KeyChoices(values: BackgroundEffect.allCases, chosen: $light.background) { $0.title } }
+        let isOff = light.isOff && light.strength > 0
+        VStack(spacing: 18) {
+            Panel(title: "Colors", columns: 4) {
+                ForEach(Palette.allCases, id: \.self) { palette in
+                    PaletteKey(palette: palette, custom: light.color, isChosen: light.palette == palette) { light.palette = palette }
+                }
+                if light.palette == .custom {
+                    Display { ColorPicker("My color", selection: $light.color.color, supportsOpacity: false).font(.subheadline).foregroundStyle(.white) }.wholeRow()
                 }
             }
-        }
-        LabeledContent("Background") {
-            Picker("Background", selection: $light.background) {
-                ForEach(BackgroundEffect.allCases, id: \.self) { Text($0.title) }
+            Plate {
+                Knob(title: "Strength", value: $light.strength)
+                Knob(title: "Speed", value: $light.speed)
             }
         }
-        if !light.isOff || light.strength == 0 {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Colors").font(.headline)
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 92), spacing: 8)], spacing: 10) {
-                    ForEach(Palette.allCases, id: \.self) { palette in
-                        PaletteChip(palette: palette, custom: light.color, isChosen: light.palette == palette) { light.palette = palette }
-                    }
-                }
-                if light.palette == .custom { ColorPicker("My color", selection: $light.color.color, supportsOpacity: false) }
-            }
-            VStack(spacing: 6) {
-                LabeledSlider(title: "Strength", value: $light.strength)
-                LabeledSlider(title: "Speed", value: $light.speed)
-            }
-        }
+        // There is no light now that they could change.
+        .disabled(isOff)
     }
 }

@@ -359,9 +359,10 @@ With the last step of the training, on the reporting half, simulated typing with
   it turns, the holes above the keys show how loud it is.
   Up at the knob's right side means quieter for a finger that goes around, and louder for one that goes straight. So there it waits about 14 points for
   the path to bend, and then makes up for them (`KnobView`).
-  Whether iOS lets it change the volume from a keyboard is not known yet: the only way is to move the slider inside Apple's own `MPVolumeView`, which the
-  simulator does not have. It has to be tried on the phone, and also whether iOS still shows its own sign when the volume buttons are pressed. The knob
-  doesn't follow those, it catches up when touched. Apple's view takes 50 ms to make, so it is made when typing pauses.
+- **Held, the knob grows and moves away from the edge, and the keyboard goes out of focus** (`KnobStage`). In its row a finger hardly got past 70 % on the
+  phone: that takes it over the edge. Now it lands on the upper right of the large one, and has room all the way around. A tap is over before.
+- **It does change the volume** on the phone, by moving the slider inside Apple's own `MPVolumeView`, and iOS shows its own sign beside it. The knob doesn't
+  follow the buttons at the phone's side, it catches up when touched. Apple's view takes 50 ms to make, so it is made when typing pauses.
 - **Circus shows another look each time the keyboard opens**, another than the last one, as long as iOS keeps the
   extension running. Day & Night opens in 9 ms, the looks with a case in 17 to 32 ms, one with holes and a knob in 27
   (simulator, before anything is seen). All 1500 holes in one path took 42 ms, one at a time they take 8.
@@ -412,6 +413,10 @@ With the last step of the training, on the reporting half, simulated typing with
   the keyboard with the rows that are switched on, the map of the taps.
 - **On the open phone the keyboard is on the left and the settings on the right.** It is the keyboard of the closed phone: the open one, wide and low, was
   too small there. On the closed phone it is the first thing in the list and scrolls away.
+- **The settings are keys and knobs of our own**, not the lists and switches of iOS. A switch is a key that stays down and lets the look's light out around
+  it; of a few choices one key is down, as on an old radio; an amount is the knob of the keyboard, larger; what was learned is on dark displays. A key
+  that can do nothing now is pale and keeps its place. Lists stay where rows are deleted or moved: the words, the log and the action keys. `App/Panel`
+  has all the parts. The heat map is as it was, on request.
 - **In Typing every key says what it does besides a tap**: the action when held, the letters it holds, the shortcuts that begin with it, two taps on space.
   Tap one and a card below lists all of it, each line to change. The settings are under the keyboard on the same page. What the keys say and what
   they do come from the same place (`KeyUses`, `Key.held`), and a test compares the two.

@@ -11,45 +11,49 @@ struct ClipboardView: View {
 
     var body: some View {
         @Bindable var model = model
-        List {
-            Section {
-                Toggle("Clipboard history", isOn: $model.settings.clipboard.isOn)
-                if model.settings.clipboard.isOn {
-                    Picker("Keep for", selection: $model.settings.clipboard.keeping) {
-                        ForEach(ClipboardChoice.Keeping.allCases, id: \.self) { Text($0.title) }
-                    }
-                    Toggle("Skip passwords and codes", isOn: $model.settings.clipboard.skipsSecrets)
+        let isOn = model.settings.clipboard.isOn
+        Panels {
+            VStack(spacing: 8) {
+                Panel(title: "Choices", columns: 1, isChanged: !model.settings.isUsual(.clipboard)) { withAnimation { model.settings.reset(.clipboard) } } content: {
+                    KeySwitch(title: "Clipboard history", symbol: "clipboard", isOn: $model.settings.clipboard.isOn, share: 0.2, isLow: true)
+                    KeySwitch(title: "Skip passwords and codes", symbol: "key", isOn: $model.settings.clipboard.skipsSecrets, share: 0.5, isLow: true).disabled(!isOn)
                 }
-            } header: {
-                SectionHeader(title: "Choices", isChanged: !model.settings.isUsual(.clipboard)) { withAnimation { model.settings.reset(.clipboard) } }
-            } footer: {
-                Text("It stays on this phone. A password made of plain words can’t be told from other text.")
+                Note("It stays on this phone. A password made of plain words can’t be told from other text.")
             }
-            if model.settings.clipboard.isOn {
-                Section {
-                    Button("Open Settings") {
-                        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+            Panel(title: "Keep for", columns: ClipboardChoice.Keeping.allCases.count) {
+                KeyChoices(values: ClipboardChoice.Keeping.allCases, chosen: $model.settings.clipboard.keeping) { $0.title }
+            }
+            .disabled(!isOn)
+            if isOn {
+                VStack(spacing: 8) {
+                    Plate(columns: 1) {
+                        KeyButton(title: "Open Settings", symbol: "gear") {
+                            if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                        }
                     }
-                } footer: {
-                    Text("Allow Full Access under Keyboards, and set Paste from Other Apps to Allow, or iOS asks each time.")
+                    Note("Allow Full Access under Keyboards, and set Paste from Other Apps to Allow, or iOS asks each time.")
                 }
                 let items = clipboard?.items ?? []
                 if !items.isEmpty {
-                    Section("Copied") {
+                    Panel(title: "Copied", columns: 1) {
                         ForEach(items) { item in
-                            HStack {
-                                Text(item.content.preview ?? "").lineLimit(2)
-                                Spacer()
-                                if item.pinned { Image(systemName: "pin.fill").foregroundStyle(.secondary).accessibilityLabel("Pinned") }
+                            Display {
+                                HStack(spacing: 12) {
+                                    if item.pinned { Image(systemName: "pin.fill").font(.caption).foregroundStyle(.secondary).accessibilityLabel("Pinned") }
+                                    Text(item.content.preview ?? "").font(.subheadline).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
+                                    Button("Delete", systemImage: "xmark") {
+                                        withAnimation { clipboard = Kept.clipboard.delete([Clipboard.part(item)], after: model.settings.clipboard.clears) }
+                                    }
+                                    .labelStyle(.iconOnly)
+                                    .buttonStyle(SmallKeyStyle())
+                                }
                             }
-                        }
-                        .onDelete { places in
-                            clipboard = Kept.clipboard.delete(places.map { Clipboard.part(items[$0]) }, after: model.settings.clipboard.clears)
                         }
                     }
                 }
             }
         }
+        .onStage()
         .navigationTitle("Clipboard history")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

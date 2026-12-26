@@ -25,7 +25,7 @@ final class LightPlayer {
     nonisolated static let sinking = 0.75
     nonisolated static let rising = 0.14
     /// How many times as far an artisan key goes down.
-    nonisolated static let travel = 2.4
+    nonisolated static let travel = 4.4
 
     private struct Made: Equatable {
         var shown: Shown

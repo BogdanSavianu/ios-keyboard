@@ -207,38 +207,103 @@ extension ViewTests {
             #expect(view.shownKnob == nil && view.shownHoles == nil)
         }
 
-        /// A finger on the rim turns it as a real one: clockwise is louder on every side of it, also where that means down.
-        @Test(arguments: [0, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75]) func aFingerGoesAroundTheKnob(_ from: Double) throws {
-            let (window, view) = Self.show()
+        /// Held, it is larger and away from the edge. A finger that lands on the small one goes around the large one: clockwise is louder.
+        @Test(arguments: [452.0, 669, 801]) func aFingerGoesAroundTheLargeKnob(_ width: Double) throws {
+            let (window, view) = Self.show(width: width)
             defer { window.isHidden = true }
             let knob = try #require(view.shownKnob)
-            let middle = Self.middle(of: knob)
+            let large = try #require(knob.large)
+            let middle = knob.convert(large.middle, to: knob.window)
+            let small = Self.middle(of: knob)
+            let distance = hypot(small.x - middle.x, small.y - middle.y)
             let finger = Finger()
-            /// By half turns, clockwise.
-            func go(_ turns: Double, distance: Double = 18) {
+            // From where it is to anywhere around it, the finger stays on the keyboard.
+            #expect(large.middle.x + knob.frame.minX + distance < width && large.middle.y + distance < view.bounds.height)
+            /// By half turns, clockwise, from the small knob on.
+            func go(_ turns: Double) {
                 func place(_ share: Double) -> CGPoint {
-                    let angle = (from + turns * share) * .pi
+                    let angle = (-0.25 + turns * share) * .pi
                     return CGPoint(x: middle.x + cos(angle) * distance, y: middle.y + sin(angle) * distance)
                 }
                 finger.at = place(0)
                 knob.touchesBegan([finger], with: nil)
-                for step in 1...60 {
-                    finger.at = place(Double(step) / 60)
+                #expect(view.knobStage == nil || !knob.isLarge)
+                for step in 1...90 {
+                    finger.at = place(Double(step) / 90)
                     knob.touchesMoved([finger], with: nil)
                 }
+                #expect(knob.isLarge && view.knobStage?.knob.level == knob.level)
                 knob.touchesEnded([finger], with: nil)
+                #expect(!knob.isLarge)
             }
-            let begin = knob.level
-            go(0.5)
-            // It follows the finger: what it turns is what the finger turned, but for the first points.
-            #expect(knob.level - begin > 0.2 && knob.level - begin <= 1.0 / 3 + 0.001, "\(knob.level - begin)")
-            go(-0.5)
-            #expect(abs(knob.level - begin) < 0.03)
-            // A wider circle too, and at the end it stays there and comes back at once.
-            go(1.5, distance: 45)
+            // The finger can do it all, from silent to the loudest, in one go.
+            knob.turn(to: 0)
+            go(1.6)
             #expect(knob.level == 1)
             go(-0.5)
-            #expect(knob.level < 0.8 && knob.level > 0.6)
+            #expect(knob.level < 0.75 && knob.level > 0.6, "\(knob.level)")
+            go(0.3)
+            #expect(knob.level < 0.97 && knob.level > 0.78, "\(knob.level)")
+        }
+
+        /// A tap is over before it grows. Held still it grows, and nothing changes. The keyboard is back in focus after that.
+        @Test func aHeldKnobGrows() async throws {
+            let (window, view) = Self.show()
+            defer { window.isHidden = true }
+            let knob = try #require(view.shownKnob)
+            let begin = knob.level
+            Self.drag(knob, by: .zero)
+            #expect(view.knobStage == nil && knob.level == 0)
+            Self.drag(knob, by: .zero)
+            let finger = Finger()
+            finger.at = Self.middle(of: knob)
+            knob.touchesBegan([finger], with: nil)
+            try await Task.sleep(for: .milliseconds(400))
+            #expect(knob.isLarge && view.knobStage?.superview === view)
+            knob.touchesEnded([finger], with: nil)
+            #expect(!knob.isLarge && knob.level == begin)
+            // While it shrinks, the next touch is still for it, not for the word behind.
+            #expect(view.knobStage != nil && view.hitTest(CGPoint(x: knob.frame.midX, y: view.barHeight / 2), with: nil) === knob)
+            try await Task.sleep(for: .milliseconds(900))
+            #expect(view.knobStage == nil && knob.alpha == 1)
+            // Nor does it stay when the keyboard goes away with a finger on it.
+            knob.touchesBegan([finger], with: nil)
+            try await Task.sleep(for: .milliseconds(300))
+            view.leave()
+            #expect(view.knobStage == nil && knob.alpha == 1 && !knob.isLarge)
+            // Nor when the phone is folded meanwhile.
+            view.come()
+            knob.touchesBegan([finger], with: nil)
+            finger.at.y -= 10
+            knob.touchesMoved([finger], with: nil)
+            #expect(view.knobStage != nil)
+            view.frame.size.width = 669
+            view.layoutIfNeeded()
+            #expect(view.knobStage == nil && !knob.isLarge && !knob.isHeld)
+        }
+
+        /// In the app: an amount isn't lost by a tap or by VoiceOver when it is pale, and a choice goes on by one.
+        @Test func aKnobOfTheAppKeepsItsAmount() throws {
+            func tap(_ knob: KnobView) {
+                let finger = Finger()
+                knob.touchesBegan([finger], with: nil)
+                knob.touchesEnded([finger], with: nil)
+            }
+            let (amount, choice) = (KnobView(), KnobView(stops: 5))
+            var last: Double?
+            for knob in [amount, choice] { knob.turned = { level, _ in last = level } }
+            amount.turn(to: 0.6)
+            tap(amount)
+            #expect(amount.level == 0.6 && last == nil)
+            choice.turn(to: 0.25)
+            tap(choice)
+            #expect(choice.level == 0.5 && last == 0.5)
+            choice.turn(to: 1)
+            tap(choice)
+            #expect(choice.level == 0)
+            choice.isPale = true
+            choice.accessibilityIncrement()
+            #expect(choice.level == 0 && choice.accessibilityTraits.contains(.notEnabled))
         }
 
         /// From the rim straight on, far past the knob: it goes on turning the way it began, and back.
@@ -267,7 +332,7 @@ extension ViewTests {
             knob.touchesEnded([finger], with: nil)
         }
 
-        /// Straight up or to the right is louder wherever a finger begins, also at the right side, where going around that way makes it quieter.
+        /// Straight up or to the right is louder wherever a finger begins, also where going around that way would make it quieter.
         @Test(arguments: [0, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75], [12.0, 20, 30]) func aStraightLineIsLouderFromEverySide(_ from: Double, _ distance: Double) throws {
             let (window, view) = Self.show()
             defer { window.isHidden = true }
@@ -277,6 +342,8 @@ extension ViewTests {
                 knob.turn(to: 0.5)
                 let finger = Finger()
                 let start = CGPoint(x: middle.x + cos(from * .pi) * distance, y: middle.y + sin(from * .pi) * distance)
+                // Above the keyboard no finger lands on it.
+                guard view.bounds.contains(view.convert(start, from: nil)) else { continue }
                 finger.at = start
                 knob.touchesBegan([finger], with: nil)
                 for step in 1...30 {
@@ -284,7 +351,8 @@ extension ViewTests {
                     knob.touchesMoved([finger], with: nil)
                 }
                 knob.touchesEnded([finger], with: nil)
-                #expect((knob.level - 0.5) * sign > 0.12, "\(way): \(knob.level)")
+                // Around the large knob it is finer than in a line.
+                #expect((knob.level - 0.5) * sign > 0.07, "\(way): \(knob.level)")
             }
         }
 
