@@ -35,6 +35,8 @@ struct Retyping: Sendable {
     var visited: Visited?
     /// The word that stood where the one being written now goes.
     var replaced: String?
+    /// It was changed by going back into it, not deleted: it is still counted among the words that were written.
+    var isStillCounted = false
 
     static let remembered = 60
 
@@ -123,14 +125,14 @@ extension TypingEngine {
 
     /// The word that was deleted where `word` now ends at the caret, if one was.
     mutating func findReplaced(by word: Substring) {
-        retyping.replaced = nil
+        (retyping.replaced, retyping.isStillCounted) = (nil, false)
         let erased = history.takeErased()
         if let erased, erased.end - erased.text.count == text.owned - word.count {
             retyping.replaced = erased.text
         } else if let visited = retyping.visited, visited.head == Self.head(text.before, word),
             !(text.after?.first.map(Words.isWordCharacter) ?? false)
         {
-            retyping.replaced = visited.word
+            (retyping.replaced, retyping.isStillCounted) = (visited.word, true)
         }
         retyping.visited = nil
     }
@@ -147,7 +149,7 @@ extension TypingEngine {
         guard let visited = retyping.visited, let learner else { return }
         let (word, head) = Self.whole(known)
         guard head == visited.head, !word.isEmpty, word != visited.word else { return }
-        retyping.replaced = visited.word
+        (retyping.replaced, retyping.isStillCounted) = (visited.word, true)
         let before = String(known.before.dropLast(Words.current(in: known.before).count))
         let context = Words.context(before: before[before.endIndex...], in: before)
         learnReplaced(by: word, after: context)
@@ -161,6 +163,9 @@ extension TypingEngine {
         retyping.replaced = nil
         guard let learner, replaced.lowercased() != word.lowercased(), !word.contains(" ") else { return }
         let old = retyping.typed(for: replaced, after: context.previous)
+        // Or a mistake would look more like a word of theirs each time they correct it.
+        if retyping.isStillCounted, let old { learner.forget(replaced, after: old.previous, earlier: old.earlier) }
+        retyping.isStillCounted = false
         let first = old?.typed ?? replaced
         let isBack = first.lowercased() == word.lowercased()
         if let back = retyping.tookBack, back.typed.lowercased() == first.lowercased(), !isBack {

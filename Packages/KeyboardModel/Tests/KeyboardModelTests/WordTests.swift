@@ -556,13 +556,60 @@ struct RewritingTests {
             #expect(field.string.hasSuffix("azi \(words.written) la mare "), "\(field.string)")
             #expect(board.engine.corrector!.memory.fix(words.wrong, words.written) == lesson)
         }
+        // Whatever comes after it leaves it alone.
+        for next in ["și", "nu", "la", "acum", "cu"] {
+            board.type("azi \(words.wrong) \(next == "și" ? "si" : next) ", at: &time)
+            #expect(field.string.hasSuffix(" \(words.written) \(next) "), "\(field.string.suffix(40))")
+        }
         board.type("\(words.wrong) ", at: &time)
-        #expect(field.string.hasSuffix(" la mare \(words.written) "), "\(field.string)")
+        #expect(field.string.hasSuffix(" \(words.written) "), "\(field.string)")
         // One tap on delete, and it is no habit any more.
         board.tap("delete", at: &time)
-        #expect(field.string.hasSuffix(" la mare \(words.wrong) "), "\(field.string)")
+        #expect(field.string.hasSuffix(" \(words.wrong) "), "\(field.string)")
         board.type("si ", at: &time)
         #expect(board.engine.corrector!.memory.habitualFix(of: words.wrong) == nil)
+    }
+
+    /// The same when they tap into the word and change a letter there.
+    @Test(arguments: [("mwrgem", "mergem"), ("zgubix", "zgubic")]) func aWordChangedInPlaceTeachesTheSame(_ words: (wrong: String, right: String)) throws {
+        let (board, field) = start()
+        var time = 0.0
+        func sync(corrects: Bool = true) {
+            board.settings.corrects = corrects
+            board.sync(InputTraits(autocapitalization: .none, smartPunctuation: false))
+        }
+        for lesson in 1...2 {
+            sync(corrects: false)
+            board.type("azi \(words.wrong) la mare ", at: &time)
+            sync()
+            // Behind the letter that is wrong.
+            let (wrong, right) = (Array(words.wrong), Array(words.right))
+            let place = try #require(wrong.indices.first { wrong[$0] != right[$0] })
+            let end = field.string.count
+            field.moveCursor(by: -(" la mare ".count + wrong.count - place - 1))
+            sync()
+            board.tap("delete", at: &time)
+            board.type(String(right[place]), at: &time)
+            field.moveCursor(by: end - field.cursor)
+            sync()
+            #expect(field.string.hasSuffix("azi \(words.right) la mare "), "\(field.string)")
+            let memory = try #require(board.engine.corrector).memory
+            #expect(memory.fix(words.wrong, words.right) == lesson && memory.count(of: words.wrong) == 0)
+        }
+        board.type("azi \(words.wrong) ", at: &time)
+        #expect(field.string.hasSuffix("azi \(words.right) "), "\(field.string)")
+    }
+
+    /// "OFC" is no "ofc", and "Tmrw" in the middle of a sentence may be a name.
+    @Test func aHabitLeavesAbbreviationsAndNamesAlone() {
+        let corrector = WordTests.lists.corrector()
+        corrector.changeMemory { for _ in 0..<2 { $0.recordFix("mwrgem", "mergem", by: 1); $0.recordFix("ofc", "off", by: 1) } }
+        func written(_ word: String, after previous: String = "azi") -> String {
+            corrector.correction(for: TypedWord(word, previous: previous), context: previous.isEmpty ? "" : previous + " ") ?? word
+        }
+        #expect(corrector.habit(for: TypedWord("OFC", previous: "azi")) == nil && corrector.habit(for: TypedWord("ofc", previous: "azi")) == "off")
+        #expect(corrector.habit(for: TypedWord("Mwrgem", previous: "azi")) == nil)
+        #expect(written("mwrgem") == "mergem" && written("Mwrgem", after: "") == "Mergem" && written("MWRGEM") == "MERGEM")
     }
 
     /// Whoever writes a word that way on purpose at other times is asked for more, and a real word is never replaced.

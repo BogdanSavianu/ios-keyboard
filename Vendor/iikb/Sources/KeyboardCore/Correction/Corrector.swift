@@ -230,6 +230,17 @@ public final class Corrector {
         likeliestCorrection(for: word, context: context, guessing: guessing, hyphened: hyphened).flatMap { mayOffer($0) ? $0 : nil }
     }
 
+    /// Ours: what they make of this word by hand each time. It is settled: no word that comes later changes it.
+    func habit(for word: TypedWord) -> String? {
+        guard let lexicon, !isKnown(word), !isShout(word.text), word.previous == "" || word.text.first?.isUppercase != true || word.text == word.text.uppercased(),
+            let fix = memory.habitualFix(of: Words.plain(word.text.lowercased())), !isForm(fix, of: word.text, on: letters(lexicon))
+        else { return nil }
+        return Words.matchCase(lexicon.canonical(fix) ?? fix, to: Substring(word.text))
+    }
+
+    /// Few capitals are an abbreviation: "OFC" is not the "ofc" that was corrected.
+    private func isShout(_ text: String) -> Bool { text.count > 1 && text.count <= 4 && text.allSatisfy(\.isUppercase) }
+
     private func likeliestCorrection(
         for word: TypedWord, context: String?, guessing: Bool, hyphened: Bool
     ) -> String? {
@@ -248,9 +259,7 @@ public final class Corrector {
         // Ours: an apostrophe after a word closes a quotation, or is meant.
         guard guessing, pairs == nil || word.text.last != "'" else { return nil }
         // Ours: it needs no look at the taps. The surer we are of those, the less a slip looks like one.
-        if let lexicon, !isKnown(word), let fix = memory.habitualFix(of: Words.plain(lower)), !isForm(fix, of: word.text, on: letters(lexicon)) {
-            return Words.matchCase(lexicon.canonical(fix) ?? fix, to: text)
-        }
+        if let habit = habit(for: word) { return habit }
         if let (head, rest) = elided(word) {
             return correction(for: rest, context: context, guessing: guessing).map { head + $0 }
         }
@@ -336,7 +345,7 @@ public final class Corrector {
     /// an unknown word may be bent only so far for its length: "thx" is not "the", nor is "HD" "had".
     func reaches(_ other: Candidate, from hit: Candidate, typed: TypedWord, isKnown: Bool) -> Bool {
         let count = typed.text.count
-        if count > 1, count <= 4, typed.text.allSatisfy(\.isUppercase) { return false }
+        if isShout(typed.text) { return false }
         let touch = hit.logLikelihood - other.logLikelihood
         guard isKnown else { return touch <= Self.tuning["reach"] * Double(count) }
         return touch < (other.word.count == count ? Self.tuning["border"] : Self.tuning["borderEdit"])
