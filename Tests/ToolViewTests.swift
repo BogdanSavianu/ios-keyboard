@@ -124,9 +124,12 @@ extension ViewTests {
         /// Tools/look <simulator id> <folder> ToolViewTests/draw
         @Test(.enabled(if: folder != nil)) func draw() async throws {
             let folder = try #require(Self.folder)
-            for (name, width, dark) in [("folded", 452.0, true), ("folded-light", 452, false), ("open", 669, true), ("turned", 801, false)] {
+            for (name, width, dark, look) in [
+                ("folded", 452.0, true, "night"), ("folded-light", 452, false, "day"), ("open", 669, true, "night"), ("turned", 801, false, "day"),
+                ("taffy", 452, true, "taffy"), ("confetti", 669, false, "confetti"), ("typewriter", 452, true, "typewriter"),
+            ] {
                 let (window, view) = ViewTests.show(Field(), width: width, words: true) {
-                    $0.wear(dark ? "night" : "day")
+                    $0.wear(look)
                     $0.hotkeys = ["r": .tool(.calculator), "k": .phrase("Sunt pe drum")]
                 }
                 window.overrideUserInterfaceStyle = dark ? .dark : .light

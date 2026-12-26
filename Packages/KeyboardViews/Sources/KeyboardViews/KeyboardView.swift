@@ -48,6 +48,7 @@ public final class KeyboardView: UIView {
     }
 
     private let housing = CALayer()
+    private let screws = [CALayer(), CALayer()]
     private let shadow = CALayer()
     private let keysLayer = CALayer()
     private let light = LightPlayer()
@@ -97,6 +98,7 @@ public final class KeyboardView: UIView {
         keysLayer.addSublayer(flash)
         flash.zPosition = 1
         for sublayer in [housing, shadow, keysLayer, light.layer, rings, choices.layer] { layer.addSublayer(sublayer) }
+        for screw in screws { housing.addSublayer(screw) }
         addSubview(bar)
         // The letters a held key offers may reach over the bar.
         choices.layer.zPosition = 2
@@ -125,7 +127,7 @@ public final class KeyboardView: UIView {
 
     override public func layoutSubviews() {
         super.layoutSubviews()
-        board.fingers.roomAbove = keysTop
+        keepTop()
         board.layOut(
             Place(
                 width: bounds.width, isShort: traitCollection.verticalSizeClass == .compact, showsGlobe: showsGlobe, pad: pad))
@@ -154,8 +156,7 @@ public final class KeyboardView: UIView {
     private static var lastSurprise: String?
 
     /// The keyboard opens, or the choice was made while it is open.
-    public func chooseLook(again: Bool) {
-        guard again || !board.settings.isCircus || surprise == nil else { return }
+    public func chooseLook() {
         let chosen = board.settings.surprise(after: Self.lastSurprise)
         if chosen != nil { Self.lastSurprise = chosen }
         guard chosen != surprise else { return }
@@ -168,7 +169,16 @@ public final class KeyboardView: UIView {
 
     // MARK: Drawing
 
+    /// The keys begin elsewhere, as in a look with a case. A letter that is held stays the one that was touched.
+    private func keepTop() {
+        let top = keysTop
+        guard board.fingers.roomAbove != top else { return }
+        board.fingers.roomAbove = top
+        board.fingers.typeHeld()
+    }
+
     private func render() {
+        keepTop()
         guard isActive, let shown = board.shown, bounds.width > 0 else { return }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
@@ -457,9 +467,14 @@ public final class KeyboardView: UIView {
         housing.isHidden = theme.style.housing == nil
         guard let made = theme.style.housing else { return (housing.contents, cased) = (nil, nil) }
         let size = CGSize(width: bounds.width, height: height)
-        // Emoji lie on the case itself.
-        let around = board.showsEmoji ? nil : Case.Plate(frame: plate.frame.offsetBy(dx: 0, dy: keysTop), radius: plate.radius)
+        // Emoji lie on the case itself, which looks the same without the keys.
+        let around = board.showsEmoji ? cased?.plate : Case.Plate(frame: plate.frame.offsetBy(dx: 0, dy: keysTop), radius: plate.radius)
         housing.frame = CGRect(origin: .zero, size: size)
+        // They would look out from behind whatever else is above the keys.
+        let hasRoom = made.hasScrews && !board.showsEmoji && !board.searchesEmoji && board.panel == nil
+        for (screw, frame) in zip(screws, around.map { Case.screws($0, width: size.width) } ?? []) {
+            (screw.isHidden, screw.contents, screw.frame) = (!hasRoom, hasRoom ? Case.screw : nil, frame)
+        }
         let wanted = Cased(housing: made, plate: around, size: size)
         guard cased != wanted else { return }
         cased = wanted
@@ -929,6 +944,11 @@ public final class KeyboardView: UIView {
     }
 
     var lightIsPlaying: Bool { light.isPlaying }
+    /// What the pictures of the keys, the plate and the case take in memory.
+    var pictureBytes: Int {
+        let whole = shadows.map(\.picture) + [housing.contents.map { $0 as! CGImage }]
+        return caps.bytes + whole.compactMap(\.self).reduce(0) { $0 + $1.bytesPerRow * $1.height }
+    }
     var lightHasCanvas: Bool { light.hasCanvas }
     var lightWatch: LightWatch {
         get { light.watch }

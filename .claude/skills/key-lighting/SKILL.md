@@ -84,7 +84,8 @@ Things that go wrong:
   key.
 - Low Power Mode: no idle effect. `accessibilityReduceMotion`: the key lights and fades in place, no ring. Increase Contrast: not built
   yet (step 5).
-- Letters stay readable at the brightest moment of any color: at least 4.5 to 1 against the cap, and 3 to 1 for the signs on colored keys (a
+- Letters stay readable at the brightest moment of any color: at least 4.5 to 1 against the cap, and 3 to 1 for the signs on colored keys. In a
+  look with colors of its own it is 4.25, and 2.5 where white is printed on a color, as real keys have it (a
   test tries every look and palette, and `aLitLetterIsReadable` measures it in drawn pictures). `Look.shine` gives each key less of a light that
   would hide its letter: the same light that is fine on black is unreadable on a colored key.
 - Light and dark appearance both need a look. The light belongs to the keyboard, never to meaning: nothing is told by color alone.

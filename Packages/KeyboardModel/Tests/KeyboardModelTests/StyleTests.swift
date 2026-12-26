@@ -74,7 +74,9 @@ import Testing
                         }
                     }
                 }
-                #expect(worst.0 >= (isPlain ? 4.25 : 2.5), "\(style.name) \(name) \(material): \(worst)")
+                // Night and Day have no colors of their own that would cost some of it.
+                let (plain, colored) = style.housing == nil ? (4.5, 3.0) : (4.25, 2.5)
+                #expect(worst.0 >= (isPlain ? plain : colored), "\(style.name) \(name) \(material): \(worst)")
             }
         }
     }

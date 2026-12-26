@@ -195,12 +195,16 @@ public struct Paint: Codable, Hashable, Sendable {
         (self.colors, self.slant, self.isSmooth) = (colors, slant, isSmooth)
     }
 
+    private static let steps = 14.0
+
     /// - Parameters x, y: the middle of a key among the letters, 0 to 1 from the upper left.
     public func color(atX x: Double, _ y: Double) -> Tint {
         guard let first = colors.first, colors.count > 1 else { return colors.first ?? .white }
         let place = min(max((x + slant * y - min(slant, 0)) / (1 + abs(slant)), 0), 0.9999)
         guard isSmooth else { return colors[Int(place * Double(colors.count))] }
-        let at = place * Double(colors.count - 1)
+        // In steps nobody sees: keys of the same color are one picture.
+        let at = (place * Self.steps).rounded() / Self.steps * Double(colors.count - 1)
+        guard Int(at) < colors.count - 1 else { return colors[colors.count - 1] }
         return at < 0 ? first : colors[Int(at)].mixed(with: colors[Int(at) + 1], at - at.rounded(.down))
     }
 }

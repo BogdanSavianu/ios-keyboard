@@ -64,8 +64,6 @@ public struct Metrics: Hashable, Sendable {
         var corner, letter, label: Double
     }
 
-    /// How round a key of this height is: a lower one less, or it would be a pill.
-    public func cornerRadius(of height: Double) -> Double { cornerRadius * share(height) }
     /// How large the print is on a key of this height, beside that of the others.
     public func share(_ height: Double) -> Double { min(height / keyHeight, 1) }
 

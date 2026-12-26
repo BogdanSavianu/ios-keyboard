@@ -37,7 +37,11 @@ enum Case {
                 let path = UIBezierPath(roundedRect: plate.frame, cornerRadius: plate.radius)
                 theme.plate.ui.setFill()
                 path.fill()
-                if theme.style.housing != nil {
+                if let housing = theme.style.housing {
+                    // Where the case goes down to it.
+                    let isDeep = housing.color.luminance < 0.12
+                    let well = UIBezierPath(roundedRect: plate.frame.insetBy(dx: -0.9, dy: -0.9), cornerRadius: plate.radius + 0.9)
+                    edge(context, well, width: 1.8, [(0, isDeep ? 0.5 : 0.3), (0, 0.06), (1, isDeep ? 0.18 : 0.5)])
                     // It lies deep in the case.
                     context.saveGState()
                     path.addClip()
@@ -72,8 +76,7 @@ enum Case {
 
     // MARK: The case
 
-    /// Everything of the case but the plate, which lies over it.
-    /// - Parameter plate: nil where something else than keys is shown.
+    /// Everything of the case but the plate, which lies over it with the edge around it.
     static func picture(_ housing: Housing, size: CGSize, around plate: Plate?, radius: Double) -> CGImage? {
         picture(size) { context in
             let (color, bounds) = (housing.color, CGRect(origin: .zero, size: size))
@@ -96,11 +99,6 @@ enum Case {
                 edge(context, outline, width: isSharp ? 1.1 : 1.6, [(1, isDark ? 0.24 : isSharp ? 0.85 : 0.55), (1, 0.04), (0, isDark ? 0.4 : 0.2)])
             }
             if !housing.strip.isEmpty { strip(context, housing.strip, bounds, radius) }
-            guard let plate else { return }
-            // Where it goes down to the plate.
-            let well = UIBezierPath(roundedRect: plate.frame.insetBy(dx: -0.9, dy: -0.9), cornerRadius: plate.radius + 0.9)
-            edge(context, well, width: 1.8, [(0, isDark ? 0.5 : 0.3), (0, 0.06), (1, isDark ? 0.18 : 0.5)])
-            if housing.hasScrews { screws(context, bounds, plate) }
         }
     }
 
@@ -217,23 +215,23 @@ enum Case {
         context.restoreGState()
     }
 
-    /// Brass, over the corners of the plate.
-    private static func screws(_ context: CGContext, _ bounds: CGRect, _ plate: Plate) {
-        let size = 5.6
-        let side = plate.frame.minX + 6
-        let above = max(plate.frame.minY - size - 2.6, plate.frame.minY / 2 + 1)
-        for (place, middle) in [CGPoint(x: side, y: above), CGPoint(x: bounds.maxX - side, y: above)].enumerated() {
-            let frame = CGRect(x: middle.x - size / 2, y: middle.y - size / 2, width: size, height: size)
-            UIColor(white: 0, alpha: 0.35).setFill()
-            UIBezierPath(ovalIn: frame.insetBy(dx: -0.7, dy: -0.7)).fill()
-            fill(context, UIBezierPath(ovalIn: frame), [(Tint(0xF0D595), 0), (Tint(0xB08A3E), 0.6), (Tint(0x7A5A22), 1)])
-            context.saveGState()
-            context.translateBy(x: middle.x, y: middle.y)
-            context.rotate(by: place == 0 ? 0.6 : -0.35)
-            UIColor(red: 0.27, green: 0.18, blue: 0.05, alpha: 0.9).setFill()
-            context.fill(CGRect(x: -size / 2 + 0.5, y: -0.45, width: size - 1, height: 0.9))
-            context.restoreGState()
-        }
+    /// Where the screws are: over the corners of the plate.
+    static func screws(_ plate: Plate, width: Double) -> [CGRect] {
+        let size = 7.0
+        let (side, above) = (plate.frame.minX + 6, max(plate.frame.minY - 8.2, plate.frame.minY / 2 + 1))
+        return [side, width - side].map { CGRect(x: $0 - size / 2, y: above - size / 2, width: size, height: size) }
+    }
+
+    /// One of brass. The other is the same, turned.
+    static let screw: CGImage? = picture(CGSize(width: 7, height: 7)) { context in
+        let frame = CGRect(x: 0.7, y: 0.7, width: 5.6, height: 5.6)
+        UIColor(white: 0, alpha: 0.35).setFill()
+        UIBezierPath(ovalIn: frame.insetBy(dx: -0.7, dy: -0.7)).fill()
+        fill(context, UIBezierPath(ovalIn: frame), [(Tint(0xF0D595), 0), (Tint(0xB08A3E), 0.6), (Tint(0x7A5A22), 1)])
+        context.translateBy(x: frame.midX, y: frame.midY)
+        context.rotate(by: 0.6)
+        UIColor(red: 0.27, green: 0.18, blue: 0.05, alpha: 0.9).setFill()
+        context.fill(CGRect(x: -2.3, y: -0.45, width: 4.6, height: 0.9))
     }
 
     // MARK: Drawing
@@ -241,7 +239,7 @@ enum Case {
     /// Soft things need few dots, and each picture is as wide as the keyboard.
     private static func picture(_ size: CGSize, _ draw: (CGContext) -> Void) -> CGImage? {
         let format = UIGraphicsImageRendererFormat()
-        format.scale = 2
+        format.scale = size.width < 10 ? 3 : 2
         format.opaque = false
         format.preferredRange = .standard
         return UIGraphicsImageRenderer(size: size, format: format).image { draw($0.cgContext) }.cgImage

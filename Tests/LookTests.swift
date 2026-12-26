@@ -93,6 +93,78 @@ extension ViewTests {
             }
         }
 
+        /// A case moves the keys down, and the picture of a key may be larger than the key: a tap still lands on the right one.
+        @Test(arguments: Style.made.map(\.id), [452.0, 669, 801]) func everyKeyTakesItsTaps(_ look: String, _ width: Double) throws {
+            for suggests in [true, false] {
+                let field = Field()
+                let (window, view) = ViewTests.show(field, width: width) {
+                    $0.wear(look)
+                    ($0.suggests, $0.corrects) = (suggests, false)
+                }
+                let bottom = try #require(view.board.grid.rows.last?.first?.frame)
+                #expect(view.keysTop + bottom.y + bottom.height < view.wholeHeight)
+                var expected = ""
+                for (key, frame) in view.board.grid.rows.joined() {
+                    guard case .character(let letter) = key.action, letter.count == 1 else { continue }
+                    for (x, y) in [(0.5, 0.5), (0.2, 0.25), (0.8, 0.8)] {
+                        let finger = Finger()
+                        finger.at = CGPoint(x: frame.x + frame.width * x, y: view.keysTop + frame.y + frame.height * y)
+                        view.touchesBegan([finger], with: nil)
+                        view.touchesEnded([finger], with: nil)
+                        expected += letter
+                    }
+                }
+                #expect(field.text == expected && expected.count >= 78, "\(look)")
+                // Under the last row there is nothing but the case.
+                #expect(view.hitTest(CGPoint(x: width / 2, y: view.wholeHeight - 1), with: nil) != nil)
+                window.isHidden = true
+            }
+        }
+
+        /// The app asks for a dark keyboard while a letter is held, and the other look has a case.
+        @Test func aLookThatChangesUnderAFingerKeepsTheLetter() {
+            let field = Field()
+            let (window, view) = ViewTests.show(field, width: 452) { ($0.look, $0.lightLook, $0.suggests) = ("taffy", "day", false) }
+            view.overrideUserInterfaceStyle = .light
+            view.updateTraitsIfNeeded()
+            view.layoutIfNeeded()
+            var expected = ""
+            for (turn, letter) in ["t", "y", "o", "q"].enumerated() {
+                let finger = Finger()
+                finger.at = ViewTests.middle(letter, in: view)
+                view.touchesBegan([finger], with: nil)
+                let top = view.keysTop
+                view.hostIsDark = turn.isMultiple(of: 2)
+                view.layoutIfNeeded()
+                #expect(view.keysTop != top)
+                // The thumb rolls down a little, as it does.
+                finger.at.y += 12
+                view.touchesMoved([finger], with: nil)
+                view.touchesEnded([finger], with: nil)
+                expected += letter
+                #expect(field.text == expected)
+            }
+            window.isHidden = true
+        }
+
+        /// What the pictures of a look take, with the numbers' keys and both sizes of letters: iOS ends a keyboard that takes too much.
+        @Test(arguments: [452.0, 669]) func noLookTakesMuchMemory(_ width: Double) async throws {
+            var report: [String] = []
+            for style in Style.made {
+                let (window, view) = ViewTests.show(Field(), width: width) { $0.wear(style.id) }
+                for _ in 0..<2 {
+                    try await Task.sleep(for: .seconds(0.6))
+                    ViewTests.tap("layer", in: view)
+                }
+                try await Task.sleep(for: .seconds(0.6))
+                let each = Double(view.pictureBytes) / 1_048_576
+                report.append("\(style.id) \(String(format: "%.1f", each)) MB")
+                #expect(each > 1 && each < 16, "\(style.id)")
+                window.isHidden = true
+            }
+            print("MEASURED \(Int(width)) pt pictures: " + report.joined(separator: ", "))
+        }
+
         /// How long a look takes to be drawn when the keyboard opens, and when another one takes its place: every key anew.
         @Test func anotherLookOpensAtOnce() {
             var report: [String] = []
@@ -126,7 +198,7 @@ extension ViewTests {
             let folder = try #require(Self.folder)
             for (name, width, height, look) in [
                 ("folded-dark", 452.0, 271.0, "night"), ("folded-light", 452, 271, "day"), ("open-dark", 669, 285, "night"),
-                ("turned-light", 801, 251, "day"), ("folded-taffy", 452, 285, "taffy"),
+                ("turned-light", 801, 251, "day"), ("folded-taffy", 452, 290, "taffy"), ("folded-gelato", 452, 282, "gelato"),
             ] {
                 var settings = Settings()
                 settings.capitalizes = false

@@ -104,7 +104,7 @@ final class KeyboardViewController: UIInputViewController {
         super.viewWillAppear(animated)
         isShown = true
         readSettings()
-        keyboard.chooseLook(again: true)
+        keyboard.chooseLook()
         keyboard.come()
         startHaptics()
         wasPrivate = false
@@ -235,7 +235,7 @@ final class KeyboardViewController: UIInputViewController {
         let before = keyboard.board.settings
         let feel = (before.feel, before.feelStrength)
         keyboard.board.settings = settings
-        keyboard.chooseLook(again: false)
+        if before.isCircus != settings.isCircus, saving != nil { keyboard.chooseLook() }
         if before.split != settings.split || !hasSplits {
             keyboard.board.splits = memory.splits(under: settings)
             hasSplits = true

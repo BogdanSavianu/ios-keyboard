@@ -97,6 +97,9 @@ struct Caps {
         prints = prints.filter { legends.contains($0.key) }
     }
 
+    /// What all of them take in memory.
+    var bytes: Int { (Array(blanks.values) + Array(prints.values)).reduce(0) { $0 + $1.bytesPerRow * $1.height } }
+
     func has(_ cap: Cap) -> Bool { blanks[cap.blank] != nil && (cap.print.isEmpty || prints[cap.legend] != nil) }
 
     private func draw(_ legend: Cap.Legend) -> CGImage? {
